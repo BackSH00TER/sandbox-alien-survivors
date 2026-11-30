@@ -302,7 +302,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 			if (Controller.Renderer.IsValid())
 			{
-				Controller.Renderer.WorldRotation = bodyRotation;
+				Controller.Renderer.WorldRotation = PlayerModelOrientation.ToGraphModelRotation(bodyRotation);
 			}
 		}
 	}
@@ -803,7 +803,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			if (TryGetShotTransform(out var shotOrigin, out _)
 				&& TryGetAimDirection(WorldPosition.WithZ(shotOrigin.z), out var bodyDirection))
 			{
-				Controller.Renderer.WorldRotation = Rotation.LookAt(bodyDirection, Vector3.Up);
+				var bodyRotation = Rotation.LookAt(bodyDirection, Vector3.Up);
+				Controller.Renderer.WorldRotation = PlayerModelOrientation.ToGraphModelRotation(bodyRotation);
 			}
 
 			if (EquippedWeapon != null)

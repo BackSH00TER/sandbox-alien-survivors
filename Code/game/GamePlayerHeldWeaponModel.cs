@@ -96,6 +96,9 @@ public sealed class GamePlayerHeldWeaponModel : Component
 		}
 
 		_model.Enabled = true;
+		transform.Scale = Vector3.One;
+		// The imported hand's forward axis is sideways relative to the aiming pose.
+		transform.Rotation = Rotation.FromYaw(90f) * transform.Rotation;
 		_model.WorldTransform = transform;
 		_missingAttachmentLogged = false;
 		return true;

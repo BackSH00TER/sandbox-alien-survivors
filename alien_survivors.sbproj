@@ -2,6 +2,7 @@
   "Title": "Alien Survivors",
   "Type": "game",
   "Org": "local",
+  "OrgTitle": null,
   "Ident": "alien_survivors",
   "Schema": 1,
   "IncludeSourceFiles": false,

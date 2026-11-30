@@ -137,6 +137,7 @@ public sealed class GameEnemyRanged : GameEnemy
 			radius: ProjectileRadius,
 			range: FiringRange
 		);
+		PlayAttackAnimation();
 		var horizontal = new Vector3(offset.x, offset.y, 0f);
 		var forward = horizontal.LengthSquared > 0.001f ? horizontal.Normal : Vector3.Forward;
 		var angle = Game.Random.Float(65f, 115f) * (Game.Random.Float(0f, 1f) < 0.5f ? -1f : 1f);
