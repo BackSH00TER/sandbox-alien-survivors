@@ -71,8 +71,14 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
 	private const float AggroSwitchCooldown = 5f;
+	private const float CorpseHoldDuration = 1f;
+	private const float DeathModelWaitDuration = 5f;
 	private readonly EnemyAggro<GamePlayer> _aggro = new(AggroSwitchCooldown, IsEligibleAggroTarget);
 	private Vector3 _pursuitVelocity;
+	private bool _deathPrepared;
+	private bool _deathAnimationStarted;
+	private float _corpseRemoveTime;
+	protected virtual bool CorpseDestroyedByEffect => false;
 
 	protected override void OnStart()
 	{
@@ -118,6 +124,12 @@ public class GameEnemy : GameEntity
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
+		if (Health <= 0f)
+		{
+			UpdateDeath();
+			return;
+		}
+
 		if (IsDescending)
 		{
 			if (!_spawnBeam.IsValid())
@@ -494,40 +506,120 @@ public class GameEnemy : GameEntity
 
 	protected override void OnHealthDepleted()
 	{
-		CancelAttack();
-		GameExperienceOrb.Spawn(
-			scene: Scene,
-			position: WorldPosition,
-			amount: ExperienceDrop
-		);
+		BeginDeath(dropExperience: true);
+	}
 
-		if (!Controller.Renderer.IsValid())
+	protected void BeginDeath(bool dropExperience)
+	{
+		CancelAttack();
+		_corpseRemoveTime = Time.Now + DeathModelWaitDuration;
+		if (dropExperience && ExperienceDrop > 0)
 		{
-			Log.Error("Enemy requires an animated renderer to create a ragdoll.");
-			return;
+			GameExperienceOrb.Spawn(
+				scene: Scene,
+				position: WorldPosition,
+				amount: ExperienceDrop
+			);
 		}
 
 		RestoreMaterials();
-		var ragdoll = Controller.CreateRagdoll("Enemy Ragdoll");
-		ragdoll.AddComponent<GameBloodiedModel>().Amount = 1f;
-		var ragdollCollision = ragdoll.AddComponent<GameEnemyRagdollCollision>();
-		if (!ragdollCollision.ApplyCollisionTags())
+		PrepareDeath();
+		ConfigureCorpse(corpse: GameObject);
+	}
+
+	private void PrepareDeath()
+	{
+		if (_deathPrepared)
 		{
-			ragdoll.Destroy();
-			Log.Error("Failed to assign collision tags to the enemy ragdoll.");
 			return;
 		}
 
-		ConfigureCorpse(corpse: ragdoll);
-
-		if (!ragdoll.NetworkSpawn())
+		_deathPrepared = true;
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid())
 		{
-			ragdoll.Destroy();
-			Log.Error("Failed to network-spawn enemy ragdoll.");
+			locomotion.Enabled = false;
+		}
+
+		if (!Controller.IsValid())
+		{
+			Log.Error("Enemy death requires a player controller.");
 			return;
 		}
 
-		GameObject.Destroy();
+		Controller.Enabled = false;
+		if (Controller.Body.IsValid())
+		{
+			Controller.Body.MotionEnabled = false;
+		}
+
+		if (Controller.ColliderObject.IsValid())
+		{
+			Controller.ColliderObject.Enabled = false;
+		}
+	}
+
+	private void UpdateDeath()
+	{
+		PrepareDeath();
+		if (!_deathAnimationStarted)
+		{
+			var renderer = Controller?.Renderer;
+			if (!renderer.IsValid())
+			{
+				Log.Error("Enemy death requires an animated renderer.");
+				_deathAnimationStarted = true;
+				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
+				{
+					GameObject.Destroy();
+				}
+
+				return;
+			}
+
+			if (!renderer.SceneModel.IsValid())
+			{
+				if (Networking.IsHost && !IsProxy && Time.Now >= _corpseRemoveTime)
+				{
+					Log.Error("Enemy death could not start because its scene model is unavailable.");
+					_deathAnimationStarted = true;
+					if (!CorpseDestroyedByEffect)
+					{
+						GameObject.Destroy();
+					}
+				}
+
+				return;
+			}
+
+			if (!renderer.Sequence.SequenceNames.Contains("death"))
+			{
+				Log.Error($"Enemy model '{renderer.Model?.ResourcePath}' is missing its death sequence.");
+				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
+				{
+					GameObject.Destroy();
+				}
+
+				_deathAnimationStarted = true;
+				return;
+			}
+
+			renderer.UseAnimGraph = false;
+			renderer.Sequence.Blending = true;
+			renderer.Sequence.Name = "death";
+			renderer.Sequence.Looping = false;
+			renderer.Sequence.Time = 0f;
+			_deathAnimationStarted = true;
+			if (Networking.IsHost && !IsProxy)
+			{
+				_corpseRemoveTime = Time.Now + renderer.Sequence.Duration + CorpseHoldDuration;
+			}
+		}
+
+		if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect && Time.Now >= _corpseRemoveTime)
+		{
+			GameObject.Destroy();
+		}
 	}
 
 	protected virtual void ConfigureCorpse(GameObject corpse)
