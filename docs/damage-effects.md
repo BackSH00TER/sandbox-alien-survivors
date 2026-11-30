@@ -406,6 +406,14 @@ Their ModelDoc mesh import scale must remain 1, with the size adjustment on the
 prefab's renderer object, so the mesh and animated skeleton scale together.
 The ModelDoc take indices refer to the current FBX export order; recheck them
 against the source clips whenever an FBX is re-exported.
+The player Blender source and FBX retain only 14 actions: T-pose, Death01,
+Hit_Chest, idle, eight directional jogs, pistol aim and pistol shoot.
+Their FBX take order is T-pose (0), death (1), hit (2), idle (3),
+back-left/back/back-right (4/5/6), forward-left/forward/forward-right (7/8/9),
+left/right (10/11), aim (12) and shoot (13). Both the ModelDoc sequences and
+the separate AnimGraph2 `.anim` assets must use these indices.
+The Blender source uses lossless file compression; retained animation curves,
+mesh, UVs, skin weights and the rig are unchanged.
 Boss and exploding prefabs use their own `model_enemy_boss.vmdl` and
 `model_enemy_exploding.vmdl`, with both model path and asset GUID updated.
 The boss maps attack/hit/death/idle/move to Punch/HitReact/Death/Idle/Walk
