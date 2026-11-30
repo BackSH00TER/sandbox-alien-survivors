@@ -174,10 +174,13 @@ public sealed class GameEnemyBoss : GameEnemy
 		if (!manager.IsValid())
 		{
 			Log.Error("Boss death requires a GameManager to end the match.");
-			return;
+		}
+		else
+		{
+			manager.BossDefeated(enemy: this);
 		}
 
-		manager.BossDefeated(enemy: this);
+		BeginDeath(dropExperience: false);
 	}
 
 	protected override void OnDisabled()

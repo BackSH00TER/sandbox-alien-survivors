@@ -42,6 +42,12 @@ public sealed class GameEnemyRanged : GameEnemy
 			return;
 		}
 
+		if (Health <= 0f)
+		{
+			_beacon.Enabled = false;
+			return;
+		}
+
 		var pulse = IsCharging ? 1f + 0.3f * System.MathF.Sin(Time.Now * 30f) : 1f;
 		_beacon.LocalScale = 14f * pulse / _beaconRenderer.Model.Bounds.Size.x;
 		_beaconRenderer.Tint = IsCharging ? new Color(1f, 0.35f, 1f) : new Color(0.6f, 0.1f, 1f);

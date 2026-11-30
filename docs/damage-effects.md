@@ -378,11 +378,11 @@ object has one enemy component, not a base component plus variant components.
 Existing `GameEnemy` prefab references remain valid.
 
 The base owns descent, target selection, aggro, slowing, hit reactions, crowd
-spacing, melee combat and ordinary XP/ragdoll death. Variants override
+spacing, melee combat and ordinary XP/animated death. Variants override
 `UpdateCombat`, `CancelAttack`, `ConfigureCorpse` or `OnHealthDepleted` as needed.
 Ranged enemies own their projectile charge and wandering; exploders attach the
 shared explosion effect to their corpse; bosses add their stun attack and end
-the match without dropping XP or creating a ragdoll. `Kind` is polymorphic, so
+the match without dropping XP. `Kind` is polymorphic, so
 damage and kill statistics still see every variant through `GameEnemy`.
 
 The replacement models play idle and movement clips through
@@ -394,7 +394,14 @@ punch, and exploding enemies bite, when their melee lunge starts; ranged enemies
 headbutt when releasing a projectile, and bosses also punch at stun impact.
 Existing damage, projectile,
 charge and recovery timings are unchanged. Stagger/cancel interrupts attack poses.
-Player shooting and all hit-reaction/death animations are not yet connected.
+Dead enemies immediately stop moving and colliding, play their full-body death
+sequence, and remain in its final pose for one second before removal. Exploding
+enemies instead remain until their existing fuse and blast visual finish; their
+fuse timing is unchanged even if it is shorter than the death animation. The
+host owns cleanup and damage, while each client starts the death sequence from
+the synchronized health state. Bosses end the round immediately and play their
+death sequence without dropping XP. Player shooting, player death and character
+hit-reaction animations are not yet connected.
 Gameplay blends the eight directional movement clips continuously using smoothed
 velocity relative to cursor-facing; cursor aim and firing remain immediate.
 The imported AnimGraph2 clips have a different root orientation from the
@@ -430,8 +437,7 @@ compiled engine measurements, not Blender-imported bounds alone; keep ModelDoc
 mesh import scale at 1 so mesh and animated skeleton remain aligned.
 The shapes and widths differ.
 The player has a `hold_R` weapon attachment, although its placement still needs
-visual verification. The enemy models have no ragdoll physics, so ragdoll-based
-enemy deaths do not currently work.
+visual verification.
 
 The gameplay spawner references four editor-authored prefabs in `Assets/prefabs`:
 `game_enemy.prefab` (melee), `game_enemy_ranged.prefab`,

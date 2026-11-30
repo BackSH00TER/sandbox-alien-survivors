@@ -4,6 +4,7 @@ using Sandbox;
 public sealed class GameEnemyExploding : GameEnemy
 {
 	public override GameEnemyKind Kind => GameEnemyKind.Exploding;
+	protected override bool CorpseDestroyedByEffect => true;
 	[Property, Range(0.1f, 5f), Description("Warning time after death, in seconds.")] public float FuseDuration { get; set; } = DamageEffectCatalog.DefaultExplosionFuseDuration;
 	[Property, Range(1f, 1000f), Description("Blast radius in world units.")] public float BlastRadius { get; set; } = DamageEffectCatalog.DefaultExplosionBlastRadius;
 	[Property, Range(1f, 1000f)] public float BlastDamage { get; set; } = DamageEffectCatalog.DefaultExplosionBlastDamage;
@@ -30,6 +31,15 @@ public sealed class GameEnemyExploding : GameEnemy
 		light.LightColor = new Color(1f, 0.3f, 0.02f);
 		light.Radius = 70f;
 		light.Shadows = false;
+	}
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+		if (Health <= 0f && _beacon.IsValid())
+		{
+			_beacon.Enabled = false;
+		}
 	}
 
 	protected override void ConfigureCorpse(GameObject corpse)
