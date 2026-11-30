@@ -1,0 +1,5 @@
+"Layer0"
+{
+	"shader" "shaders/complex.shader"
+	"TextureColor" "[0.800007 0.178588 0.271674 1.000000]"
+}

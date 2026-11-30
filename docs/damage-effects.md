@@ -385,6 +385,46 @@ shared explosion effect to their corpse; bosses add their stun attack and end
 the match without dropping XP or creating a ragdoll. `Kind` is polymorphic, so
 damage and kill statistics still see every variant through `GameEnemy`.
 
+The replacement models play idle and movement clips through
+`CharacterLocomotion`. In gameplay, the player's neutral pistol-aim clip is
+layered over the upper body while any gun is equipped; the lobby and enemies
+continue using their existing sequence-based locomotion. Enemy attacks play
+full-body clips once, then return to idle or movement: basic and boss enemies
+punch, and exploding enemies bite, when their melee lunge starts; ranged enemies
+headbutt when releasing a projectile, and bosses also punch at stun impact.
+Existing damage, projectile,
+charge and recovery timings are unchanged. Stagger/cancel interrupts attack poses.
+Player shooting and all hit-reaction/death animations are not yet connected.
+Gameplay blends the eight directional movement clips continuously using smoothed
+velocity relative to cursor-facing; cursor aim and firing remain immediate.
+The imported AnimGraph2 clips have a different root orientation from the
+ModelDoc sequences. Gameplay applies a graph-specific player orientation offset
+to the renderer and directional locomotion; the lobby retains the sequence offset.
+The held weapon also corrects the imported hand's orientation. Aim and shot
+directions remain in world space.
+Their ModelDoc mesh import scale must remain 1, with the size adjustment on the
+prefab's renderer object, so the mesh and animated skeleton scale together.
+The ModelDoc take indices refer to the current FBX export order; recheck them
+against the source clips whenever an FBX is re-exported.
+Boss and exploding prefabs use their own `model_enemy_boss.vmdl` and
+`model_enemy_exploding.vmdl`, with both model path and asset GUID updated.
+The boss maps attack/hit/death/idle/move to Punch/HitReact/Death/Idle/Walk
+(takes 8/2/0/3/10); the exploding blob maps them to
+Bite_Front/HitRecieve/Death/Idle/Walk (takes 0/3/2/4/7).
+Their body materials use the textures under `Assets/textures`, matching the FBX
+texture references; the similarly named textures beside the FBXs are different
+images and are not used. The boss reuses the white teeth material for its white
+belly and has its own pink tongue material. Renderer scales of 0.16685345 (boss)
+and 0.30068141 (exploding) preserve the previous models' idle heights; root scale,
+colliders, combat timings and tuning are unchanged. These FBXs import into s&box
+at 100 times Blender's normalized dimensions. Determine renderer scale from
+compiled engine measurements, not Blender-imported bounds alone; keep ModelDoc
+mesh import scale at 1 so mesh and animated skeleton remain aligned.
+The shapes and widths differ.
+The player has a `hold_R` weapon attachment, although its placement still needs
+visual verification. The enemy models have no ragdoll physics, so ragdoll-based
+enemy deaths do not currently work.
+
 The gameplay spawner references four editor-authored prefabs in `Assets/prefabs`:
 `game_enemy.prefab` (melee), `game_enemy_ranged.prefab`,
 `game_enemy_exploding.prefab` and `game_enemy_boss.prefab`. Each prefab has exactly

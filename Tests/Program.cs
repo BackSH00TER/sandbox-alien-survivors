@@ -36,6 +36,9 @@ var tests = new (string Name, Action Run)[]
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
 	("gameplay spawner references all four enemy prefabs", EnemyPrefabTests.SpawnerReferences),
+	("player prefabs use directional locomotion", EnemyPrefabTests.PlayerLocomotion),
+	("player model faces its aim and preserves movement directions", PlayerModelFacing),
+	("player movement blends smoothly across directions and idle", PlayerMovementBlending),
 	("XP orbs merge only within fixed short reach without overflow", ExperienceOrbTests.Reach),
 	("XP orbs share eight value-based colors and capped size growth", ExperienceOrbTests.Appearance),
 	("XP orb presentation rejects invalid values", ExperienceOrbTests.Invalid),
@@ -81,6 +84,101 @@ foreach (var test in tests)
 	Console.WriteLine($"PASS {test.Name}");
 }
 Console.WriteLine($"{tests.Length} tests passed.");
+
+static void PlayerModelFacing()
+{
+	foreach (var yaw in new[] { 0f, 90f, 180f, 270f })
+	{
+		var aim = Rotation.FromYaw(yaw);
+		var model = PlayerModelOrientation.ToModelRotation(aim);
+		var visibleForward = model * -Vector3.Forward;
+		Check((visibleForward - aim.Forward).Length < 0.001f, "The player's visible front must face the aim direction.");
+
+		var facing = PlayerModelOrientation.ToFacingRotation(model);
+		var graphModel = PlayerModelOrientation.ToGraphModelRotation(aim);
+		var graphVisibleForward = graphModel * -Vector3.Left;
+		Check((graphVisibleForward - aim.Forward).Length < 0.001f, "The animated player's visible front must face the aim direction.");
+		var graphFacing = PlayerModelOrientation.ToGraphFacingRotation(graphModel);
+		foreach (var direction in new[] { Vector3.Forward, Vector3.Left, -Vector3.Forward, -Vector3.Left })
+		{
+			var worldVelocity = aim * direction;
+			var localVelocity = facing.Inverse * worldVelocity;
+			Check((localVelocity - direction).Length < 0.001f, "Movement must be measured relative to the visible front.");
+			var graphLocalVelocity = graphFacing.Inverse * worldVelocity;
+			Check((graphLocalVelocity - direction).Length < 0.001f, "Animated movement must be measured relative to the visible front.");
+		}
+	}
+}
+
+static void PlayerMovementBlending()
+{
+	var forwardVelocity = new Vector3(
+		100f,
+		0f,
+		0f
+	);
+	var leftVelocity = new Vector3(
+		0f,
+		100f,
+		0f
+	);
+	var diagonalVelocity = new Vector3(
+		100f,
+		100f,
+		0f
+	);
+	var forward = PlayerMovementBlend.Target(forwardVelocity);
+	var left = PlayerMovementBlend.Target(leftVelocity);
+	var diagonal = PlayerMovementBlend.Target(diagonalVelocity);
+	Check((forward - new Vector2(1f, 0f)).Length < 0.001f, "Forward movement must use the forward clip.");
+	Check((left - new Vector2(0f, 1f)).Length < 0.001f, "Left movement must use the left clip.");
+	Check((diagonal - new Vector2(1f, 1f)).Length < 0.001f, "Diagonal movement must use its diagonal clip.");
+
+	var rightVelocity = new Vector3(
+		100f,
+		-1f,
+		0f
+	);
+	var leftOfForwardVelocity = new Vector3(
+		100f,
+		1f,
+		0f
+	);
+	var rightOfForward = PlayerMovementBlend.Target(rightVelocity);
+	var leftOfForward = PlayerMovementBlend.Target(leftOfForwardVelocity);
+	Check((rightOfForward - leftOfForward).Length < 0.03f, "Movement must remain continuous across forward.");
+	var idleVelocity = new Vector3(
+		3f,
+		4f,
+		50f
+	);
+	var idle = PlayerMovementBlend.Target(idleVelocity);
+	Check(idle.Length < 0.001f, "Small horizontal velocities must target idle.");
+
+	var halfway = PlayerMovementBlend.Smooth(
+		current: forward,
+		target: left,
+		delta: 0.05f
+	);
+	Check(halfway.x > 0f && halfway.y > 0f, "Direction changes must blend instead of snapping.");
+	var oneStep = PlayerMovementBlend.Smooth(
+		current: forward,
+		target: left,
+		delta: 0.1f
+	);
+	var twoSteps = PlayerMovementBlend.Smooth(
+		current: halfway,
+		target: left,
+		delta: 0.05f
+	);
+	Check((oneStep - twoSteps).Length < 0.001f, "Movement smoothing must be frame-rate independent.");
+	var stopping = PlayerMovementBlend.Smooth(
+		current: forward,
+		target: idle,
+		delta: 0.05f
+	);
+	Check(stopping.x > 0f && stopping.x < 1f, "Stopping must blend toward idle.");
+}
 
 static void Timeline()
 {

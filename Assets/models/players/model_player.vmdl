@@ -1,0 +1,198 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc30:version{8c2d7a91-9c42-4bf0-883a-5a3b1762d4f1} -->
+{
+	rootNode = 
+	{
+		_class = "RootNode"
+		children = 
+		[
+			{
+				_class = "MaterialGroupList"
+				children =
+				[
+					{
+						_class = "DefaultMaterialGroup"
+						remaps =
+						[
+							{
+								from = "atlas.vmat"
+								to = "materials/mat_player_atlas.vmat"
+							},
+						]
+						use_global_default = false
+						global_default_material = ""
+					},
+				]
+			},
+			{
+				_class = "AttachmentList"
+				children =
+				[
+					{
+						_class = "Attachment"
+						name = "hold_R"
+						parent_bone = "hand_r"
+						relative_origin = [ 0.0, 0.0, 0.0 ]
+						relative_angles = [ 0.0, 0.0, 0.0 ]
+						weight = 1.0
+						ignore_rotation = false
+					},
+				]
+			},
+			{
+				_class = "AnimationList"
+				children =
+				[
+					{
+						_class = "AnimFile"
+						name = "attack"
+						source_filename = "models/players/model_player.fbx"
+						looping = false
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 138
+					},
+					{
+						_class = "AnimFile"
+						name = "hit"
+						source_filename = "models/players/model_player.fbx"
+						looping = false
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 70
+					},
+					{
+						_class = "AnimFile"
+						name = "death"
+						source_filename = "models/players/model_player.fbx"
+						looping = false
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 48
+					},
+					{
+						_class = "AnimFile"
+						name = "idle"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 79
+					},
+					{
+						_class = "AnimFile"
+						name = "move_forward"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 100
+					},
+					{
+						_class = "AnimFile"
+						name = "move_forward_left"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 97
+					},
+					{
+						_class = "AnimFile"
+						name = "move_forward_right"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 101
+					},
+					{
+						_class = "AnimFile"
+						name = "move_left"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 102
+					},
+					{
+						_class = "AnimFile"
+						name = "move_right"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 103
+					},
+					{
+						_class = "AnimFile"
+						name = "move_back_left"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 94
+					},
+					{
+						_class = "AnimFile"
+						name = "move_back"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 95
+					},
+					{
+						_class = "AnimFile"
+						name = "move_back_right"
+						source_filename = "models/players/model_player.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 96
+					},
+				]
+			},
+			{
+				_class = "RenderMeshList"
+				children = 
+				[
+					{
+						_class = "RenderMeshFile"
+						name = "player"
+						filename = "models/players/model_player.fbx"
+						import_translation = [ 0.0, 0.0, 0.0 ]
+						import_rotation = [ 0.0, 0.0, 0.0 ]
+						import_scale = 1.0
+						align_origin_x_type = "None"
+						align_origin_y_type = "None"
+						align_origin_z_type = "None"
+						parent_bone = ""
+						import_filter = 
+						{
+							exclude_by_default = false
+							exception_list = [  ]
+						}
+					},
+				]
+			},
+		]
+		model_archetype = ""
+		primary_associated_entity = ""
+		anim_graph_name = ""
+		animation_graph_name = resource:""
+		skeleton_name = resource:""
+		base_model_name = ""
+	}
+}

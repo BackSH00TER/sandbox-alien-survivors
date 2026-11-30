@@ -1,0 +1,6 @@
+"Layer0"
+{
+	"shader" "shaders/complex.shader"
+	"TextureColor" "[0.800000 0.081278 0.127794 1.000000]"
+	"g_flRoughnessScaleFactor" "0.379"
+}

@@ -113,30 +113,11 @@ public class GameEnemy : GameEntity
 		DescentStartTime = Time.Now;
 		IsDescending = DescendOnSpawn;
 		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
-
-		var dresser = GetComponent<Dresser>();
-		if (dresser == null)
-		{
-			Log.Error("Enemy must include a Dresser.");
-			GameObject.Destroy();
-			return;
-		}
-
-		dresser.Source = Dresser.ClothingSource.Manual;
-		dresser.Randomize();
 	}
 
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
-		if (Controller.Renderer.IsValid())
-		{
-			var punching = !IsDescending && Health > 0f && Time.Now >= StaggerEndTime
-				&& (IsWindingUp || IsLunging || Time.Now < MovementUnlockTime);
-			Controller.Renderer.Set("holdtype", (int)(punching
-				? Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Punch
-				: Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.None));
-		}
 		if (IsDescending)
 		{
 			if (!_spawnBeam.IsValid())
@@ -279,7 +260,7 @@ public class GameEnemy : GameEntity
 			var lungeDuration = System.MathF.Max(0.05f, PunchLungeDuration);
 			LungeEndTime = Time.Now + lungeDuration;
 			NextPunchTime = Time.Now + System.MathF.Max(0.1f, PunchInterval);
-			PlayPunch();
+			PlayAttackAnimation();
 		}
 
 		if (IsLunging)
@@ -462,6 +443,12 @@ public class GameEnemy : GameEntity
 
 	protected virtual void CancelAttack()
 	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid() && locomotion.IsPlayingAttack)
+		{
+			StopAttackAnimation();
+		}
+
 		IsWindingUp = false;
 		IsLunging = false;
 		IsTargetInPunchRange = false;
@@ -548,16 +535,29 @@ public class GameEnemy : GameEntity
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]
-	private void PlayPunch()
+	protected void PlayAttackAnimation()
 	{
-		if (!Controller.Renderer.IsValid())
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (!locomotion.IsValid())
 		{
-			Log.Error("Enemy requires an animated renderer to punch.");
+			Log.Error("Enemy attacks require character locomotion.");
 			return;
 		}
 
-		Controller.Renderer.Set("holdtype", (int)Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Punch);
-		Controller.Renderer.Set("b_attack", true);
+		locomotion.PlayAttack();
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly)]
+	private void StopAttackAnimation()
+	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (!locomotion.IsValid())
+		{
+			Log.Error("Cancelling enemy attacks requires character locomotion.");
+			return;
+		}
+
+		locomotion.CancelAttack();
 	}
 
 	protected override void OnDisabled()

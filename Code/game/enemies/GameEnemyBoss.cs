@@ -109,6 +109,7 @@ public sealed class GameEnemyBoss : GameEnemy
 				IsChargingStun = false;
 				ImpactTime = Time.Now;
 				_nextStunTime = Time.Now + StunCooldown;
+				PlayAttackAnimation();
 				foreach (var player in Scene.GetAllComponents<GamePlayer>())
 				{
 					if (!player.Active || player.Health <= 0f)
@@ -143,6 +144,7 @@ public sealed class GameEnemyBoss : GameEnemy
 		var horizontalVelocity = new Vector3(velocity.x, velocity.y, 0f);
 		StunCenter = target.WorldPosition + horizontalVelocity * StunChargeTime;
 		ChargeEndTime = Time.Now + StunChargeTime;
+		base.CancelAttack();
 		IsChargingStun = true;
 		return true;
 	}
@@ -151,7 +153,7 @@ public sealed class GameEnemyBoss : GameEnemy
 	{
 		if (TryStunAttack(target: target))
 		{
-			base.CancelAttack();
+			StopAttackMovement();
 			return;
 		}
 
