@@ -50,7 +50,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 138
+						take = 13
 					},
 					{
 						_class = "AnimFile"
@@ -60,7 +60,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 70
+						take = 2
 					},
 					{
 						_class = "AnimFile"
@@ -70,7 +70,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 48
+						take = 1
 					},
 					{
 						_class = "AnimFile"
@@ -80,7 +80,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 79
+						take = 3
 					},
 					{
 						_class = "AnimFile"
@@ -90,7 +90,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 100
+						take = 8
 					},
 					{
 						_class = "AnimFile"
@@ -100,7 +100,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 97
+						take = 7
 					},
 					{
 						_class = "AnimFile"
@@ -110,7 +110,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 101
+						take = 9
 					},
 					{
 						_class = "AnimFile"
@@ -120,7 +120,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 102
+						take = 10
 					},
 					{
 						_class = "AnimFile"
@@ -130,7 +130,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 103
+						take = 11
 					},
 					{
 						_class = "AnimFile"
@@ -140,7 +140,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 94
+						take = 4
 					},
 					{
 						_class = "AnimFile"
@@ -150,7 +150,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 95
+						take = 5
 					},
 					{
 						_class = "AnimFile"
@@ -160,7 +160,7 @@
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
-						take = 96
+						take = 6
 					},
 				]
 			},

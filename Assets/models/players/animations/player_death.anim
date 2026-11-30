@@ -7,7 +7,7 @@
 		Id = "720e8cca-f377-47d0-9ad4-b5c37e99904d"
 		Path = "models/players/model_player.skel"
 	}
-	m_nTake = 48
+	m_nTake = 1
 	m_nStartFrame = -1
 	m_nEndFrame = -1
 	m_flImportScale = 1
