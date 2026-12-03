@@ -13,6 +13,8 @@ public sealed class CharacterLocomotion : Component
 	private GamePlayer _player;
 	private Graph _playerGraph;
 	private Vector2 _playerMovement;
+	private bool _missingAimAttachmentLogged;
+	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
 
 	private static readonly (string Name, Vector2 Position)[] PlayerSequences =
 	{
@@ -71,6 +73,7 @@ public sealed class CharacterLocomotion : Component
 		var velocity = Controller.Velocity.WithZ(0f);
 		if (_playerGraph != null)
 		{
+			UpdatePlayerBodyFacing(renderer);
 			var facing = PlayerModelOrientation.ToGraphFacingRotation(renderer.WorldRotation);
 			var localVelocity = facing.Inverse * velocity;
 			var target = PlayerMovementBlend.Target(localVelocity);
@@ -129,6 +132,119 @@ public sealed class CharacterLocomotion : Component
 		}
 
 		renderer.Sequence.Name = sequence;
+	}
+
+	protected override void OnPreRender()
+	{
+		if (!TryGetUpperBodyAim(out var spineTransform, out var torsoRotation))
+		{
+			return;
+		}
+
+		var renderer = Controller.Renderer;
+		foreach (var upperBodyBone in _upperBodyBones)
+		{
+			if (!renderer.TryGetBoneTransformAnimation(in upperBodyBone, out var animatedTransform))
+			{
+				continue;
+			}
+
+			var rotatedTransform = RotateUpperBodyTransform(
+				transform: animatedTransform,
+				spineTransform: spineTransform,
+				torsoRotation: torsoRotation
+			);
+			renderer.SceneModel.SetBoneWorldTransform(upperBodyBone.Index, rotatedTransform);
+		}
+	}
+
+	public Transform? GetAimedAttachment(string name)
+	{
+		if (!Controller.IsValid() || !Controller.Renderer.IsValid())
+		{
+			return null;
+		}
+
+		var attachment = Controller.Renderer.GetAttachment(name);
+		if (attachment is not { } transform)
+		{
+			return null;
+		}
+
+		if (_playerGraph == null)
+		{
+			return transform;
+		}
+
+		if (!TryGetUpperBodyAim(out var spineTransform, out var torsoRotation))
+		{
+			return null;
+		}
+
+		return RotateUpperBodyTransform(
+			transform: transform,
+			spineTransform: spineTransform,
+			torsoRotation: torsoRotation
+		);
+	}
+
+	private bool TryGetUpperBodyAim(out Transform spineTransform, out Rotation torsoRotation)
+	{
+		spineTransform = default;
+		torsoRotation = Rotation.Identity;
+		if (_playerGraph == null || !_player.IsValid()
+			|| !Controller.IsValid() || !Controller.Renderer.IsValid()
+			|| !Controller.Renderer.SceneModel.IsValid()
+			|| _upperBodyBones.Count == 0)
+		{
+			return false;
+		}
+
+		var renderer = Controller.Renderer;
+		var spine = _upperBodyBones[0];
+		if (!renderer.TryGetBoneTransformAnimation(in spine, out spineTransform))
+		{
+			return false;
+		}
+
+		var aimRotation = Rotation.FromYaw(Controller.EyeAngles.yaw);
+		if (_player.EquippedWeapon != null && !_player.IsDead)
+		{
+			var attachment = renderer.GetAttachment("hold_R");
+			if (attachment is not { } hand)
+			{
+				if (!_missingAimAttachmentLogged)
+				{
+					Log.Error("Player aiming requires a valid hold_R attachment.");
+					_missingAimAttachmentLogged = true;
+				}
+
+				return false;
+			}
+
+			_missingAimAttachmentLogged = false;
+			torsoRotation = PlayerModelOrientation.HeldWeaponAimCorrection(hand.Rotation, aimRotation);
+			return true;
+		}
+
+		var bodyFacing = PlayerModelOrientation.ToGraphFacingRotation(renderer.WorldRotation);
+		var torsoYaw = (aimRotation * bodyFacing.Inverse).Angles().yaw;
+		torsoRotation = Rotation.FromYaw(torsoYaw);
+		return true;
+	}
+
+	private static Transform RotateUpperBodyTransform(
+		Transform transform,
+		Transform spineTransform,
+		Rotation torsoRotation
+	)
+	{
+		var offset = transform.Position - spineTransform.Position;
+		return transform with
+		{
+			Position = spineTransform.Position + torsoRotation * offset,
+			Rotation = torsoRotation * transform.Rotation
+		};
 	}
 
 	public void PlayAttack()
@@ -246,7 +362,42 @@ public sealed class CharacterLocomotion : Component
 
 		renderer.Animation.Graph = _playerGraph;
 		renderer.UseAnimGraph = true;
+		CacheUpperBodyBones(renderer.Model?.Bones);
 		return true;
+	}
+
+	private void UpdatePlayerBodyFacing(SkinnedModelRenderer renderer)
+	{
+		var aimFacing = Rotation.FromYaw(Controller.EyeAngles.yaw);
+		renderer.WorldRotation = PlayerModelOrientation.UpdateGraphBodyRotation(
+			modelRotation: renderer.WorldRotation,
+			aimFacing: aimFacing,
+			delta: Time.Delta
+		);
+	}
+
+	private void CacheUpperBodyBones(BoneCollection bones)
+	{
+		_upperBodyBones.Clear();
+		if (bones == null)
+		{
+			Log.Error("Player animation requires a bone collection for independent upper-body aiming.");
+			return;
+		}
+
+		var spine = bones.GetBone("spine_01");
+		if (spine is not { } upperBodyRoot)
+		{
+			Log.Error("Player animation requires a spine_01 bone for independent upper-body aiming.");
+			return;
+		}
+
+		_upperBodyBones.Add(upperBodyRoot);
+		for (var index = 0; index < _upperBodyBones.Count; index++)
+		{
+			var bone = _upperBodyBones[index];
+			_upperBodyBones.AddRange(bone.Children);
+		}
 	}
 
 	private void ReleasePlayerGraph()
@@ -271,6 +422,7 @@ public sealed class CharacterLocomotion : Component
 		ReleasePlayerGraph();
 		_renderer = null;
 		_playerMovement = Vector2.Zero;
+		_upperBodyBones.Clear();
 	}
 
 	private static string DirectionalSequence(Vector3 velocity)

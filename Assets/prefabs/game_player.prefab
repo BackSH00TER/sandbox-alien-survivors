@@ -46,7 +46,7 @@
         "Flags": 0,
         "__version": 1,
         "AccelerationTime": 0,
-        "AimStrengthBody": 1,
+        "AimStrengthBody": 0,
         "AimStrengthEyes": 1,
         "AimStrengthHead": 1,
         "AirFriction": 0.1,
@@ -98,7 +98,7 @@
           "component_type": "SkinnedModelRenderer"
         },
         "RotateWithGround": true,
-        "RotationAngleLimit": 45,
+        "RotationAngleLimit": 180,
         "RotationSpeed": 1,
         "RunByDefault": false,
         "RunSpeed": 110,

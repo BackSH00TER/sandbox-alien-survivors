@@ -7,15 +7,15 @@
 		[
 			{
 				_class = "MaterialGroupList"
-				children =
+				children = 
 				[
 					{
 						_class = "DefaultMaterialGroup"
-						remaps =
+						remaps = 
 						[
 							{
 								from = "atlas.vmat"
-								to = "materials/mat_player_atlas.vmat"
+								to = "materials/mat_player.vmat"
 							},
 						]
 						use_global_default = false
@@ -25,7 +25,7 @@
 			},
 			{
 				_class = "AttachmentList"
-				children =
+				children = 
 				[
 					{
 						_class = "Attachment"
@@ -40,129 +40,286 @@
 			},
 			{
 				_class = "AnimationList"
-				children =
+				children = 
 				[
 					{
 						_class = "AnimFile"
 						name = "attack"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = false
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 13
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "hit"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = false
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 2
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "death"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = false
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 1
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "idle"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 3
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_forward"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 8
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_forward_left"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 7
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_forward_right"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 9
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_left"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 10
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_right"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 11
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_back_left"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 4
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_back"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 5
+						reverse = false
 					},
 					{
 						_class = "AnimFile"
 						name = "move_back_right"
-						source_filename = "models/players/model_player.fbx"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.2
+						fade_out_time = 0.2
 						looping = true
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						disable_interpolation = false
+						enable_scale = false
+						source_filename = "models/players/model_player.fbx"
 						start_frame = -1
 						end_frame = -1
 						framerate = -1.0
 						take = 6
+						reverse = false
 					},
 				]
+				default_root_bone_name = ""
 			},
 			{
 				_class = "RenderMeshList"

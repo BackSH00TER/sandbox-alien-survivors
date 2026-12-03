@@ -92,6 +92,14 @@ internal static class EnemyPrefabTests
 				fileName: fileName,
 				directional: true
 			);
+
+			if (fileName == "game_player.prefab")
+			{
+				var controller = root.GetProperty("Components").EnumerateArray()
+					.Single(component => component.GetProperty("__type").GetString() == "Sandbox.PlayerController");
+				Check(controller.GetProperty("AimStrengthBody").GetSingle() == 0f,
+					"game_player.prefab must let CharacterLocomotion control body and upper-body rotation separately.");
+			}
 		}
 	}
 

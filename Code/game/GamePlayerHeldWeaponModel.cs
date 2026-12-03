@@ -83,12 +83,20 @@ public sealed class GamePlayerHeldWeaponModel : Component
 			return false;
 		}
 
-		var hand = _player.Controller.Renderer.GetAttachment("hold_R");
+		var locomotion = _player.GetComponent<CharacterLocomotion>();
+		if (!locomotion.IsValid())
+		{
+			Log.Error("Held weapons require character locomotion for upper-body aiming.");
+			Enabled = false;
+			return false;
+		}
+
+		var hand = locomotion.GetAimedAttachment("hold_R");
 		if (hand is not { } transform)
 		{
 			if (!_missingAttachmentLogged)
 			{
-				Log.Error("Held weapons require the character's hold_R attachment.");
+				Log.Error("Held weapons require a valid hold_R attachment and upper-body aiming pose.");
 				_missingAttachmentLogged = true;
 			}
 			_model.Enabled = false;
@@ -97,8 +105,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 		_model.Enabled = true;
 		transform.Scale = Vector3.One;
-		// The imported hand's forward axis is sideways relative to the aiming pose.
-		transform.Rotation = Rotation.FromYaw(90f) * transform.Rotation;
+		transform.Rotation = PlayerModelOrientation.ToHeldWeaponRotation(transform.Rotation);
 		_model.WorldTransform = transform;
 		_missingAttachmentLogged = false;
 		return true;

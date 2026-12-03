@@ -24,7 +24,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		get; set;
 	}
 	[Property, Group("Weapon"), Range(0.01f, 5f), Description("Width of the red aiming laser in world units.")] public float LaserWidth { get; set; } = 0.25f;
-	[Property, Group("Weapon"), Range(0f, 500f), Description("Minimum distance from the player used for aiming. Close cursor targets are extended outward to prevent sharp muzzle corrections.")] public float MinimumAimDistance { get; set; } = 100f;
 	[Sync(SyncFlags.FromHost)]
 	public GameWeaponDefinition EquippedWeapon
 	{
@@ -190,7 +189,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 	public bool IsStunned => Time.Now < StunEndTime;
 
-	private static readonly Vector3 BaseCameraOffset = new Vector3(-500f, 0f, 800f);
+	private static readonly Vector3 BaseCameraOffset = new Vector3(
+		x: -750f,
+		y: 0f,
+		z: 1200f
+	);
 	private bool _missingCameraLogged;
 	private bool _wasDead;
 	private float _invulnerableUntil; // host clock, only the host checks it
@@ -292,16 +295,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		{
 			var bodyRotation = Rotation.LookAt(direction, Vector3.Up);
 			Controller.EyeAngles = bodyRotation.Angles();
-			// Aim the torso along the shot while keeping locomotion facing the cursor.
-			if (TryGetShotTransform(out _, out var shotDirection))
-			{
-				Controller.EyeAngles = Rotation.LookAt(shotDirection, Vector3.Up).Angles();
-			}
-
-			if (Controller.Renderer.IsValid())
-			{
-				Controller.Renderer.WorldRotation = PlayerModelOrientation.ToGraphModelRotation(bodyRotation);
-			}
+			// Character locomotion uses the cursor direction to rotate the upper body
+			// independently from the legs while the player is moving.
 		}
 	}
 
@@ -321,14 +316,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		var aimPosition = CursorRayOrigin + CursorRayDirection * distance;
-		var playerAtAimHeight = WorldPosition.WithZ(origin.z);
-		var cursorOffset = (aimPosition - playerAtAimHeight).WithZ(0f);
-		var cursorDistance = cursorOffset.Length;
-		if (cursorDistance > 0.001f && cursorDistance < MinimumAimDistance)
-		{
-			aimPosition = playerAtAimHeight + cursorOffset / cursorDistance * MinimumAimDistance;
-		}
-
 		var offset = aimPosition - origin;
 		var horizontal = new Vector3(offset.x, offset.y, 0f);
 		if (horizontal.LengthSquared <= 0.001f)
@@ -590,21 +577,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		if (!heldWeapon.TryGetMuzzlePosition(out origin)
-			|| !TryGetAimDirection(WorldPosition.WithZ(origin.z), out forward))
+			|| !TryGetAimDirection(WorldPosition.WithZ(origin.z), out _))
 		{
 			return false;
 		}
 
-		if (TryGetAimDirection(origin, out var muzzleDirection))
-		{
-			const float maxCorrectionDegrees = 15f;
-			var cross = Vector3.Cross(forward, muzzleDirection);
-			var dot = Vector3.Dot(forward, muzzleDirection);
-			var correctionDegrees = System.MathF.Atan2(cross.z, dot) * (180f / System.MathF.PI);
-			var limitedCorrection = correctionDegrees.Clamp(-maxCorrectionDegrees, maxCorrectionDegrees);
-			forward = Rotation.FromYaw(limitedCorrection) * forward;
-		}
-
+		forward = Rotation.FromYaw(Controller.EyeAngles.yaw).Forward;
 		return true;
 	}
 
@@ -798,13 +776,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		if (Controller.Renderer.IsValid())
 		{
-			if (TryGetShotTransform(out var shotOrigin, out _)
-				&& TryGetAimDirection(WorldPosition.WithZ(shotOrigin.z), out var bodyDirection))
-			{
-				var bodyRotation = Rotation.LookAt(bodyDirection, Vector3.Up);
-				Controller.Renderer.WorldRotation = PlayerModelOrientation.ToGraphModelRotation(bodyRotation);
-			}
-
 			if (EquippedWeapon != null)
 			{
 				Controller.Renderer.Set("holdtype", (int)EquippedWeapon.HoldType);
