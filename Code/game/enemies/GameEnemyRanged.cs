@@ -7,7 +7,7 @@ public sealed class GameEnemyRanged : GameEnemy
 	[Property, Range(0, 100), Description("XP dropped by this ranged variant instead of the base enemy reward.")] public override int ExperienceDrop { get; set; } = 4;
 	[Property, Range(1f, 2000f)] public float FiringRange { get; set; } = 400f;
 	[Property, Range(0.1f, 10f)] public float ShotInterval { get; set; } = 2f;
-	[Property, Range(0.1f, 5f), Description("Visible charge time before each shot, in seconds.")] public float ShotWindup { get; set; } = 0.5f;
+	[Property, Range(0.1f, 5f), Description("Charge time before each shot, in seconds.")] public float ShotWindup { get; set; } = 0.5f;
 	[Property, Range(1f, 1000f)] public float Damage { get; set; } = 10f;
 	[Property, Range(1f, 2000f)] public float ProjectileSpeed { get; set; } = 300f;
 	[Property, Range(0.1f, 16f)] public float ProjectileRadius { get; set; } = 6f;
@@ -16,43 +16,6 @@ public sealed class GameEnemyRanged : GameEnemy
 	private float _chargeEndTime;
 	private float _nextShotTime;
 	private Vector3 _wanderDirection;
-	private GameObject _beacon;
-	private ModelRenderer _beaconRenderer;
-
-	protected override void OnStart()
-	{
-		base.OnStart();
-		_beacon = new GameObject(
-			parent: GameObject,
-			enabled: true,
-			name: "Ranged Enemy Beacon"
-		);
-		_beacon.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-		_beacon.LocalPosition = Vector3.Up * 82f;
-		_beaconRenderer = _beacon.AddComponent<ModelRenderer>();
-		_beaconRenderer.Model = Model.Load("models/dev/sphere.vmdl");
-		_beaconRenderer.RenderType = ModelRenderer.ShadowRenderType.Off;
-	}
-
-	protected override void OnUpdate()
-	{
-		base.OnUpdate();
-		if (!_beaconRenderer.IsValid())
-		{
-			return;
-		}
-
-		if (Health <= 0f)
-		{
-			_beacon.Enabled = false;
-			return;
-		}
-
-		var pulse = IsCharging ? 1f + 0.3f * System.MathF.Sin(Time.Now * 30f) : 1f;
-		_beacon.LocalScale = 14f * pulse / _beaconRenderer.Model.Bounds.Size.x;
-		_beaconRenderer.Tint = IsCharging ? new Color(1f, 0.35f, 1f) : new Color(0.6f, 0.1f, 1f);
-	}
-
 	protected override void UpdateCombat(PlayerController target, float distanceSquared)
 	{
 		if (!target.IsValid())
@@ -207,14 +170,5 @@ public sealed class GameEnemyRanged : GameEnemy
 	{
 		CancelShot();
 		base.CancelAttack();
-	}
-
-	protected override void OnDisabled()
-	{
-		base.OnDisabled();
-		if (_beacon.IsValid())
-		{
-			_beacon.Destroy();
-		}
 	}
 }

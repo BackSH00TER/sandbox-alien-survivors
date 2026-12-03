@@ -181,6 +181,7 @@
           "Flags": 0,
           "BodyGroups": 18446744073709551615,
           "CreateAttachments": false,
+          "LightmapOffset": null,
           "LodOverride": null,
           "MaterialGroup": null,
           "MaterialOverride": {
@@ -259,6 +260,7 @@
           "Flags": 0,
           "BackgroundColor": "0.33333,0.46275,0.52157,1",
           "ClearFlags": "All",
+          "DisableAntiAliasing": false,
           "EnablePostProcessing": true,
           "FieldOfView": 90,
           "FovAxis": "Horizontal",
@@ -476,7 +478,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "Priority": 0
             }
           ],
           "Children": []
@@ -508,7 +511,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "Priority": 0
             }
           ],
           "Children": []
@@ -540,7 +544,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "Priority": 0
             }
           ],
           "Children": []
@@ -572,7 +577,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "Priority": 0
             }
           ],
           "Children": []
@@ -604,7 +610,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "Priority": 0
             }
           ],
           "Children": []
@@ -660,6 +667,56 @@
         }
       ],
       "Children": []
+    },
+    {
+      "__guid": "4d2cfda7-48f6-4a0e-acab-d5d84f689852",
+      "__version": 2,
+      "__Prefab": {
+        "Id": "932abf6a-7acb-4be5-90c8-88955cb8bbd8",
+        "Path": "prefabs/suburbs_house_001.prefab"
+      },
+      "__PrefabInstancePatch": {
+        "AddedObjects": [],
+        "RemovedObjects": [],
+        "PropertyOverrides": [
+          {
+            "Target": {
+              "Type": "GameObject",
+              "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
+            },
+            "Property": "Position",
+            "Value": "97.6815796,-1.24861932,8.51154346E-06"
+          },
+          {
+            "Target": {
+              "Type": "GameObject",
+              "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
+            },
+            "Property": "Rotation",
+            "Value": "0,0,0,0.99999994"
+          }
+        ],
+        "MovedObjects": []
+      },
+      "__PrefabIdToInstanceId": {
+        "73b9ca82-0026-4579-9964-f28570a770c6": "4d2cfda7-48f6-4a0e-acab-d5d84f689852",
+        "85a3e446-a891-4bb2-951f-effff3bac010": "1c0b382a-5197-47e2-8255-2255ae862069",
+        "1cb8b699-3234-4921-9e7d-139d037a192c": "2baf7203-086a-4e1c-9402-e7155f6634bb",
+        "499c3b6e-c4b4-4393-91f4-8def4ebec25f": "64689fb1-7fc6-43b5-a14c-b1301afc2f2b",
+        "973f3b42-029c-4170-82aa-2d6148f490b0": "3f4013e7-b964-432c-bdeb-16ac8f7d2d3d",
+        "377daef0-6559-4f8c-b6c9-cb76d9921c88": "414bc7cd-f71b-491b-a8bd-0973f55f91a4",
+        "fc1f14b8-0a43-406c-bd31-6bd939e6e3f6": "8893c095-f294-425a-8316-fe617a8e0097",
+        "b9ed72e1-ad77-423d-b9fc-358a7894512e": "7ee062ce-a433-4a81-9e47-2c344c0d6237",
+        "0684bd6f-ba8c-4b36-a088-ae2fc177334a": "8c5cec0d-96c9-4bbe-b607-d8cdf6f25809",
+        "4b7f08ac-7f51-4b94-b7e4-442472d0aa01": "ae183dda-065e-4508-9f38-e748361028ad",
+        "d9c5dd7c-39e8-4d40-800f-54f4e6f3e576": "c5e8d148-984b-470e-a2a4-bfd292f93a6d",
+        "0788cd79-9563-48c2-b37c-7d8f16a34704": "02c52e88-1940-4958-864d-9fa11f4e4e4f",
+        "f5ae2e49-e10f-42cd-8852-f216b9ed304d": "f14ad881-ff0c-40ea-8175-2ba04a2a28c4",
+        "1c7e4a24-2da2-49b7-8364-82856217b1d2": "a33e0062-9de7-4294-ad4e-126387759384",
+        "de26ff88-636b-46ea-8c65-268d7c4fe33b": "a7f8d703-23c6-4a1f-9939-ceec323b9bed",
+        "18671539-abbe-4a48-99af-33c6e3c7d970": "a4e225c2-6b13-4e80-938e-920636d3cf7d",
+        "000550a1-9285-4178-9052-3a37fa509518": "4ba77c36-30b2-46e5-9e9a-2826643a87e3"
+      }
     }
   ],
   "SceneProperties": {
@@ -677,6 +734,10 @@
       "AgentRadius": 16,
       "AgentStepSize": 18,
       "AgentMaxSlope": 40,
+      "GenerateLinks": false,
+      "AgentMaxDrop": 192,
+      "AgentMaxJumpDistance": 250,
+      "AgentMaxJumpHeight": 80,
       "ExcludedBodies": "",
       "IncludedBodies": "",
       "DeferGeneration": false,

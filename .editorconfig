@@ -97,5 +97,6 @@ csharp_space_between_parentheses = none
 csharp_space_between_square_brackets = false
 
 # Wrapping preferences
-csharp_preserve_single_line_blocks = false
+# Preserve compact auto-properties; the formatting skill requires other blocks to be multiline.
+csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false

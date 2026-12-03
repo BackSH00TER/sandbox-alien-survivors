@@ -92,6 +92,17 @@ public sealed class LobbyPlayerMouseLook : Component
 		}
 	}
 
+	protected override void OnPreRender()
+	{
+		if (!Controller.IsValid() || !Controller.Renderer.IsValid())
+		{
+			return;
+		}
+
+		// The controller also updates the renderer rotation, so correct it before rendering.
+		Controller.Renderer.WorldRotation = PlayerModelOrientation.ToModelRotation(WorldRotation);
+	}
+
 	protected override void OnDisabled()
 	{
 		if (!IsProxy)
