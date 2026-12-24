@@ -292,9 +292,13 @@ public sealed class GameWeaponProjectile : Component
 				trace = trace.IgnoreGameObjectHierarchy(enemy.GameObject);
 			}
 		}
-		else if (Shooter.IsValid())
+		else
 		{
-			trace = trace.IgnoreGameObjectHierarchy(Shooter.GameObject);
+			// Teammates must not obstruct either muzzle clearance or subsequent travel.
+			foreach (var player in Scene.GetAllComponents<GamePlayer>())
+			{
+				trace = trace.IgnoreGameObjectHierarchy(player.GameObject);
+			}
 		}
 
 		return trace;
