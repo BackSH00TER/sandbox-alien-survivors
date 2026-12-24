@@ -13,8 +13,9 @@ Do not rewrite unrelated code, generated files, engine assets, or public APIs
 solely for formatting.
 
 The root `.editorconfig` defines whitespace: tabs with width 4, CRLF, a final
-newline, and opening braces on their own lines. This skill adds readability
-rules that the standard formatter does not fully enforce.
+newline, and opening braces on their own lines. It preserves single-line blocks
+so compact auto-properties stay intact; review other blocks manually. This skill
+adds readability rules that the standard formatter does not fully enforce.
 
 ## Rules
 
@@ -154,9 +155,10 @@ SpawnEnemies(options: options);
 4. Run the smallest existing compilation/tests covering any functional code
    changes. Report formatter, compilation, or test failures explicitly.
 
-`dotnet format whitespace` handles whitespace, not insertion of missing braces,
-argument-count wrapping, named arguments, or extraction of locals. Missing braces
-are flagged by `IDE0011` when the project's code-style analyzer runs; the
+`dotnet format whitespace` preserves compact auto-properties but may also leave
+other single-line blocks intact. It does not insert missing braces, wrap
+argument lists by argument count, add named arguments, or extract locals. Missing
+braces are flagged by `IDE0011` when the project's code-style analyzer runs; the
 `.editorconfig` warning is not itself a build/CI gate. Where the project can load,
 a targeted `dotnet format style <project> --diagnostics IDE0011 --severity warn
 --include <changed-files> --no-restore` can fix braces, followed by whitespace

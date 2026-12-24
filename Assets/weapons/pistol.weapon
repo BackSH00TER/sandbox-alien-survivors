@@ -8,7 +8,10 @@
   "ProjectileSpeed": 450,
   "ProjectileRadius": 2,
   "HoldType": "Pistol",
-  "WorldModel": null,
+  "WorldModel": {
+    "Id": "d7ec5a2b-f833-4ca1-b762-d7b8d5a38234",
+    "Path": "models/weapons/mod_weapon_pistol.vmdl"
+  },
   "__references": [],
   "__version": 0
 }

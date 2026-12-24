@@ -8,7 +8,10 @@
   "ProjectileSpeed": 400,
   "ProjectileRadius": 2,
   "HoldType": "Shotgun",
-  "WorldModel": null,
+  "WorldModel": {
+    "Id": "82575ee4-6aa4-4c41-b2eb-33796185ee7b",
+    "Path": "models/weapons/mod_weapon_shotgun.vmdl"
+  },
   "__references": [],
   "__version": 0
 }

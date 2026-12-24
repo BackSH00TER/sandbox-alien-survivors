@@ -71,8 +71,14 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
 	private const float AggroSwitchCooldown = 5f;
+	private const float CorpseHoldDuration = 1f;
+	private const float DeathModelWaitDuration = 5f;
 	private readonly EnemyAggro<GamePlayer> _aggro = new(AggroSwitchCooldown, IsEligibleAggroTarget);
 	private Vector3 _pursuitVelocity;
+	private bool _deathPrepared;
+	private bool _deathAnimationStarted;
+	private float _corpseRemoveTime;
+	protected virtual bool CorpseDestroyedByEffect => false;
 
 	protected override void OnStart()
 	{
@@ -113,30 +119,17 @@ public class GameEnemy : GameEntity
 		DescentStartTime = Time.Now;
 		IsDescending = DescendOnSpawn;
 		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
-
-		var dresser = GetComponent<Dresser>();
-		if (dresser == null)
-		{
-			Log.Error("Enemy must include a Dresser.");
-			GameObject.Destroy();
-			return;
-		}
-
-		dresser.Source = Dresser.ClothingSource.Manual;
-		dresser.Randomize();
 	}
 
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
-		if (Controller.Renderer.IsValid())
+		if (Health <= 0f)
 		{
-			var punching = !IsDescending && Health > 0f && Time.Now >= StaggerEndTime
-				&& (IsWindingUp || IsLunging || Time.Now < MovementUnlockTime);
-			Controller.Renderer.Set("holdtype", (int)(punching
-				? Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Punch
-				: Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.None));
+			UpdateDeath();
+			return;
 		}
+
 		if (IsDescending)
 		{
 			if (!_spawnBeam.IsValid())
@@ -279,7 +272,7 @@ public class GameEnemy : GameEntity
 			var lungeDuration = System.MathF.Max(0.05f, PunchLungeDuration);
 			LungeEndTime = Time.Now + lungeDuration;
 			NextPunchTime = Time.Now + System.MathF.Max(0.1f, PunchInterval);
-			PlayPunch();
+			PlayAttackAnimation();
 		}
 
 		if (IsLunging)
@@ -462,6 +455,12 @@ public class GameEnemy : GameEntity
 
 	protected virtual void CancelAttack()
 	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid() && locomotion.IsPlayingAttack)
+		{
+			StopAttackAnimation();
+		}
+
 		IsWindingUp = false;
 		IsLunging = false;
 		IsTargetInPunchRange = false;
@@ -507,40 +506,120 @@ public class GameEnemy : GameEntity
 
 	protected override void OnHealthDepleted()
 	{
-		CancelAttack();
-		GameExperienceOrb.Spawn(
-			scene: Scene,
-			position: WorldPosition,
-			amount: ExperienceDrop
-		);
+		BeginDeath(dropExperience: true);
+	}
 
-		if (!Controller.Renderer.IsValid())
+	protected void BeginDeath(bool dropExperience)
+	{
+		CancelAttack();
+		_corpseRemoveTime = Time.Now + DeathModelWaitDuration;
+		if (dropExperience && ExperienceDrop > 0)
 		{
-			Log.Error("Enemy requires an animated renderer to create a ragdoll.");
-			return;
+			GameExperienceOrb.Spawn(
+				scene: Scene,
+				position: WorldPosition,
+				amount: ExperienceDrop
+			);
 		}
 
 		RestoreMaterials();
-		var ragdoll = Controller.CreateRagdoll("Enemy Ragdoll");
-		ragdoll.AddComponent<GameBloodiedModel>().Amount = 1f;
-		var ragdollCollision = ragdoll.AddComponent<GameEnemyRagdollCollision>();
-		if (!ragdollCollision.ApplyCollisionTags())
+		PrepareDeath();
+		ConfigureCorpse(corpse: GameObject);
+	}
+
+	private void PrepareDeath()
+	{
+		if (_deathPrepared)
 		{
-			ragdoll.Destroy();
-			Log.Error("Failed to assign collision tags to the enemy ragdoll.");
 			return;
 		}
 
-		ConfigureCorpse(corpse: ragdoll);
-
-		if (!ragdoll.NetworkSpawn())
+		_deathPrepared = true;
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid())
 		{
-			ragdoll.Destroy();
-			Log.Error("Failed to network-spawn enemy ragdoll.");
+			locomotion.Enabled = false;
+		}
+
+		if (!Controller.IsValid())
+		{
+			Log.Error("Enemy death requires a player controller.");
 			return;
 		}
 
-		GameObject.Destroy();
+		Controller.Enabled = false;
+		if (Controller.Body.IsValid())
+		{
+			Controller.Body.MotionEnabled = false;
+		}
+
+		if (Controller.ColliderObject.IsValid())
+		{
+			Controller.ColliderObject.Enabled = false;
+		}
+	}
+
+	private void UpdateDeath()
+	{
+		PrepareDeath();
+		if (!_deathAnimationStarted)
+		{
+			var renderer = Controller?.Renderer;
+			if (!renderer.IsValid())
+			{
+				Log.Error("Enemy death requires an animated renderer.");
+				_deathAnimationStarted = true;
+				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
+				{
+					GameObject.Destroy();
+				}
+
+				return;
+			}
+
+			if (!renderer.SceneModel.IsValid())
+			{
+				if (Networking.IsHost && !IsProxy && Time.Now >= _corpseRemoveTime)
+				{
+					Log.Error("Enemy death could not start because its scene model is unavailable.");
+					_deathAnimationStarted = true;
+					if (!CorpseDestroyedByEffect)
+					{
+						GameObject.Destroy();
+					}
+				}
+
+				return;
+			}
+
+			if (!renderer.Sequence.SequenceNames.Contains("death"))
+			{
+				Log.Error($"Enemy model '{renderer.Model?.ResourcePath}' is missing its death sequence.");
+				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
+				{
+					GameObject.Destroy();
+				}
+
+				_deathAnimationStarted = true;
+				return;
+			}
+
+			renderer.UseAnimGraph = false;
+			renderer.Sequence.Blending = true;
+			renderer.Sequence.Name = "death";
+			renderer.Sequence.Looping = false;
+			renderer.Sequence.Time = 0f;
+			_deathAnimationStarted = true;
+			if (Networking.IsHost && !IsProxy)
+			{
+				_corpseRemoveTime = Time.Now + renderer.Sequence.Duration + CorpseHoldDuration;
+			}
+		}
+
+		if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect && Time.Now >= _corpseRemoveTime)
+		{
+			GameObject.Destroy();
+		}
 	}
 
 	protected virtual void ConfigureCorpse(GameObject corpse)
@@ -548,16 +627,29 @@ public class GameEnemy : GameEntity
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]
-	private void PlayPunch()
+	protected void PlayAttackAnimation()
 	{
-		if (!Controller.Renderer.IsValid())
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (!locomotion.IsValid())
 		{
-			Log.Error("Enemy requires an animated renderer to punch.");
+			Log.Error("Enemy attacks require character locomotion.");
 			return;
 		}
 
-		Controller.Renderer.Set("holdtype", (int)Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Punch);
-		Controller.Renderer.Set("b_attack", true);
+		locomotion.PlayAttack();
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly)]
+	private void StopAttackAnimation()
+	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (!locomotion.IsValid())
+		{
+			Log.Error("Cancelling enemy attacks requires character locomotion.");
+			return;
+		}
+
+		locomotion.CancelAttack();
 	}
 
 	protected override void OnDisabled()

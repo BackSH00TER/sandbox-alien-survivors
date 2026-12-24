@@ -11,6 +11,8 @@
   </Target>
   <ItemGroup>
     <None Include="..\Assets\prefabs\game_enemy*.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Assets\models\enemies\*.vmdl.meta" Link="EnemyModels\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Assets\prefabs\*player.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game.scene" Link="EnemyPrefabs\game.scene" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
@@ -30,6 +32,8 @@
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />
     <Compile Include="..\Code\game\stats\GameStatCatalog.cs" Link="GameStatCatalog.cs" />
     <Compile Include="..\Code\game\stats\GameStatHistory.cs" Link="GameStatHistory.cs" />
+    <Compile Include="..\Code\shared\PlayerModelOrientation.cs" Link="PlayerModelOrientation.cs" />
+    <Compile Include="..\Code\shared\PlayerMovementBlend.cs" Link="PlayerMovementBlend.cs" />
     <Reference Include="$(EngineDirectory)\bin\managed\Sandbox.System.dll" />
   </ItemGroup>
 </Project>

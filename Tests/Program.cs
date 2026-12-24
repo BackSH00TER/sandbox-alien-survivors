@@ -36,8 +36,13 @@ var tests = new (string Name, Action Run)[]
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
+	("player body follows aim with bounded torso twist", PlayerBodyFacing),
+	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
 	("gameplay spawner references all four enemy prefabs", EnemyPrefabTests.SpawnerReferences),
+	("player prefabs use directional locomotion", EnemyPrefabTests.PlayerLocomotion),
+	("player model faces its aim and preserves movement directions", PlayerModelFacing),
+	("player movement blends smoothly across directions and idle", PlayerMovementBlending),
 	("XP orbs merge only within fixed short reach without overflow", ExperienceOrbTests.Reach),
 	("XP orbs share eight value-based colors and capped size growth", ExperienceOrbTests.Appearance),
 	("XP orb presentation rejects invalid values", ExperienceOrbTests.Invalid),
@@ -84,6 +89,176 @@ foreach (var test in tests)
 	Console.WriteLine($"PASS {test.Name}");
 }
 Console.WriteLine($"{tests.Length} tests passed.");
+
+static void PlayerModelFacing()
+{
+	foreach (var yaw in new[] { 0f, 90f, 180f, 270f })
+	{
+		var aim = Rotation.FromYaw(yaw);
+		var model = PlayerModelOrientation.ToModelRotation(aim);
+		var visibleForward = model * -Vector3.Forward;
+		Check((visibleForward - aim.Forward).Length < 0.001f, "The player's visible front must face the aim direction.");
+
+		var facing = PlayerModelOrientation.ToFacingRotation(model);
+		var graphModel = PlayerModelOrientation.ToGraphModelRotation(aim);
+		var graphVisibleForward = graphModel * -Vector3.Left;
+		Check((graphVisibleForward - aim.Forward).Length < 0.001f, "The animated player's visible front must face the aim direction.");
+		var graphFacing = PlayerModelOrientation.ToGraphFacingRotation(graphModel);
+		foreach (var direction in new[] { Vector3.Forward, Vector3.Left, -Vector3.Forward, -Vector3.Left })
+		{
+			var worldVelocity = aim * direction;
+			var localVelocity = facing.Inverse * worldVelocity;
+			Check((localVelocity - direction).Length < 0.001f, "Movement must be measured relative to the visible front.");
+			var graphLocalVelocity = graphFacing.Inverse * worldVelocity;
+			Check((graphLocalVelocity - direction).Length < 0.001f, "Animated movement must be measured relative to the visible front.");
+		}
+	}
+}
+
+static void HeldWeaponAiming()
+{
+	foreach (var handYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+	{
+		foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+		{
+			var hand = Rotation.FromYaw(handYaw);
+			var aim = Rotation.FromYaw(aimYaw);
+			var correction = PlayerModelOrientation.HeldWeaponAimCorrection(hand, aim);
+			var aimedHand = correction * hand;
+			var aimedWeapon = PlayerModelOrientation.ToHeldWeaponRotation(aimedHand);
+			Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The animated weapon must face the aim direction.");
+		}
+	}
+}
+
+static void PlayerBodyFacing()
+{
+	var model = PlayerModelOrientation.ToGraphModelRotation(Rotation.FromYaw(0f));
+	foreach (var aimYaw in new[] { 90f, -90f, 179f, -179f })
+	{
+		var aim = Rotation.FromYaw(aimYaw);
+		var turnedModel = PlayerModelOrientation.UpdateGraphBodyRotation(
+			modelRotation: model,
+			aimFacing: aim,
+			delta: 0f
+		);
+		var body = PlayerModelOrientation.ToGraphFacingRotation(turnedModel);
+		var torsoYaw = (aim * body.Inverse).Angles().yaw;
+		Check(MathF.Abs(torsoYaw) <= 45.01f, "Torso twist must stay within 45 degrees.");
+	}
+
+	var smallAim = Rotation.FromYaw(20f);
+	var smallTurn = PlayerModelOrientation.UpdateGraphBodyRotation(
+		modelRotation: model,
+		aimFacing: smallAim,
+		delta: 1f / 60f
+	);
+	var smallFacing = PlayerModelOrientation.ToGraphFacingRotation(smallTurn);
+	var smallOffset = (smallAim * smallFacing.Inverse).Angles().yaw;
+	Check(smallOffset > 0f && smallOffset < 20f, "Small aim changes must turn the torso while the body follows smoothly.");
+
+	var wrapModel = PlayerModelOrientation.ToGraphModelRotation(Rotation.FromYaw(179f));
+	var wrapAim = Rotation.FromYaw(-179f);
+	var wrapTurn = PlayerModelOrientation.UpdateGraphBodyRotation(
+		modelRotation: wrapModel,
+		aimFacing: wrapAim,
+		delta: 0f
+	);
+	var wrapFacing = PlayerModelOrientation.ToGraphFacingRotation(wrapTurn);
+	var wrapOffset = (wrapAim * wrapFacing.Inverse).Angles().yaw;
+	Check(MathF.Abs(wrapOffset - 2f) < 0.01f, "Aim must take the short path across the yaw boundary.");
+
+	var backwardsAim = Rotation.FromYaw(180f);
+	var settledModel = model;
+	for (var i = 0; i < 120; i++)
+	{
+		settledModel = PlayerModelOrientation.UpdateGraphBodyRotation(
+			modelRotation: settledModel,
+			aimFacing: backwardsAim,
+			delta: 1f / 60f
+		);
+	}
+
+	var settledFacing = PlayerModelOrientation.ToGraphFacingRotation(settledModel);
+	var remainingYaw = (backwardsAim * settledFacing.Inverse).Angles().yaw;
+	Check(MathF.Abs(remainingYaw) < 0.01f, "Body must settle facing the cursor.");
+	var backwardVelocity = settledFacing.Inverse * (Vector3.Forward * 100f);
+	var strafeVelocity = settledFacing.Inverse * (Vector3.Left * 100f);
+	var backward = PlayerMovementBlend.Target(backwardVelocity);
+	var strafe = PlayerMovementBlend.Target(strafeVelocity);
+	Check(backward.x < -0.99f, "Moving away from aim must use the backward animation.");
+	Check(MathF.Abs(strafe.y) > 0.99f, "Sideways movement must use a strafe animation.");
+}
+
+static void PlayerMovementBlending()
+{
+	var forwardVelocity = new Vector3(
+		100f,
+		0f,
+		0f
+	);
+	var leftVelocity = new Vector3(
+		0f,
+		100f,
+		0f
+	);
+	var diagonalVelocity = new Vector3(
+		100f,
+		100f,
+		0f
+	);
+	var forward = PlayerMovementBlend.Target(forwardVelocity);
+	var left = PlayerMovementBlend.Target(leftVelocity);
+	var diagonal = PlayerMovementBlend.Target(diagonalVelocity);
+	Check((forward - new Vector2(1f, 0f)).Length < 0.001f, "Forward movement must use the forward clip.");
+	Check((left - new Vector2(0f, 1f)).Length < 0.001f, "Left movement must use the left clip.");
+	Check((diagonal - new Vector2(1f, 1f)).Length < 0.001f, "Diagonal movement must use its diagonal clip.");
+
+	var rightVelocity = new Vector3(
+		100f,
+		-1f,
+		0f
+	);
+	var leftOfForwardVelocity = new Vector3(
+		100f,
+		1f,
+		0f
+	);
+	var rightOfForward = PlayerMovementBlend.Target(rightVelocity);
+	var leftOfForward = PlayerMovementBlend.Target(leftOfForwardVelocity);
+	Check((rightOfForward - leftOfForward).Length < 0.03f, "Movement must remain continuous across forward.");
+	var idleVelocity = new Vector3(
+		3f,
+		4f,
+		50f
+	);
+	var idle = PlayerMovementBlend.Target(idleVelocity);
+	Check(idle.Length < 0.001f, "Small horizontal velocities must target idle.");
+
+	var halfway = PlayerMovementBlend.Smooth(
+		current: forward,
+		target: left,
+		delta: 0.05f
+	);
+	Check(halfway.x > 0f && halfway.y > 0f, "Direction changes must blend instead of snapping.");
+	var oneStep = PlayerMovementBlend.Smooth(
+		current: forward,
+		target: left,
+		delta: 0.1f
+	);
+	var twoSteps = PlayerMovementBlend.Smooth(
+		current: halfway,
+		target: left,
+		delta: 0.05f
+	);
+	Check((oneStep - twoSteps).Length < 0.001f, "Movement smoothing must be frame-rate independent.");
+	var stopping = PlayerMovementBlend.Smooth(
+		current: forward,
+		target: idle,
+		delta: 0.05f
+	);
+	Check(stopping.x > 0f && stopping.x < 1f, "Stopping must blend toward idle.");
+}
 
 static void Timeline()
 {
