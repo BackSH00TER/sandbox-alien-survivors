@@ -66,6 +66,8 @@ var tests = new (string Name, Action Run)[]
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
 	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
+	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
@@ -84,12 +86,25 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
-foreach (var test in tests)
+if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
+{
+	throw new ArgumentException("Usage: DamageFramework.Tests [--filter <name substring>]");
+}
+
+var selectedTests = args.Length == 0
+	? tests
+	: tests.Where(test => test.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToArray();
+if (selectedTests.Length == 0)
+{
+	throw new ArgumentException($"No tests match '{args[1]}'.");
+}
+
+foreach (var test in selectedTests)
 {
 	test.Run();
 	Console.WriteLine($"PASS {test.Name}");
 }
-Console.WriteLine($"{tests.Length} tests passed.");
+Console.WriteLine($"{selectedTests.Length} tests passed.");
 
 static void PlayerModelFacing()
 {
