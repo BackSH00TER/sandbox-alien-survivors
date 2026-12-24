@@ -391,7 +391,7 @@ static void Vacuum()
 {
 	var vacuum = ModifierCatalog.Get(GameModifier.Vacuum);
 	Check(vacuum.MaxPicks == 5 && vacuum.Prerequisites.Count == 0, "Vacuum must have five ranks and no prerequisite.");
-	Check(vacuum.Name == "Vacuum" && vacuum.Description == "Common: +20% base XP collection range per pick.", "Vacuum must describe its range increase.");
+	Check(vacuum.Name == "Vacuum" && vacuum.Description == "+20% base XP collection range per pick.", "Vacuum must describe its range increase.");
 	Check(vacuum.Rarity == GameRarity.Common, "Vacuum must use the common bucket.");
 	Near(vacuum.Amount, 0.2f);
 	for (int rank = 0; rank <= 5; rank++)
