@@ -15,6 +15,7 @@ GameModifierPicker
 	{
 		font-family: Material Icons;
 		font-size: 34px;
+		margin-top: 12px;
 	}
 
 	.modifier-heading
@@ -207,6 +208,14 @@ GameModifierPicker
 	.modifier-category
 	{
 		color: #c4cbd4;
+	}
+
+	.modifier-rarity
+	{
+		position: absolute;
+		top: 8px;
+		left: 10px;
+		margin: 0;
 	}
 
 	.modifier-name
