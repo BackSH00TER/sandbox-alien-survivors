@@ -21,6 +21,7 @@
 	@if (LocalPlayer.IsValid())
 	{
 		<GameModifierInventory />
+		<GameTargetHealthbars />
 
 		<div class="armor">Armor: @LocalPlayer.Armor</div>
 		<div class="reroll-dice">Reroll Dice: @LocalPlayer.RerollDice</div>
@@ -33,7 +34,6 @@
 
 		<GamePickupPrompt />
 		<GameWeaponCrateMarkers />
-		<GameTargetHealthbars />
 
 		@if (LocalPlayer.IsDead)
 		{
