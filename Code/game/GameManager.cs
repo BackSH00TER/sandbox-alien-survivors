@@ -14,7 +14,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	[Group("Scene Transition")] [Property] public string LobbyScene { get; set; }
 	[Group("Scene Transition")] [Property] public string GameScene { get; set; } = "scenes/game.scene";
 
-	[Sync(SyncFlags.FromHost)] public TimeSince RoundClock { get; private set; }
+	[Sync(SyncFlags.FromHost)] public float RoundElapsedSeconds { get; private set; }
 	[Sync(SyncFlags.FromHost)] public bool TimelineReady { get; private set; }
 	[Sync(SyncFlags.FromHost)] public NetList<GameStatMoment> RoundMoments { get; private set; } = new();
 	[Sync(SyncFlags.FromHost)] public NetList<GameScheduledEvent> ScheduledEvents { get; private set; } = new();
@@ -24,7 +24,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	private IReadOnlyDictionary<GameEventKind, IGameEventAction> _eventActions;
 	private readonly Dictionary<int, float> _nextEventAttempts = new();
 
-	public float ElapsedSeconds => State == GameState.Ended ? RoundEndedAt : System.Math.Max(0f, RoundClock.Relative);
+	public float ElapsedSeconds => State == GameState.Ended ? RoundEndedAt : System.Math.Max(0f, RoundElapsedSeconds);
 
 	public IEnumerable<GameTimelineEvent> TimelineEvents
 	{
@@ -54,7 +54,7 @@ public sealed class GameManager : Component, IGameEventWorld
 		{
 			_eventSchedule = new GameEventSchedule();
 			_eventActions = GameEventActions.Create(GameObject);
-			RoundClock = 0f;
+			RoundElapsedSeconds = 0f;
 			TimelineReady = true;
 			RecordRoundMoment("Round started");
 			ScheduleEvents();
@@ -67,6 +67,8 @@ public sealed class GameManager : Component, IGameEventWorld
 		{
 			return;
 		}
+
+		RoundElapsedSeconds += Time.Delta;
 
 		if (ShouldEndWhenAllDead && AreAllPlayersDead())
 		{
