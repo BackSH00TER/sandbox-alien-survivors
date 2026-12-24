@@ -147,6 +147,7 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
+          "MaxEnemies": 300,
           "RangedEnemyChance": 5,
           "RangedEnemyPrefab": {
             "_type": "gameobject",
