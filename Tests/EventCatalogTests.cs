@@ -376,12 +376,10 @@ internal static class EventCatalogTests
 		var nextDefaults = GameEventSchedule.DefaultFixedEvents;
 		Check(!ReferenceEquals(defaults, nextDefaults) && !ReferenceEquals(defaults[0], nextDefaults[0]),
 			"Fixed defaults must also rebuild current tuning for each new round.");
-		Check(defaults.Count == 2 && defaults[0].Kind == GameEventKind.Boss && defaults[0].StartAtSeconds == 300f,
-			"The playtest schedule must preserve the guaranteed boss at five minutes.");
+		Check(defaults.Count == 1 && defaults[0].Kind == GameEventKind.Boss && defaults[0].StartAtSeconds == 300f,
+			"Only the boss at five minutes may be guaranteed by the default schedule.");
 		Check(defaults[0].PaddingBeforeSeconds == 30f && defaults[0].PaddingAfterSeconds == 30f,
 			"The default boss reserves thirty seconds on either side.");
-		Check(defaults[1].Kind == GameEventKind.ThickFog && defaults[1].StartAtSeconds == 30f,
-			"The temporary playtest must guarantee fog at thirty seconds.");
 
 		foreach (var roll in new[] { 0f, 0.75f, 1f })
 		{
@@ -392,19 +390,21 @@ internal static class EventCatalogTests
 			var boss = opening.Single(item => item.Kind == GameEventKind.Boss);
 			Check(boss.Seconds == 300f && boss.IsFixed && !boss.Occurred,
 				"Fixed scheduling must not mark the boss as already spawned.");
-			var fog = opening.Single(item => item.Kind == GameEventKind.ThickFog && item.IsFixed);
-			Check(fog.Seconds == 30f && !fog.Occurred,
-				"Playtest fog must be scheduled at thirty seconds regardless of the random draw.");
+			Check(opening.All(item => item.Kind != GameEventKind.ThickFog || !item.IsFixed && item.Seconds >= 60f),
+				"Fog must only come from random slots, never a guaranteed early arrival.");
+			Check(schedule.Advance(elapsedSeconds: 30f, random: UnexpectedRoll).Count == 0,
+				"Thirty seconds must not inject a fog occurrence or consume another random draw.");
 			var later = schedule.Advance(elapsedSeconds: 1800f, random: () => roll);
 			Check(later.All(item => item.Kind != GameEventKind.Boss),
 				"Catch-up and recurring slots must never inject another boss.");
+			Check(later.All(item => item.Kind != GameEventKind.ThickFog || !item.IsFixed),
+				"Recurring fog must also remain random-only.");
 		}
 
 		var fixedOnly = new GameEventSchedule(slots: Array.Empty<GameEventSlot>());
 		var initial = fixedOnly.Advance(elapsedSeconds: 0f, random: UnexpectedRoll);
-		Check(initial.Count == 2 && initial[0].Kind == GameEventKind.Boss && initial[0].Seconds == 300f
-			&& initial[1].Kind == GameEventKind.ThickFog && initial[1].Seconds == 30f && initial[1].IsFixed,
-			"The boss and temporary playtest fog must be planned at round start without RNG.");
+		Check(initial.Count == 1 && initial[0].Kind == GameEventKind.Boss && initial[0].Seconds == 300f && initial[0].IsFixed,
+			"Disabling random slots must leave only the fixed boss, with no weather.");
 		foreach (var elapsed in new[] { 29f, 30f, 31f, 299f, 300f, 301f, 600f })
 		{
 			Check(fixedOnly.Advance(elapsedSeconds: elapsed, random: UnexpectedRoll).Count == 0,
@@ -413,9 +413,8 @@ internal static class EventCatalogTests
 
 		var lateSchedule = new GameEventSchedule(slots: Array.Empty<GameEventSlot>());
 		var caughtUp = lateSchedule.Advance(elapsedSeconds: 500f, random: UnexpectedRoll);
-		Check(caughtUp.Count == 2 && caughtUp[0].Seconds == 300f && caughtUp[0].IsFixed
-			&& caughtUp[1].Kind == GameEventKind.ThickFog && caughtUp[1].Seconds == 30f && caughtUp[1].IsFixed,
-			"A first advance after the deadlines must retain both fixed events and original timestamps without RNG.");
+		Check(caughtUp.Count == 1 && caughtUp[0].Kind == GameEventKind.Boss && caughtUp[0].Seconds == 300f && caughtUp[0].IsFixed,
+			"A first advance after the boss deadline must retain its original timestamp without adding weather.");
 		Check(lateSchedule.Advance(elapsedSeconds: 600f, random: UnexpectedRoll).Count == 0,
 			"Fixed events are emitted only once, even without random slots.");
 	}
@@ -587,9 +586,9 @@ internal static class EventCatalogTests
 
 	private sealed class TestWorld : IGameEventWorld
 	{
-			public int Attempts { get; private set; }
-			public bool Success { get; set; }
-			public GameEventKind LastKind { get; private set; }
+		public int Attempts { get; private set; }
+		public bool Success { get; set; }
+		public GameEventKind LastKind { get; private set; }
 
 		public bool TryStartEvent(GameEventKind kind)
 		{

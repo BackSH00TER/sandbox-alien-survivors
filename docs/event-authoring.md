@@ -165,6 +165,15 @@ and invalid inputs covered. Add reward tests when reward rules change.
 
 Run the existing test executable and full game build:
 
+Install the .NET 11 SDK (not just the runtime) for the current engine assemblies.
+After updating s&box, regenerate the solution from the editor so the generated
+game/editor projects use the current target framework and engine references.
+Do not hand-edit those generated projects; the standalone test project is maintained
+in the repository and targets `net11.0`.
+The current renderer also migrates legacy custom shaders to its standalone
+module format. Keep the upgraded source and matching compiled shader assets
+together; `.shader.legacy` files are temporary backups, not project inputs.
+
 ```powershell
 dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<s&box install>"
 dotnet build Code\alien_survivors.csproj

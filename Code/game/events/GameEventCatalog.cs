@@ -191,12 +191,6 @@ public sealed class GameEventSchedule
 					StartAtSeconds = 300f,
 					PaddingBeforeSeconds = 30f,
 					PaddingAfterSeconds = 30f
-				},
-				// Temporary fog playtest: remove this entry to restore random-only weather.
-				new GameFixedEvent
-				{
-					Kind = GameEventKind.ThickFog,
-					StartAtSeconds = 30f
 				}
 			});
 		}

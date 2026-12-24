@@ -103,9 +103,8 @@ windows. All clients share the host's schedule; clients never roll their own.
 
 ### Thick fog weather
 
-**Temporary playtest override:** every round guarantees thick fog at **0:30**,
-independent of RNG. Remove the marked fog entry from `DefaultFixedEvents` to
-restore random-only weather. Normal random slots and the fixed boss are unchanged.
+Thick fog is selected only through the normal Common random slots; there is no
+guaranteed weather arrival. Ambient mist remains present independently of events.
 
 Thick fog is a Common visibility event, not a damage or stat modifier. It lasts
 **60 seconds total**: **20 seconds fading in**, 20 seconds at full density, then
