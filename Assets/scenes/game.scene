@@ -146,7 +146,6 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
-          "MinimumSpawnInterval": 0.6,
           "MaxEnemies": 300,
           "RangedEnemyChance": 5,
           "RangedEnemyPrefab": {
