@@ -64,7 +64,7 @@ GameModifierPicker
 		{
 			border-color: #c4cbd4;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #c4cbd4;
 			}
@@ -77,29 +77,9 @@ GameModifierPicker
 
 		&.rarity-Uncommon
 		{
-			border-color: #4dff8c;
-
-			.modifier-icon, .modifier-name, .modifier-rarity
-			{
-				color: #4dff8c;
-			}
-
-			.modifier-key
-			{
-				border-color: #4dff8c;
-			}
-
-			&:hover
-			{
-				background-color: #2a4938;
-			}
-		}
-
-		&.rarity-Rare
-		{
 			border-color: #4080ff;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #4080ff;
 			}
@@ -115,11 +95,11 @@ GameModifierPicker
 			}
 		}
 
-		&.rarity-Epic
+		&.rarity-Rare
 		{
 			border-color: #bf4dff;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #bf4dff;
 			}
@@ -135,11 +115,11 @@ GameModifierPicker
 			}
 		}
 
-		&.rarity-Legendary
+		&.rarity-Epic
 		{
 			border-color: #ffd933;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #ffd933;
 			}
@@ -152,91 +132,66 @@ GameModifierPicker
 			&:hover
 			{
 				background-color: #4b4226;
+			}
+		}
+
+		&.rarity-Legendary
+		{
+			border-color: #ff79c6;
+
+			.modifier-rarity
+			{
+				color: #ff79c6;
+			}
+
+			.modifier-key
+			{
+				border-color: #ff79c6;
+			}
+
+			&:hover
+			{
+				background-color: #522d43;
 			}
 		}
 
 		&.category-Health
 		{
-			border-color: #4dff8c;
-			.modifier-icon, .modifier-name, .modifier-category
+			.modifier-icon, .modifier-name
 			{
 				color: #4dff8c;
-			}
-			.modifier-key
-			{
-				border-color: #4dff8c;
-			}
-			&:hover
-			{
-				background-color: #2a4938;
 			}
 		}
 
 		&.category-Fire
 		{
-			border-color: #ff9a42;
-			.modifier-icon, .modifier-name, .modifier-category
+			.modifier-icon, .modifier-name
 			{
 				color: #ff9a42;
-			}
-			.modifier-key
-			{
-				border-color: #ff9a42;
-			}
-			&:hover
-			{
-				background-color: #523523;
 			}
 		}
 
 		&.category-Lightning
 		{
-			border-color: #60aaff;
-			.modifier-icon, .modifier-name, .modifier-category
+			.modifier-icon, .modifier-name
 			{
 				color: #60aaff;
-			}
-			.modifier-key
-			{
-				border-color: #60aaff;
-			}
-			&:hover
-			{
-				background-color: #263d63;
 			}
 		}
 
 		&.category-Critical
 		{
-			border-color: #ffd933;
-			.modifier-icon, .modifier-name, .modifier-category
+			.modifier-icon, .modifier-name
 			{
 				color: #ffd933;
-			}
-			.modifier-key
-			{
-				border-color: #ffd933;
-			}
-			&:hover
-			{
-				background-color: #4b4226;
 			}
 		}
 
 		&.category-Base
 		{
-			border-color: #fff;
-			.modifier-icon, .modifier-name, .modifier-category
+			.modifier-icon, .modifier-name
 			{
 				color: #fff;
-			}
-			.modifier-key
-			{
-				border-color: #fff;
-			}
-			&:hover
-			{
-				background-color: #303844;
 			}
 		}
 	}
@@ -247,6 +202,11 @@ GameModifierPicker
 		letter-spacing: 1px;
 		text-transform: uppercase;
 		margin: 4px 0;
+	}
+
+	.modifier-category
+	{
+		color: #c4cbd4;
 	}
 
 	.modifier-name
