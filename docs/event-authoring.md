@@ -116,16 +116,17 @@ assembled geometry behind a visual-building method, as
 [GameSupplyCrate.BuildPrototypeVisuals](../Code/game/GameSupplyCrate.cs) does,
 so replacing it with a real model does not touch gameplay initialization.
 
-For temporary weather, see [GameThickFogEvent](../Code/game/events/GameThickFogEvent.cs)
-and [GameThickFog](../Code/game/events/GameThickFog.cs). They use the same event
-pipeline, a host-synchronized lifetime, a local `Fog` world-height layer for
-consistent arena-wide atmosphere, four procedural rolling cloud strata, and
-built-in `VolumetricFogVolume` banks drifting in world space per peer. Drive
-procedural shader animation from the synchronized event age so late joiners
-see the same motion. Measure the floor collider rather than using
-the event action as the arena center. Destroy the weather's own visual objects
-on expiry, disable, teardown, and round end; do not overwrite existing scene fog
-or camera settings.
+For weather, see [GameFog](../Code/game/events/GameFog.cs). The game scene authors
+one built-in `Fog` component; the `GameFog` component on the round manager
+references it and implements `IGameEventAction` directly. Configure the fog's
+height gradient and color in the editor, and baseline/peak opacity on `GameFog`.
+Keep the fog's authored `HeightColor` alpha equal to the baseline for editor previews.
+The host synchronizes the active flag and event clock; each peer interpolates
+the referenced fog's height-color alpha. Expiry, round end, and disabling the controller
+restore the baseline rather than destroying fog. Baseline mist remains between
+rounds. There are no custom shaders, generated banks, ground traces, or spawned
+weather objects. Missing/disabled height fog and invalid opacity settings are
+reported explicitly and fail through the shared retry path.
 
 Record lifecycle moments, such as landing or destruction, through
 `GameManager.RecordRoundMoment` on the host when they happen. Stop event activity

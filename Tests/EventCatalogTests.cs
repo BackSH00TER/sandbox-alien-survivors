@@ -109,120 +109,38 @@ internal static class EventCatalogTests
 				"Consumed weather slots must never reroll.");
 		}
 
-		Check(GameFogTiming.DurationSeconds == 60f && GameFogTiming.FadeSeconds == 20f,
-			"Weather must last one minute including twenty-second fades.");
-		foreach (var (age, expected) in new[]
-		{
-			(-1f, 0f), (0f, 0f), (10f, 0.5f), (20f, 1f), (30f, 1f),
-			(40f, 1f), (50f, 0.5f), (60f, 0f), (61f, 0f)
-		})
-		{
-			var strength = GameFogTiming.StrengthAt(elapsedSeconds: age);
-			var difference = MathF.Abs(strength - expected);
-			Check(difference < 0.0001f, $"Fog strength at {age} seconds must be {expected}.");
-		}
-		for (var age = 0f; age <= 60f; age += 0.25f)
-		{
-			var strength = GameFogTiming.StrengthAt(elapsedSeconds: age);
-			var mirrored = GameFogTiming.StrengthAt(elapsedSeconds: 60f - age);
-			var difference = MathF.Abs(strength - mirrored);
-			Check(strength >= 0f && strength <= 1f && difference < 0.0001f,
-				"Fog fades must stay bounded and symmetric throughout the entire lifetime.");
-		}
-		foreach (var age in new[] { float.NaN, float.NegativeInfinity, float.PositiveInfinity })
-		{
-			Throws<ArgumentOutOfRangeException>(() => GameFogTiming.StrengthAt(elapsedSeconds: age));
-		}
-	}
-
-	internal static void FogDrift()
-	{
-		Check(GameFogDrift.Speed == 28f && GameFogDrift.HalfWidth == 1600f,
-			"Fog banks must drift slowly across the arena at twenty-eight units per second.");
-		var start = GameFogDrift.PositionAt(initialPosition: 0f, elapsedSeconds: 0f);
-		var later = GameFogDrift.PositionAt(initialPosition: 0f, elapsedSeconds: 1f);
-		Check(start == 0f && later == 28f, "Fog must move from the shared event age, without camera or character input.");
-		var boundary = GameFogDrift.PositionAt(initialPosition: 1572f, elapsedSeconds: 1f);
-		var wrapped = GameFogDrift.PositionAt(initialPosition: 1572f, elapsedSeconds: 2f);
-		Check(boundary == -1600f && wrapped == -1572f, "Banks must wrap continuously from downwind to upwind.");
-		var roundedBoundary = GameFogDrift.PositionAt(initialPosition: 1599.9999f, elapsedSeconds: 0.0000035f);
-		Check(roundedBoundary == -GameFogDrift.HalfWidth,
-			"Float rounding must not place a bank on the excluded downwind boundary.");
-		var extreme = GameFogDrift.PositionAt(initialPosition: float.MaxValue, elapsedSeconds: float.MaxValue);
-		Check(float.IsFinite(extreme) && extreme >= -GameFogDrift.HalfWidth && extreme < GameFogDrift.HalfWidth,
-			"Finite clock and position values must not overflow the bounded drift calculation.");
-		for (var age = -1f; age <= GameFogTiming.DurationSeconds; age += 0.25f)
-		{
-			foreach (var initial in new[] { -1200f, -400f, 400f, 1200f })
-			{
-				var position = GameFogDrift.PositionAt(initialPosition: initial, elapsedSeconds: age);
-				Check(position >= -GameFogDrift.HalfWidth && position < GameFogDrift.HalfWidth,
-					"Every bank must remain inside the fixed arena region throughout its lifetime.");
-				var repeated = GameFogDrift.PositionAt(initialPosition: initial, elapsedSeconds: age);
-				Check(position == repeated, "Peers using the same clock must reconstruct identical world-space drift.");
-			}
-		}
-		foreach (var invalid in new[] { float.NaN, float.NegativeInfinity, float.PositiveInfinity })
-		{
-			Throws<ArgumentOutOfRangeException>(() => GameFogDrift.PositionAt(initialPosition: invalid, elapsedSeconds: 0f));
-			Throws<ArgumentOutOfRangeException>(() => GameFogDrift.PositionAt(initialPosition: 0f, elapsedSeconds: invalid));
-		}
-		foreach (var halfWidth in new[] { 250f, 1600f, 5600f, float.MaxValue })
-		{
-			for (var age = 0f; age <= GameFogTiming.DurationSeconds; age += 0.25f)
-			{
-				var position = GameFogDrift.PositionAt(
-					initialPosition: halfWidth * 0.5f,
-					elapsedSeconds: age,
-					halfWidth: halfWidth
-				);
-				Check(float.IsFinite(position) && position >= -halfWidth && position < halfWidth,
-					"Banks must wrap to the measured arena width, including large and small floors.");
-			}
-		}
-		foreach (var invalid in new[] { 0f, -1f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
-		{
-			Throws<ArgumentOutOfRangeException>(() => GameFogDrift.PositionAt(
-				initialPosition: 0f,
-				elapsedSeconds: 0f,
-				halfWidth: invalid
-			));
-		}
-	}
-
-	internal static void FogLayers()
-	{
-		Check(GameFogDrift.LayerCount == 4, "Rolling fog must have four distinct height layers.");
-		for (var layer = 0; layer < GameFogDrift.LayerCount; layer++)
-		{
-			var wind = GameFogDrift.LayerWindAt(layer);
-			Check(wind.x == 18f + layer * 7f && wind.y == 5f - layer * 3f,
-				"Layers must drift at distinct, slow world-space velocities.");
-			var minimumHeight = 45f + layer * 55f - 8f;
-			var maximumHeight = minimumHeight + 16f;
-			for (var age = 0f; age <= GameFogTiming.DurationSeconds; age += 0.25f)
-			{
-				var height = GameFogDrift.LayerHeightAt(layer: layer, elapsedSeconds: age);
-				Check(height >= minimumHeight && height <= maximumHeight,
-					"Each rolling layer must stay inside its own separated height band.");
-				var repeated = GameFogDrift.LayerHeightAt(layer: layer, elapsedSeconds: age);
-				Check(height == repeated, "Late joiners must reconstruct the same rolling height from shared age.");
-			}
-			var extreme = GameFogDrift.LayerHeightAt(layer: layer, elapsedSeconds: float.MaxValue);
-			Check(float.IsFinite(extreme), "Finite shared ages must not overflow layer animation.");
-		}
-		var first = GameFogDrift.LayerHeightAt(layer: 0, elapsedSeconds: 0f);
-		var later = GameFogDrift.LayerHeightAt(layer: 0, elapsedSeconds: 10f);
-		Check(first != later, "Rolling layers must rise and fall gently rather than remaining flat in time.");
-		foreach (var invalid in new[] { -1, GameFogDrift.LayerCount })
-		{
-			Throws<ArgumentOutOfRangeException>(() => GameFogDrift.LayerWindAt(invalid));
-			Throws<ArgumentOutOfRangeException>(() => GameFogDrift.LayerHeightAt(layer: invalid, elapsedSeconds: 0f));
-		}
-		foreach (var invalid in new[] { float.NaN, float.NegativeInfinity, float.PositiveInfinity })
-		{
-			Throws<ArgumentOutOfRangeException>(() => GameFogDrift.LayerHeightAt(layer: 0, elapsedSeconds: invalid));
-		}
+		var path = System.IO.Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "EnemyPrefabs",
+			path3: "game.scene"
+		);
+		var json = System.IO.File.ReadAllText(path);
+		using var document = System.Text.Json.JsonDocument.Parse(json);
+		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray().ToArray();
+		var manager = objects.Single(obj => obj.GetProperty("Components").EnumerateArray()
+			.Any(component => component.GetProperty("__type").GetString() == "GameManager"));
+		var controller = manager.GetProperty("Components").EnumerateArray()
+			.Single(component => component.GetProperty("__type").GetString() == "GameFog");
+		var components = objects.SelectMany(obj => obj.GetProperty("Components").EnumerateArray()).ToArray();
+		var fogs = components.Where(component => component.GetProperty("__type").GetString() == "Sandbox.Fog").ToArray();
+		Check(fogs.Length == 1, "The scene must author one native fog component, not procedural banks or layers.");
+		Check(!components.Any(component => component.GetProperty("__type").GetString() == "Sandbox.VolumetricFogVolume"),
+			"Height fog must not depend on generated volumetric banks.");
+		var fog = fogs[0];
+		var fogId = fog.GetProperty("__guid").GetString();
+		Check(controller.GetProperty("TargetFog").GetProperty("component_id").GetString() == fogId,
+			"The event controller must reference the scene-authored native fog.");
+		var baseline = controller.GetProperty("BaselineOpacity").GetSingle();
+		var peak = controller.GetProperty("PeakOpacity").GetSingle();
+		Check(baseline > 0f && peak > baseline && peak <= 1f,
+			"Fog must have a subtle nonzero baseline and a stronger event peak.");
+		var color = fog.GetProperty("HeightColor").GetString().Split(',');
+		var authoredOpacity = float.Parse(color[3], System.Globalization.CultureInfo.InvariantCulture);
+		Check(fog.GetProperty("__enabled").GetBoolean() && authoredOpacity == baseline,
+			"Ambient fog must already be enabled at baseline outside runtime events.");
+		Check(fog.GetProperty("FogEnabled").GetBoolean() && fog.GetProperty("HeightEnabled").GetBoolean()
+			&& !fog.GetProperty("DistanceEnabled").GetBoolean(),
+			"Fog must use world height rather than camera distance for consistent arena-wide coverage.");
 	}
 
 	internal static void WeaponAirdrops()
@@ -669,9 +587,9 @@ internal static class EventCatalogTests
 
 	private sealed class TestWorld : IGameEventWorld
 	{
-		public int Attempts { get; private set; }
-		public bool Success { get; set; }
-		public GameEventKind LastKind { get; private set; }
+			public int Attempts { get; private set; }
+			public bool Success { get; set; }
+			public GameEventKind LastKind { get; private set; }
 
 		public bool TryStartEvent(GameEventKind kind)
 		{

@@ -41,8 +41,8 @@ delivery placement and starts `GameWeaponAirdrop` through the same action regist
 `GameBossEvent` spawns the match boss using the existing enemy spawner and owns
 its replicated identity. The manager has no event-specific schedule, spawn
 branch, or retry clock. Defeating that registered boss still ends the match.
-`GameThickFogEvent` starts temporary weather through that same registry;
-`GameThickFog` owns its replicated clock and peer-local volumetric rendering.
+`GameFog` starts weather through that same registry and synchronizes its clock
+while ramping the scene's native height fog above its persistent baseline.
 `GameEventCatalog.AllEvents` exposes
 the catalog's definitions.
 Every random slot draws a rarity using the shared `RarityDraw`, then an equally likely
@@ -111,44 +111,29 @@ Thick fog is a Common visibility event, not a damage or stat modifier. It lasts
 **60 seconds total**: **20 seconds fading in**, 20 seconds at full density, then
 **20 seconds fading out**. Its timeline entry uses the `foggy` icon. Successful
 arrival records "Thick fog rolled in"; natural expiry records "Thick fog cleared".
-Round end cancels weather and removes the effect without recording natural expiry.
+Round end cancels thick weather and restores ambient fog without recording natural expiry.
 
-The host network-spawns a weather clock. Each peer, including late joiners,
-derives density and motion from that synchronized clock and creates a local,
-unsaved effect with **four rolling cloud strata**, a faint s&box `Fog`
-world-height layer, and 36 supporting `VolumetricFogVolume` banks.
-The cloud strata sit roughly 45, 100, 155, and 210 units above the floor,
-gently rising and falling by eight units. A procedural translucent shader
-creates soft, irregular billows at each height. Each stratum has its own
-world-anchored noise pattern and wind (18-39 units per second), giving visible
-layered motion and parallax instead of a uniform gray veil. Cloud patterns
-curl slowly as they drift, soften against geometry, and extend beyond every
-arena edge. Their animation uses the shared event age, not a local clock.
+The scene contains **one built-in `Fog` component**, referenced by
+`GameFog` on the round manager. Its world-height gradient and color are authored
+in the editor. It stays at a subtle **0.04 baseline opacity**, including between
+rounds. The event ramps maximum height opacity up to **0.75**, holds, and fades
+back to baseline. These opacities are inspector properties on `GameFog`; keep the
+fog's authored `HeightColor` alpha equal to `BaselineOpacity` for the same ambient
+editor preview. The gradient starts eight units above the fog object and fades
+over 320 units. Distance fog and sky effects are disabled, so coverage does not
+depend on distance from the camera or arena center.
 
-The subtle foot-level height layer gives the same underlying atmosphere at the
-center, sides, and corners: it has no horizontal bounds or distance-from-center
-fade. Its steeper, squared gradient fades from 8 to 88 units above the floor,
-concentrating mist at the feet instead of veiling the whole character.
-Distance fog is disabled, and this height layer does not affect the sky.
-This tuning adds no layers or volumes; the rolling strata and wind are unchanged.
-Supporting banks drift at 28 units per second
-through a region sized from the measured ground bounds, centered on the arena
-rather than the event action, player, or camera. Bank centers follow the four
-rolling height bands, with soft edges and varied sizes/densities. They fade outside
-the arena before wrapping back upwind. Movement remains the same for stationary
-players, moving players, spectators, and late joiners.
-The built-in renderer enables volumetrics while a volume exists; no baked
-`VolumetricFogController`, scene edits, or permanent camera overrides are needed.
-Existing scene fog components are not modified; removing the weather removes
-only its strata, height layer, and banks. The strata and height layer remain
-visible without volumetric rendering; the supporting banks depend on the
-player's volumetric-fog graphics setting.
+The host synchronizes the active flag and event clock on the existing manager.
+Each peer derives the same opacity from event age, including late joiners.
+Overlapping occurrences wait through the shared scheduler's retry path instead
+of stacking effects or restarting the clock. Disabling the controller or ending
+the round restores baseline fog. The fog component is not destroyed or recreated.
 
-`GameThickFogEvent.Strength` tunes peak density in the inspector (default 1.2,
-valid range greater than zero through five). The action registry preserves any
-authored component on the manager object. Timing is defined by `GameFogTiming`.
-Overlapping fog occurrences wait through the shared scheduler's retry path
-until the current fog clears, rather than stacking volumes or restarting the clock.
+This deliberately uses native height fog rather than custom rolling-cloud
+shaders, translucent strata, or dozens of generated banks. It does not follow
+the player or camera. It has no dependency on volumetric-fog graphics settings,
+custom shaders, or camera overrides. This is a height gradient, not true
+volumetric scattering or bespoke drifting cloud banks.
 
 Dropships descend for three seconds onto clear, flat ground, then become
 shootable. A landed ship deploys one enemy every three seconds from a nearby
