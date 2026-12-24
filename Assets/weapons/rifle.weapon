@@ -8,7 +8,10 @@
   "ProjectileSpeed": 650,
   "ProjectileRadius": 2,
   "HoldType": "Rifle",
-  "WorldModel": null,
+  "WorldModel": {
+    "Id": "daeaebc3-2a80-42e7-a2d5-407645fbdb19",
+    "Path": "models/weapons/mod_weapon_rifle.vmdl"
+  },
   "__references": [],
   "__version": 0
 }
