@@ -36,6 +36,16 @@ public enum GameModifier
 	CritDamage = 30
 }
 
+public enum ModifierCategory
+{
+	Other,
+	Health,
+	Fire,
+	Lightning,
+	Critical,
+	Base
+}
+
 public interface IModifierRecipient
 {
 	int ModifierStacks(GameModifier modifier);
@@ -51,6 +61,7 @@ public sealed class ModifierDefinition
 	public string Name { get; init; }
 	public string Description { get; init; }
 	public GameRarity Rarity { get; init; }
+	public ModifierCategory Category { get; init; }
 	public string InventoryClass { get; init; } = "";
 	public int MaxPicks { get; init; } = int.MaxValue;
 	public IReadOnlyList<GameModifier> Prerequisites { get; init; } = Array.Empty<GameModifier>();
@@ -88,7 +99,10 @@ public static class ModifierCatalog
 		new RarityBucket(id: GameRarity.Legendary, chance: 0f)
 	});
 
-	public static IReadOnlyList<ModifierDefinition> All { get; } = Array.AsReadOnly(new[]
+	public static IReadOnlyList<ModifierDefinition> All => Definitions;
+
+	[Sandbox.SkipHotload]
+	private static readonly IReadOnlyList<ModifierDefinition> Definitions = Array.AsReadOnly(new[]
 	{
 		new ModifierDefinition
 		{
@@ -97,6 +111,7 @@ public static class ModifierCatalog
 			Name = "Rapid Strikes",
 			Description = "+100% attack rate per stack.",
 			InventoryClass = "attackspeed",
+			Category = ModifierCategory.Base,
 			Rarity = GameRarity.Common,
 			Amount = 1f,
 			OnPicked = (recipient, amount) => recipient.RefreshAttackCooldown()
@@ -108,6 +123,7 @@ public static class ModifierCatalog
 			Name = "Vitality",
 			Description = "+100 maximum health and restore 100 health.",
 			InventoryClass = "vitality",
+			Category = ModifierCategory.Health,
 			Rarity = GameRarity.Common,
 			Amount = 100f,
 			OnPicked = (recipient, amount) => recipient.IncreaseMaxHealth(amount)
@@ -120,6 +136,7 @@ public static class ModifierCatalog
 			Description = "20% chance per bullet to ignite enemies: 5 damage/second for 5 seconds. One stack by default.",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
+			Category = ModifierCategory.Fire,
 			EffectType = GameDamageType.Fire,
 			MaxPicks = 1
 		},
@@ -160,6 +177,7 @@ public static class ModifierCatalog
 			Description = "Each burning enemy has a 10% chance/second to spread fire to one enemy within 120 units, including burning enemies below the stack cap.",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
+			Category = ModifierCategory.Fire,
 			EffectType = GameDamageType.Fire,
 			MaxPicks = 1,
 			Prerequisites = Array.AsReadOnly(new[] { GameModifier.FireRounds })
@@ -201,6 +219,7 @@ public static class ModifierCatalog
 			Description = "20% shock bullet chance: 10 instant electric damage, with a 20% chance to chain once within 180 units.",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
+			Category = ModifierCategory.Lightning,
 			EffectType = GameDamageType.Electricity,
 			MaxPicks = 1
 		},
@@ -240,6 +259,7 @@ public static class ModifierCatalog
 			Icon = "swords",
 			Name = "Heavy Rounds",
 			Description = "+20% base weapon damage per pick.",
+			Category = ModifierCategory.Base,
 			Rarity = GameRarity.Common,
 			Amount = 0.2f
 		},
@@ -258,6 +278,7 @@ public static class ModifierCatalog
 			Icon = "healing",
 			Name = "Better Medicine",
 			Description = "+25% base health pickup healing per pick. Does not affect regeneration or revives.",
+			Category = ModifierCategory.Health,
 			Rarity = GameRarity.Common,
 			Amount = 0.25f
 		},
@@ -267,6 +288,7 @@ public static class ModifierCatalog
 			Icon = "health_and_safety",
 			Name = "Regeneration",
 			Description = "Restore 1 health per second per pick while alive.",
+			Category = ModifierCategory.Health,
 			Rarity = GameRarity.Common,
 			Amount = 1f
 		},
@@ -354,6 +376,7 @@ public static class ModifierCatalog
 			Icon = "gps_fixed",
 			Name = "Critical Chance",
 			Description = "+20 percentage points critical chance per bullet per pick, from 5% up to 100%. A critical bullet also boosts its splash, fire and shock damage.",
+			Category = ModifierCategory.Critical,
 			Rarity = GameRarity.Common,
 			Amount = 0.2f,
 			MaxPicks = 5
@@ -364,12 +387,13 @@ public static class ModifierCatalog
 			Icon = "auto_fix_high",
 			Name = "Critical Damage",
 			Description = "+50 percentage points critical damage per pick: 200% to 250%, then 300%, and so on.",
+			Category = ModifierCategory.Critical,
 			Rarity = GameRarity.Common,
 			Amount = 0.5f
 		}
 	});
 
-	private static readonly IReadOnlyDictionary<GameModifier, ModifierDefinition> ById = All.ToDictionary(definition => definition.Id);
+	[Sandbox.SkipHotload] private static readonly IReadOnlyDictionary<GameModifier, ModifierDefinition> ById = All.ToDictionary(definition => definition.Id);
 	private static readonly IReadOnlyDictionary<GameRarity, RarityBucket> ByRarity = Rarities.ToDictionary(rarity => rarity.Id);
 
 	static ModifierCatalog()
@@ -387,7 +411,7 @@ public static class ModifierCatalog
 		{
 			if (string.IsNullOrWhiteSpace(definition.Name) || string.IsNullOrWhiteSpace(definition.Icon)
 				|| string.IsNullOrWhiteSpace(definition.Description) || definition.InventoryClass == null
-				|| !ByRarity.ContainsKey(definition.Rarity) || definition.MaxPicks <= 0
+				|| !ByRarity.ContainsKey(definition.Rarity) || !Enum.IsDefined(definition.Category) || definition.MaxPicks <= 0
 				|| !float.IsFinite(definition.Amount) || definition.Amount < 0f
 				|| definition.Prerequisites == null
 				|| definition.Prerequisites.Any(id => !ById.ContainsKey(id) || id == definition.Id))
@@ -439,6 +463,7 @@ public static class ModifierCatalog
 			Description = description,
 			InventoryClass = "damage-effect",
 			Rarity = rarity,
+			Category = ModifierCategory.Fire,
 			EffectType = GameDamageType.Fire,
 			EffectStat = stat,
 			Amount = amount,
@@ -475,6 +500,7 @@ public static class ModifierCatalog
 			Description = description,
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
+			Category = ModifierCategory.Lightning,
 			EffectType = GameDamageType.Electricity,
 			EffectStat = stat,
 			Amount = amount,

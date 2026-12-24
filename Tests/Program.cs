@@ -8,6 +8,7 @@ var tests = new (string Name, Action Run)[]
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
 	("modifier metadata and stable IDs are complete", ModifierCatalogTests.Coverage),
+	("modifier categories match their upgrades", ModifierCatalogTests.Categories),
 	("modifier rarity-first draws preserve exact probabilities", ModifierCatalogTests.Rarities),
 	("empty modifier buckets renormalize, including rerolls", ModifierCatalogTests.EmptyBuckets),
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),

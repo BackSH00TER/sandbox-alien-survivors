@@ -117,6 +117,34 @@ internal static class ModifierCatalogTests
 		Check(MathF.Abs(frequency - 0.271f) < 0.015f, $"Expected 1 - 0.9^3 rare offers, got {frequency:P2}.");
 	}
 
+	internal static void Categories()
+	{
+		foreach (var definition in ModifierCatalog.All)
+		{
+			var expected = definition.Id switch
+			{
+				GameModifier.Vitality or GameModifier.HealthPickupBonus or GameModifier.HealthRegeneration => ModifierCategory.Health,
+				GameModifier.FireRounds or GameModifier.FireApplicationChance or GameModifier.FireDuration
+					or GameModifier.FireDamage or GameModifier.FireStacks or GameModifier.FireSpread
+					or GameModifier.FireSpreadChance => ModifierCategory.Fire,
+				GameModifier.ShockRounds or GameModifier.ShockApplicationChance or GameModifier.ShockDamage
+					or GameModifier.ShockChainChance or GameModifier.ShockChains => ModifierCategory.Lightning,
+				GameModifier.CritChance or GameModifier.CritDamage => ModifierCategory.Critical,
+				GameModifier.AttackDamage or GameModifier.AttackSpeed => ModifierCategory.Base,
+				_ => ModifierCategory.Other
+			};
+			Check(definition.Category == expected, $"Unexpected category for {definition.Id}.");
+		}
+
+		var catalogFields = typeof(ModifierCatalog).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+		foreach (var fieldName in new[] { "Definitions", "ById" })
+		{
+			var field = catalogFields.Single(item => item.Name == fieldName);
+			var rebuildsOnHotload = field.IsDefined(typeof(Sandbox.SkipHotloadAttribute), inherit: false);
+			Check(rebuildsOnHotload, "Modifier definitions and their lookup must rebuild together on hotload.");
+		}
+	}
+
 	internal static void EmptyBuckets()
 	{
 		var rareFirst = ModifierCatalog.RollOffer(_ => 0, () => 1f);

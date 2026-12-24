@@ -16,10 +16,14 @@
 				GameModifier option = player.ModifierOptions[index];
 				ModifierDefinition definition = ModifierCatalog.Get(option);
 				RarityBucket rarity = ModifierCatalog.GetRarity(definition.Rarity);
-				<button class="modifier-card rarity-@rarity.Id" @onclick="@(() => player.SelectModifier(offerId, option))">
+				<button class="modifier-card rarity-@rarity.Id category-@definition.Category" @onclick="@(() => player.SelectModifier(offerId, option))">
 					<div class="modifier-key">@(index + 1)</div>
 					<div class="modifier-icon">@definition.Icon</div>
 					<div class="modifier-rarity">@rarity.Name</div>
+					@if (definition.Category != ModifierCategory.Other)
+					{
+						<div class="modifier-category">@definition.Category</div>
+					}
 					<div class="modifier-name">@definition.Name</div>
 					<div class="modifier-description">@definition.Description</div>
 				</button>

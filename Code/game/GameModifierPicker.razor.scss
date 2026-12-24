@@ -34,9 +34,8 @@ GameModifierPicker
 	.modifier-options
 	{
 		flex-direction: row;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		justify-content: center;
-		max-width: 1060px;
 		width: 95%;
 		gap: 12px;
 	}
@@ -45,7 +44,8 @@ GameModifierPicker
 	{
 		position: relative;
 		width: 250px;
-		flex-shrink: 0;
+		min-width: 0;
+		flex-shrink: 1;
 		min-height: 110px;
 		padding: 18px;
 		flex-direction: column;
@@ -154,9 +154,94 @@ GameModifierPicker
 				background-color: #4b4226;
 			}
 		}
+
+		&.category-Health
+		{
+			border-color: #4dff8c;
+			.modifier-icon, .modifier-name, .modifier-category
+			{
+				color: #4dff8c;
+			}
+			.modifier-key
+			{
+				border-color: #4dff8c;
+			}
+			&:hover
+			{
+				background-color: #2a4938;
+			}
+		}
+
+		&.category-Fire
+		{
+			border-color: #ff9a42;
+			.modifier-icon, .modifier-name, .modifier-category
+			{
+				color: #ff9a42;
+			}
+			.modifier-key
+			{
+				border-color: #ff9a42;
+			}
+			&:hover
+			{
+				background-color: #523523;
+			}
+		}
+
+		&.category-Lightning
+		{
+			border-color: #60aaff;
+			.modifier-icon, .modifier-name, .modifier-category
+			{
+				color: #60aaff;
+			}
+			.modifier-key
+			{
+				border-color: #60aaff;
+			}
+			&:hover
+			{
+				background-color: #263d63;
+			}
+		}
+
+		&.category-Critical
+		{
+			border-color: #ffd933;
+			.modifier-icon, .modifier-name, .modifier-category
+			{
+				color: #ffd933;
+			}
+			.modifier-key
+			{
+				border-color: #ffd933;
+			}
+			&:hover
+			{
+				background-color: #4b4226;
+			}
+		}
+
+		&.category-Base
+		{
+			border-color: #fff;
+			.modifier-icon, .modifier-name, .modifier-category
+			{
+				color: #fff;
+			}
+			.modifier-key
+			{
+				border-color: #fff;
+			}
+			&:hover
+			{
+				background-color: #303844;
+			}
+		}
 	}
 
-	.modifier-rarity
+	.modifier-rarity, .modifier-category
 	{
 		font-size: 11px;
 		letter-spacing: 1px;
