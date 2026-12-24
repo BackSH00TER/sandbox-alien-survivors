@@ -353,9 +353,9 @@ public static class ModifierCatalog
 			Id = GameModifier.CritChance,
 			Icon = "gps_fixed",
 			Name = "Critical Chance",
-			Description = "+10 percentage points critical chance per bullet per pick, from 5% up to 55%. A critical bullet also boosts its splash, fire and shock damage.",
+			Description = "+20 percentage points critical chance per bullet per pick, from 5% up to 100%. A critical bullet also boosts its splash, fire and shock damage.",
 			Rarity = GameRarity.Common,
-			Amount = 0.1f,
+			Amount = 0.2f,
 			MaxPicks = 5
 		},
 		new ModifierDefinition

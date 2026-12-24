@@ -64,7 +64,7 @@ rarity weights or modifier eligibility.
 | Slowing Rounds | One-time unlock; direct hits slow movement by 50% for 2 seconds |
 | Bonus Volley | +10 percentage points chance per trigger pull and +1 bonus bullet |
 | Power Shot | First pick guarantees double damage every 10th trigger pull; each further pick shortens the interval by 1, capped at 10 picks |
-| Critical Chance | +10 percentage points critical chance per bullet; capped at 5 picks (55% total) |
+| Critical Chance | +20 percentage points critical chance per bullet; capped at 5 picks with chance clamped to 100% |
 | Critical Damage | +50 percentage points critical damage: 200% to 250%, then 300%, with no pick cap |
 
 Every player starts with `CritChance` of 5% and `CritDamage` of 200% (double

@@ -187,14 +187,15 @@ internal static class ShotModifierTests
 		for (int rank = 1; rank <= 5; rank++)
 		{
 			picks[GameModifier.CritChance] = rank;
-			CheckStats(expectedChance: 0.05f + rank * 0.1f, expectedDamage: 2f);
+			var expectedChance = MathF.Min(1f, 0.05f + rank * 0.2f);
+			CheckStats(expectedChance: expectedChance, expectedDamage: 2f);
 		}
 		Check(!chanceUpgrade.IsAvailable(Stacks), "Five critical-chance picks must leave the offer pool.");
 		picks[GameModifier.CritChance] = 100;
-		CheckStats(expectedChance: 0.55f, expectedDamage: 2f);
+		CheckStats(expectedChance: 1f, expectedDamage: 2f);
 		picks[GameModifier.CritChance] = -1;
 		CheckStats(expectedChance: 0.05f, expectedDamage: 2f);
-		foreach (int rank in new[] { 0, 5 })
+		for (int rank = 0; rank <= 5; rank++)
 		{
 			picks[GameModifier.CritChance] = rank;
 			int criticalCount = 0;
@@ -207,8 +208,11 @@ internal static class ShotModifierTests
 					criticalCount++;
 				}
 			}
-			Check(criticalCount == 5 + rank * 10, "Critical chance must produce exactly 5% or 55% on evenly spaced rolls.");
+			var expectedCriticalCount = Math.Min(100, 5 + rank * 20);
+			Check(criticalCount == expectedCriticalCount, "Critical chance must gain 20 percentage points per pick and cap at 100%.");
 		}
+		var guaranteed = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 1f);
+		Near(actual: guaranteed.CriticalDamageMultiplier, expected: 2f);
 		picks.Clear();
 
 		picks[GameModifier.SplashChance] = 1;
@@ -248,7 +252,7 @@ internal static class ShotModifierTests
 		picks[GameModifier.CritDamage] = 2;
 		CheckStats(expectedChance: 0.05f, expectedDamage: 3f);
 		picks[GameModifier.CritChance] = 1;
-		CheckStats(expectedChance: 0.15f, expectedDamage: 3f);
+		CheckStats(expectedChance: 0.25f, expectedDamage: 3f);
 		var upgraded = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 0.1f);
 		Near(upgraded.CriticalDamageMultiplier, 3f);
 		Near(critical.CriticalDamageMultiplier, 2f);

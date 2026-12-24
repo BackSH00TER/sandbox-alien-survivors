@@ -20,7 +20,7 @@ public static class GameShotModifiers
 	public static float CritChance(Func<GameModifier, int> stacks)
 	{
 		var bonus = ModifierCatalog.Bonus(GameModifier.CritChance, stacks);
-		return BaseCritChance + bonus;
+		return MathF.Min(1f, BaseCritChance + bonus);
 	}
 
 	public static float CritDamage(Func<GameModifier, int> stacks)
