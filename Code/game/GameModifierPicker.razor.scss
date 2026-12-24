@@ -158,7 +158,7 @@ GameModifierPicker
 
 		&.category-Health
 		{
-			.modifier-icon, .modifier-name
+			.modifier-icon, .modifier-category
 			{
 				color: #4dff8c;
 			}
@@ -166,7 +166,7 @@ GameModifierPicker
 
 		&.category-Fire
 		{
-			.modifier-icon, .modifier-name
+			.modifier-icon, .modifier-category
 			{
 				color: #ff9a42;
 			}
@@ -174,7 +174,7 @@ GameModifierPicker
 
 		&.category-Lightning
 		{
-			.modifier-icon, .modifier-name
+			.modifier-icon, .modifier-category
 			{
 				color: #60aaff;
 			}
@@ -182,7 +182,7 @@ GameModifierPicker
 
 		&.category-Critical
 		{
-			.modifier-icon, .modifier-name
+			.modifier-icon, .modifier-category
 			{
 				color: #ffd933;
 			}
@@ -190,7 +190,7 @@ GameModifierPicker
 
 		&.category-Base
 		{
-			.modifier-icon, .modifier-name
+			.modifier-icon, .modifier-category
 			{
 				color: #fff;
 			}
@@ -220,9 +220,10 @@ GameModifierPicker
 
 	.modifier-name
 	{
-		font-size: 18px;
+		font-size: 20px;
 		letter-spacing: 1px;
 		margin-bottom: 10px;
+		color: #fff;
 	}
 
 	.reroll-button
