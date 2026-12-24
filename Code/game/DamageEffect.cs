@@ -102,7 +102,7 @@ public sealed class DamageEffectDefinition
 
 public static class DamageEffectCatalog
 {
-	public const float DefaultExplosionFuseDuration = 3f;
+	public const float DefaultExplosionFuseDuration = 0.75f;
 	public const float DefaultExplosionBlastRadius = 100f;
 	public const float DefaultExplosionBlastDamage = 40f;
 

@@ -14,6 +14,7 @@
     <None Include="..\Assets\models\enemies\*.vmdl.meta" Link="EnemyModels\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\prefabs\*player.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game.scene" Link="EnemyPrefabs\game.scene" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameExplosionEffect.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\enemies\GameEnemyExploding.cs" Link="ExplosionSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\enemies\EnemyAggro.cs" Link="EnemyAggro.cs" />

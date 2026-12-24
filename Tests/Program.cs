@@ -54,6 +54,8 @@ var tests = new (string Name, Action Run)[]
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
+	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
+	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
 	("explosion settings reject mixed behaviors and timed stacks", ExplosionTests.Invalid),
 	("independent expiries and exact stacked damage", Expiries),
 	("whole-second ticks and partial renewal damage", TickCadence),
@@ -84,12 +86,25 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
-foreach (var test in tests)
+if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
+{
+	throw new ArgumentException("Usage: --filter <test name substring>");
+}
+
+var selectedTests = args.Length == 0 ? tests : tests
+	.Where(test => test.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase))
+	.ToArray();
+if (selectedTests.Length == 0)
+{
+	throw new ArgumentException("No tests matched the supplied filter.");
+}
+
+foreach (var test in selectedTests)
 {
 	test.Run();
 	Console.WriteLine($"PASS {test.Name}");
 }
-Console.WriteLine($"{tests.Length} tests passed.");
+Console.WriteLine($"{selectedTests.Length} tests passed.");
 
 static void PlayerModelFacing()
 {

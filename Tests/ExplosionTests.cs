@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 
 internal static class ExplosionTests
 {
@@ -10,8 +12,8 @@ internal static class ExplosionTests
 		Check(!definition.Unlock.HasValue, "Enemy explosions must not have a player unlock.");
 		Check(settings.IsExplosion && !settings.IsInstant && !settings.IsTimed,
 			"An explosion must be distinct from an instant chain or timed stack.");
-		Check(settings.Duration == 3f && settings.BlastRadius == 100f && settings.InstantDamage == 40f,
-			"Explosion defaults must preserve the enemy's fuse, radius and blast damage.");
+		Check(settings.Duration == 0.75f && settings.BlastRadius == 100f && settings.InstantDamage == 40f,
+			"Explosion defaults must provide a short warning without changing radius or blast damage.");
 		Check(settings.ApplicationChance == 1f && settings.DamagePerSecond == 0f && settings.MaxStacks == 1,
 			"Death explosions are guaranteed single blasts, not damage-over-time.");
 		Check(settings.SpreadChance == 0f && settings.SpreadRadius == 0f
@@ -47,6 +49,72 @@ internal static class ExplosionTests
 			"Player upgrades must not alter enemy explosion settings.");
 		var immediate = Settings(fuse: 0f);
 		Check(immediate.IsExplosion && immediate.Duration == 0f, "An explosion may have a zero-duration fuse.");
+	}
+
+	internal static void EnemyTiming()
+	{
+		var path = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "EnemyPrefabs",
+			path3: "game_enemy_exploding.prefab"
+		);
+		var json = File.ReadAllText(path);
+		using var document = JsonDocument.Parse(json);
+		var components = document.RootElement.GetProperty("RootObject").GetProperty("Components");
+		var enemy = components.EnumerateArray()
+			.Single(component => component.GetProperty("__type").GetString() == "GameEnemyExploding");
+		var fuse = enemy.GetProperty("FuseDuration").GetSingle();
+		Check(fuse == 0.75f && fuse == DamageEffectCatalog.DefaultExplosionFuseDuration,
+			"The shipped enemy's serialized fuse must match the responsive catalog default.");
+		Check(enemy.GetProperty("BlastRadius").GetSingle() == 100f
+			&& enemy.GetProperty("BlastDamage").GetSingle() == 40f,
+			"Shortening the enemy warning must preserve blast range and damage.");
+	}
+
+	internal static void Lifecycle()
+	{
+		var effect = ReadSource("GameExplosionEffect.cs");
+		var enemy = ReadSource("GameEnemy.cs");
+		var explodingEnemy = ReadSource("GameEnemyExploding.cs");
+		var beginDeath = MethodBody(
+			source: enemy,
+			start: "protected void BeginDeath(",
+			end: "private void PrepareDeath("
+		);
+		Check(beginDeath.Contains("ConfigureCorpse(corpse: GameObject);", StringComparison.Ordinal)
+			&& !beginDeath.Contains("Sequence.Duration", StringComparison.Ordinal),
+			"Death must arm the explosion immediately, not wait for the death animation.");
+		Check(explodingEnemy.Contains("protected override bool CorpseDestroyedByEffect => true;", StringComparison.Ordinal)
+			&& explodingEnemy.Contains("duration: FuseDuration,", StringComparison.Ordinal)
+			&& explodingEnemy.Contains("destroyOriginAfterExplosion: true", StringComparison.Ordinal),
+			"The explosion must use the authored fuse and own corpse removal, even during death animation.");
+
+		var start = MethodBody(
+			source: effect,
+			start: "protected override void OnStart()",
+			end: "protected override void OnUpdate()"
+		);
+		Check(start.Contains("if (Networking.IsHost && !IsProxy)", StringComparison.Ordinal)
+			&& start.Contains("DetonationTime = Time.Now + System.MathF.Max(0.1f, FuseDuration);", StringComparison.Ordinal),
+			"The host must arm once with at least a short warning, independent of animation.");
+
+		var fixedUpdate = MethodBody(
+			source: effect,
+			start: "protected override void OnFixedUpdate()",
+			end: "private void Finish()"
+		);
+		var authorityGuard = fixedUpdate.IndexOf("if (!Networking.IsHost || IsProxy)", StringComparison.Ordinal);
+		var roundEndGuard = fixedUpdate.IndexOf("gameManager.State != GameState.InProgress", StringComparison.Ordinal);
+		var explodedGuard = fixedUpdate.IndexOf("if (HasExploded)", StringComparison.Ordinal);
+		var fuseGuard = fixedUpdate.IndexOf("if (Time.Now < DetonationTime)", StringComparison.Ordinal);
+		var markExploded = fixedUpdate.IndexOf("HasExploded = true;", StringComparison.Ordinal);
+		var applyDamage = fixedUpdate.IndexOf("ApplyBlastDamage();", StringComparison.Ordinal);
+		Check(authorityGuard >= 0 && roundEndGuard > authorityGuard && explodedGuard > roundEndGuard
+			&& fuseGuard > explodedGuard && markExploded > fuseGuard && applyDamage > markExploded,
+			"Only the host may blast, after round-end, single-shot and fuse guards, marking detonation before damage.");
+		Check(fixedUpdate.Contains("ExplosionTime + BlastVisualDuration", StringComparison.Ordinal)
+			&& effect.Contains("private const float BlastVisualDuration = 0.4f;", StringComparison.Ordinal),
+			"The blast must keep its existing brief visual lifetime before corpse cleanup.");
 	}
 
 	internal static void Invalid()
@@ -88,7 +156,7 @@ internal static class ExplosionTests
 	}
 
 	private static DamageEffectSettings Settings(
-		float fuse = 3f,
+		float fuse = DamageEffectCatalog.DefaultExplosionFuseDuration,
 		float radius = 100f,
 		float damage = 40f,
 		float dps = 0f,
@@ -115,6 +183,33 @@ internal static class ExplosionTests
 			chainRadius: chainRadius,
 			blastRadius: radius
 		);
+	}
+
+	private static string ReadSource(string fileName)
+	{
+		var path = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "ExplosionSources",
+			path3: fileName
+		);
+		return File.ReadAllText(path);
+	}
+
+	private static string MethodBody(
+		string source,
+		string start,
+		string end
+	)
+	{
+		var startIndex = source.IndexOf(start, StringComparison.Ordinal);
+		Check(startIndex >= 0, "The expected explosion lifecycle method must exist.");
+		var endIndex = source.IndexOf(
+			value: end,
+			startIndex: startIndex + start.Length,
+			comparisonType: StringComparison.Ordinal
+		);
+		Check(endIndex > startIndex, "The expected explosion lifecycle method boundary must exist.");
+		return source[startIndex..endIndex];
 	}
 
 	private static void Check(bool condition, string message)
