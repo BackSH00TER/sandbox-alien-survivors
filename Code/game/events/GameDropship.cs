@@ -261,6 +261,11 @@ public sealed class GameDropship : GameEntity
 			return;
 		}
 
+		if (!Spawner.CanSpawnRegularEnemy())
+		{
+			return;
+		}
+
 		var angle = Game.Random.Float(0f, System.MathF.PI * 2f);
 		var direction = Vector3.Forward * System.MathF.Cos(angle) + Vector3.Left * System.MathF.Sin(angle);
 		var candidate = GroundPosition + direction * 200f;

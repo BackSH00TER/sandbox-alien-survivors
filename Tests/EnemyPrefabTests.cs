@@ -49,6 +49,9 @@ internal static class EnemyPrefabTests
 		var spawner = document.RootElement.GetProperty("GameObjects").EnumerateArray()
 			.SelectMany(gameObject => gameObject.GetProperty("Components").EnumerateArray())
 			.Single(component => component.GetProperty("__type").GetString() == "GameEnemySpawner");
+		var maxEnemies = spawner.GetProperty("MaxEnemies").GetInt32();
+		Check(maxEnemies == 300,
+			"The gameplay spawner must cap living regular enemies at 300.");
 		CheckReference(
 			spawner: spawner,
 			property: "EnemyPrefab",

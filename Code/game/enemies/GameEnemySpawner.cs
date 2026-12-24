@@ -15,6 +15,8 @@ public sealed class GameEnemySpawner : Component
 
 	[Group("Enemy Spawning")][Property, Range(0f, 1000f)] public float SpawnRadius { get; set; } = 400f;
 
+	[Property, Group("Enemy Spawning"), Range(1, 2000), Description("Maximum living regular enemies in the scene, including dropship reinforcements. Bosses and corpses do not count.")] public int MaxEnemies { get; set; } = 300;
+
 	[Group("Enemy Spawning")][Property, Range(0f, 100f), Description("Percentage of spawns that explode after a short death fuse.")] public float ExplodingEnemyChance { get; set; } = 5f;
 
 	[Group("Enemy Spawning")][Property, Range(0f, 100f), Description("Percentage of spawns that shoot projectiles. Exploders take priority if the total exceeds 100%.")] public float RangedEnemyChance { get; set; } = 5f;
@@ -23,6 +25,7 @@ public sealed class GameEnemySpawner : Component
 	private float _spawnTimer;
 	private bool _missingPrefabLogged;
 	private bool _invalidSpawnSettingsLogged;
+	private bool _invalidCapLogged;
 	private float _elapsedSpawnTime;
 
 	protected override void OnUpdate()
@@ -87,6 +90,11 @@ public sealed class GameEnemySpawner : Component
 
 	private GameEnemy SpawnEnemy(bool isBoss)
 	{
+		if (!isBoss && !CanSpawnRegularEnemy())
+		{
+			return null;
+		}
+
 		var angle = (float)(_random.NextDouble() * System.MathF.PI * 2f);
 		var distance = System.MathF.Max(0f, SpawnRadius) * System.MathF.Sqrt((float)_random.NextDouble());
 		var spawnPosition = WorldPosition + new Vector3(
@@ -141,12 +149,36 @@ public sealed class GameEnemySpawner : Component
 			return null;
 		}
 
+		if (!CanSpawnRegularEnemy())
+		{
+			return null;
+		}
+
 		var selectedPrefab = prefab ?? SelectEnemyPrefab();
 		return SpawnAt(
 			spawnPosition: position,
 			prefab: selectedPrefab,
 			fromDropship: true
 		);
+	}
+
+	public bool CanSpawnRegularEnemy()
+	{
+		if (MaxEnemies < 1)
+		{
+			if (!_invalidCapLogged)
+			{
+				Log.Error("EnemySpawner requires a positive MaxEnemies cap.");
+				_invalidCapLogged = true;
+			}
+
+			return false;
+		}
+
+		_invalidCapLogged = false;
+		var liveEnemies = Scene.GetAllComponents<GameEnemy>()
+			.Count(enemy => enemy.Active && enemy.Health > 0f && enemy.Kind != GameEnemyKind.Boss);
+		return liveEnemies < MaxEnemies;
 	}
 
 	private GameEnemy SpawnAt(
