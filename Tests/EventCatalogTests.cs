@@ -117,11 +117,15 @@ internal static class EventCatalogTests
 		var json = System.IO.File.ReadAllText(path);
 		using var document = System.Text.Json.JsonDocument.Parse(json);
 		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray().ToArray();
-		var manager = objects.Single(obj => obj.GetProperty("Components").EnumerateArray()
+		var manager = objects
+			.Where(obj => obj.TryGetProperty("Components", out _))
+			.Single(obj => obj.GetProperty("Components").EnumerateArray()
 			.Any(component => component.GetProperty("__type").GetString() == "GameManager"));
 		var controller = manager.GetProperty("Components").EnumerateArray()
 			.Single(component => component.GetProperty("__type").GetString() == "GameFog");
-		var components = objects.SelectMany(obj => obj.GetProperty("Components").EnumerateArray()).ToArray();
+		var components = objects.SelectMany(obj => obj.TryGetProperty("Components", out var values)
+			? values.EnumerateArray()
+			: Enumerable.Empty<System.Text.Json.JsonElement>()).ToArray();
 		var fogs = components.Where(component => component.GetProperty("__type").GetString() == "Sandbox.Fog").ToArray();
 		Check(fogs.Length == 1, "The scene must author one native fog component, not procedural banks or layers.");
 		Check(!components.Any(component => component.GetProperty("__type").GetString() == "Sandbox.VolumetricFogVolume"),
