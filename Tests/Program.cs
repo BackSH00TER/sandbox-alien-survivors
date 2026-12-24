@@ -88,7 +88,7 @@ var tests = new (string Name, Action Run)[]
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
 {
-	throw new ArgumentException("Usage: DamageFramework.Tests [--filter <name substring>]");
+	throw new ArgumentException("Usage: DamageFramework.Tests [--filter <test name substring>]");
 }
 
 var selectedTests = args.Length == 0
