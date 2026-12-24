@@ -4,10 +4,6 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
-	("target healthbars select only bosses and marked minibosses", TargetHealthbarTests.Enemies),
-	("target healthbars preserve current/max health and hide dead targets", TargetHealthbarTests.Health),
-	("target healthbars hide offscreen and behind-camera anchors", TargetHealthbarTests.Visibility),
-	("target healthbars keep replicated lifecycle and damageable-only HUD wiring", TargetHealthbarTests.Wiring),
 	("catalog coverage and prerequisites", Catalog),
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
@@ -40,6 +36,10 @@ var tests = new (string Name, Action Run)[]
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
+	("target healthbars select only bosses and marked minibosses", TargetHealthbarTests.Enemies),
+	("target healthbars preserve current/max health and hide dead targets", TargetHealthbarTests.Health),
+	("target healthbars hide offscreen and behind-camera anchors", TargetHealthbarTests.Visibility),
+	("target healthbars keep replicated lifecycle and damageable-only HUD wiring", TargetHealthbarTests.Wiring),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
@@ -90,7 +90,7 @@ var tests = new (string Name, Action Run)[]
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
 {
-	throw new ArgumentException("Usage: --filter <test name substring>");
+	throw new ArgumentException("Usage: DamageFramework.Tests [--filter <test name substring>]");
 }
 
 var selectedTests = args.Length == 0
@@ -98,7 +98,7 @@ var selectedTests = args.Length == 0
 	: tests.Where(test => test.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToArray();
 if (selectedTests.Length == 0)
 {
-	throw new ArgumentException("No tests matched the requested filter.");
+	throw new ArgumentException($"No tests match '{args[1]}'.");
 }
 
 foreach (var test in selectedTests)
