@@ -40,26 +40,26 @@ internal static class EventCatalogTests
 		}
 
 		var counts = expectedIds.ToDictionary(kind => kind, _ => 0);
-		for (var rarity = 0; rarity < 100; rarity++)
+		for (var rarity = 0; rarity < 200; rarity++)
 		{
 			for (var item = 0; item < 100; item++)
 			{
-				var definition = Roll(rarityRoll: (rarity + 0.5f) / 100f, itemRoll: (item + 0.5f) / 100f);
+				var definition = Roll(rarityRoll: (rarity + 0.5f) / 200f, itemRoll: (item + 0.5f) / 100f);
 				counts[definition.Id]++;
 			}
 		}
-		Check(counts[GameEventKind.None] == 3750 && counts[GameEventKind.ThickFog] == 3750,
-			"Quiet and thick fog must share the 75% common weight equally.");
-		Check(counts[GameEventKind.Dropship] == 1250 && counts[GameEventKind.WeaponAirdrop] == 1250,
-			"Both rare events must share the 25% rare weight equally.");
+		Check(counts[GameEventKind.None] == 5750 && counts[GameEventKind.ThickFog] == 5750,
+			"Quiet and thick fog must share the 57.5% common weight equally.");
+		Check(counts[GameEventKind.Dropship] == 2500 && counts[GameEventKind.WeaponAirdrop] == 6000,
+			"Weapon airdrops must have a 30% chance without increasing the 12.5% enemy dropship chance.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.49999f).Id == GameEventKind.None, "The first half of Common stays quiet.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.ThickFog, "The second half of Common selects fog.");
-		Check(Roll(rarityRoll: 0.74999f, itemRoll: 1f).Id == GameEventKind.ThickFog, "Fog supports the upper Common item endpoint.");
-		Check(Roll(rarityRoll: 0.74999f, itemRoll: 0f).Id == GameEventKind.None, "Common ends below 75%.");
-		Check(Roll(rarityRoll: 0.75f, itemRoll: 0f).Id == GameEventKind.Dropship, "75% starts the rare interval.");
-		Check(Roll(rarityRoll: 0.75f, itemRoll: 0.49999f).Id == GameEventKind.Dropship, "The first half of Rare selects a dropship.");
-		Check(Roll(rarityRoll: 0.75f, itemRoll: 0.5f).Id == GameEventKind.WeaponAirdrop, "The second half of Rare selects a weapon airdrop.");
-		Check(Roll(rarityRoll: 1f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "The upper RNG endpoint is supported.");
+		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.ThickFog, "Fog supports the upper Common item endpoint.");
+		Check(Roll(rarityRoll: 0.57499f, itemRoll: 0f).Id == GameEventKind.None, "Common ends below 57.5%.");
+		Check(Roll(rarityRoll: 0.575f, itemRoll: 0f).Id == GameEventKind.WeaponAirdrop, "57.5% starts the weapon airdrop interval.");
+		Check(Roll(rarityRoll: 0.87499f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "Uncommon selects weapon airdrops throughout its 30% interval.");
+		Check(Roll(rarityRoll: 0.875f, itemRoll: 0f).Id == GameEventKind.Dropship, "87.5% starts the enemy dropship interval.");
+		Check(Roll(rarityRoll: 1f, itemRoll: 1f).Id == GameEventKind.Dropship, "The upper RNG endpoint is supported.");
 		Check(counts[GameEventKind.Boss] == 0 && !GameEventCatalog.Get(GameEventKind.Boss).RandomEligible,
 			"The fixed boss must never dilute random event probabilities.");
 		Check(GameEventCatalog.Get(GameEventKind.Boss).ArrivalMoment == "Boss spawned",
@@ -97,14 +97,14 @@ internal static class EventCatalogTests
 			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
 			Check(opening.Count == 1 && opening[0].Kind == GameEventKind.ThickFog
 				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the shared opening draw.");
-			Check(opening[0].Seconds == 60f + 240f * timeRoll && openingRolls.Count == 0,
+			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
 				"Fog must consume exactly rarity, item and delay rolls with shared opening timing.");
-			var recurringRolls = new Queue<float>(new[] { 0.74999f, 1f, timeRoll });
-			var recurring = schedule.Advance(elapsedSeconds: 300f, random: () => recurringRolls.Dequeue());
+			var recurringRolls = new Queue<float>(new[] { 0.57499f, 1f, timeRoll });
+			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.ThickFog
-				&& recurring[0].Seconds == 300f + 300f * timeRoll && recurringRolls.Count == 0,
+				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
 				"Fog must use the recurring slot's Common draw and exact delay endpoints.");
-			var repeated = schedule.Advance(elapsedSeconds: 300f, random: UnexpectedRoll);
+			var repeated = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: UnexpectedRoll);
 			Check(repeated.Count == 0,
 				"Consumed weather slots must never reroll.");
 		}
@@ -145,25 +145,27 @@ internal static class EventCatalogTests
 
 	internal static void WeaponAirdrops()
 	{
+		Check(GameEventCatalog.Get(GameEventKind.WeaponAirdrop).Rarity == GameRarity.Uncommon,
+			"Weapon airdrops must use their own rarity bucket so their chance can increase independently of enemy dropships.");
 		foreach (var timeRoll in new[] { 0f, 0.5f, 1f })
 		{
 			var schedule = RandomSchedule();
-			var openingRolls = new Queue<float>(new[] { 1f, 0.5f, timeRoll });
+			var openingRolls = new Queue<float>(new[] { 0.575f, 0.5f, timeRoll });
 			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
 			Check(opening.Count == 1 && opening[0].Kind == GameEventKind.WeaponAirdrop && !opening[0].Occurred,
 				"Weapon airdrops must be scheduled by the shared opening slot, not a separate guarantee.");
-			Check(opening[0].Seconds == 60f + 240f * timeRoll && openingRolls.Count == 0,
+			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
 				"Weapon airdrops must use the shared opening delay and consume exactly three rolls.");
 			Check(schedule.Advance(elapsedSeconds: 60f, random: UnexpectedRoll).Count == 0,
 				"One minute must not inject an extra guaranteed weapon event.");
 
-			var recurringRolls = new Queue<float>(new[] { 1f, 1f, timeRoll });
-			var recurring = schedule.Advance(elapsedSeconds: 300f, random: () => recurringRolls.Dequeue());
+			var recurringRolls = new Queue<float>(new[] { 0.87499f, 1f, timeRoll });
+			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.WeaponAirdrop && !recurring[0].Occurred,
 				"Recurring slots must be able to select weapon airdrops.");
-			Check(recurring[0].Seconds == 300f + 300f * timeRoll && recurringRolls.Count == 0,
+			Check(recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
 				"Weapon airdrops must use recurring slot timing rather than fixed arrival times.");
-			Check(schedule.Advance(elapsedSeconds: 300f, random: UnexpectedRoll).Count == 0,
+			Check(schedule.Advance(elapsedSeconds: opening[0].Seconds, random: UnexpectedRoll).Count == 0,
 				"Consumed weapon slots must not roll twice.");
 		}
 	}
@@ -173,37 +175,46 @@ internal static class EventCatalogTests
 		foreach (var roll in new[] { 0f, 0.5f, 1f })
 		{
 			var firstSchedule = RandomSchedule();
-			var firstRolls = new Queue<float>(new[] { 0.75f, 0f, roll });
+			var firstRolls = new Queue<float>(new[] { 0.875f, 0f, roll });
 			var first = firstSchedule.Advance(elapsedSeconds: 0f, random: () => firstRolls.Dequeue());
 			Check(first.Count == 1 && first[0].Kind == GameEventKind.Dropship && !first[0].Occurred,
 				"The opening slot must use a rarity/item draw, just like recurring slots.");
-			Check(first[0].Seconds == 60f + 240f * roll, "Opening dropships must be scheduled uniformly from 60 through 300 seconds.");
+			Check(first[0].Seconds == 90f + 90f * roll, "Opening dropships must be scheduled uniformly from 90 through 180 seconds.");
 			Check(firstRolls.Count == 0, "Opening slots must consume rarity, item and timestamp rolls.");
+			Check(firstSchedule.NextRollSeconds == first[0].Seconds,
+				"The next opportunity must be anchored to the previous scheduled timestamp.");
+			var beforeArrival = first[0].Seconds - 0.01f;
+			Check(firstSchedule.Advance(elapsedSeconds: beforeArrival, random: UnexpectedRoll).Count == 0,
+				"The next delay must not be sampled before the current opportunity.");
+			var nextRolls = new Queue<float>(new[] { 0.875f, 0f, 1f - roll });
+			var next = firstSchedule.Advance(elapsedSeconds: first[0].Seconds, random: () => nextRolls.Dequeue());
+			Check(next.Count == 1 && next[0].Seconds - first[0].Seconds == 90f + 90f * (1f - roll)
+				&& nextRolls.Count == 0, "Successive events must be separated by their independently sampled 90-180 second delays.");
 		}
 
 		var schedule = RandomSchedule();
-		var openingRolls = new Queue<float>(new[] { 0.74999f, 0f });
+		var openingRolls = new Queue<float>(new[] { 0.57499f, 0f, 1f });
 		var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
 		Check(opening.Count == 0
-			&& openingRolls.Count == 0 && schedule.NextRollSeconds == 300f,
-			"The opening can remain quiet within Common, without drawing a timestamp.");
+			&& openingRolls.Count == 0 && schedule.NextRollSeconds == 180f,
+			"Quiet outcomes must consume a delay roll to advance the randomized cadence.");
 		Check(schedule.Advance(elapsedSeconds: 0f, random: UnexpectedRoll).Count == 0, "The opening slot must never reroll.");
-		Check(schedule.Advance(elapsedSeconds: 299.99f, random: UnexpectedRoll).Count == 0, "No roll before the boundary.");
-		var quietRolls = new Queue<float>(new[] { 0f, 0f });
-		var quiet = schedule.Advance(elapsedSeconds: 300f, random: () => quietRolls.Dequeue());
-		Check(quiet.Count == 0 && quietRolls.Count == 0 && schedule.NextRollSeconds == 600f,
-			"Quiet windows consume one rarity and one item roll, but no timestamp.");
-		Check(schedule.Advance(elapsedSeconds: 300f, random: UnexpectedRoll).Count == 0, "A boundary must never reroll.");
+		Check(schedule.Advance(elapsedSeconds: 179.99f, random: UnexpectedRoll).Count == 0, "No roll before the boundary.");
+		var quietRolls = new Queue<float>(new[] { 0f, 0f, 0f });
+		var quiet = schedule.Advance(elapsedSeconds: 180f, random: () => quietRolls.Dequeue());
+		Check(quiet.Count == 0 && quietRolls.Count == 0 && schedule.NextRollSeconds == 270f,
+			"Quiet opportunities must sample their next delay without adding timeline events.");
+		Check(schedule.Advance(elapsedSeconds: 180f, random: UnexpectedRoll).Count == 0, "A boundary must never reroll.");
 
 		var rolls = new Queue<float>(new[] { 1f, 0f, 0f, 1f, 0f, 1f });
-		var caughtUp = schedule.Advance(elapsedSeconds: 900f, random: () => rolls.Dequeue());
-		Check(caughtUp.Count == 2 && rolls.Count == 0, "Frame skips must catch up every five-minute window.");
-		Check(caughtUp[0].Seconds == 600f && caughtUp[1].Seconds == 1200f,
-			"Each event must use its own window, including both endpoints.");
+		var caughtUp = schedule.Advance(elapsedSeconds: 360f, random: () => rolls.Dequeue());
+		Check(caughtUp.Count == 2 && rolls.Count == 0, "Frame skips must catch up every randomized opportunity.");
+		Check(caughtUp[0].Seconds == 360f && caughtUp[1].Seconds == 540f,
+			"Catch-up must accumulate sampled delays rather than restart the cadence at the current frame.");
 		Check(caughtUp.All(item => item.Kind == GameEventKind.Dropship && !item.Occurred),
 			"Scheduling multiple ships must not depend on existing ships or mark an event as executed.");
-		Check(schedule.NextRollSeconds == 1200f, "Catch-up must preserve the next exact boundary.");
-		Check(schedule.Advance(elapsedSeconds: 1199f, random: UnexpectedRoll).Count == 0, "Old windows must stay consumed.");
+		Check(schedule.NextRollSeconds == 540f, "Catch-up must preserve the next sampled boundary.");
+		Check(schedule.Advance(elapsedSeconds: 539f, random: UnexpectedRoll).Count == 0, "Old windows must stay consumed.");
 
 		var quietRound = RandomSchedule(new[]
 		{
@@ -221,6 +232,11 @@ internal static class EventCatalogTests
 	{
 		var firstDefaults = GameEventSchedule.DefaultSlots;
 		var nextDefaults = GameEventSchedule.DefaultSlots;
+		Check(GameEventSchedule.MinimumIntervalSeconds == 90f && GameEventSchedule.MaximumIntervalSeconds == 180f
+			&& firstDefaults.Count == 1, "Default random opportunities must share one 90-180 second cadence.");
+		Check(firstDefaults[0].FirstRollSeconds == 0f && firstDefaults[0].MinimumDelaySeconds == 90f
+			&& firstDefaults[0].MaximumDelaySeconds == 180f && firstDefaults[0].RepeatIntervalSeconds == 0f
+			&& firstDefaults[0].RepeatAfterDelay, "The opening and subsequent opportunities must each sample the same delay range.");
 		Check(!ReferenceEquals(firstDefaults, nextDefaults) && !ReferenceEquals(firstDefaults[0], nextDefaults[0]),
 			"Round defaults must be rebuilt from current code, not cached static values preserved by engine hotload.");
 		var common = new List<RarityBucket> { new(id: GameRarity.Common, chance: 1f) };
@@ -276,12 +292,52 @@ internal static class EventCatalogTests
 			&& float.IsPositiveInfinity(oneShot.NextRollSeconds), "Zero repeat intervals must execute only once.");
 	}
 
+	internal static void RandomCadence()
+	{
+		var schedule = RandomSchedule();
+		var elapsed = 0f;
+		var rarityRolls = new[] { 0f, 0f, 0.7f, 1f };
+		for (var i = 0; i < 1000; i++)
+		{
+			var timeRoll = (i * 37 % 101) / 100f;
+			var rarityRoll = rarityRolls[i % rarityRolls.Length];
+			var itemRoll = i % 2 == 0 ? 0f : 1f;
+			var rolls = new Queue<float>(new[] { rarityRoll, itemRoll, timeRoll });
+			var events = schedule.Advance(elapsedSeconds: elapsed, random: () => rolls.Dequeue());
+			var gap = schedule.NextRollSeconds - elapsed;
+			var expectedGap = 90f + 90f * timeRoll;
+			Check(gap >= 90f && gap <= 180f && Math.Abs(gap - expectedGap) < 0.02f,
+				"Every opportunity, including quiet, must independently sample a delay within 90-180 seconds.");
+			Check(rolls.Count == 0 && events.Count == (i % 4 == 0 ? 0 : 1),
+				"All event kinds and quiet must consume exactly rarity, item and delay rolls.");
+			Check(events.All(item => item.Seconds == schedule.NextRollSeconds && !item.IsFixed && !item.Occurred),
+				"Non-quiet outcomes must use the same timestamp as the next opportunity.");
+			Check(schedule.Advance(elapsedSeconds: elapsed, random: UnexpectedRoll).Count == 0,
+				"Repeated updates must not resample an interval.");
+			elapsed = schedule.NextRollSeconds;
+		}
+
+		var fineSchedule = RandomSchedule();
+		var fineRandom = new Random(73);
+		var fineEvents = new List<GameScheduledEvent>();
+		for (var seconds = 0f; seconds <= 1800f; seconds += 15f)
+		{
+			var events = fineSchedule.Advance(elapsedSeconds: seconds, random: fineRandom.NextSingle);
+			fineEvents.AddRange(events);
+		}
+		var coarseSchedule = RandomSchedule();
+		var coarseRandom = new Random(73);
+		var coarseEvents = coarseSchedule.Advance(elapsedSeconds: 1800f, random: coarseRandom.NextSingle);
+		Check(fineEvents.SequenceEqual(coarseEvents) && fineSchedule.NextRollSeconds == coarseSchedule.NextRollSeconds,
+			"Randomized schedules must produce identical timestamps and RNG consumption regardless of frame skips.");
+	}
+
 	internal static void EmptyRarities()
 	{
 		var rarities = new[]
 		{
 			new RarityBucket(id: GameRarity.Common, chance: 0.3f),
-			new RarityBucket(id: GameRarity.Uncommon, chance: 0.6f),
+			new RarityBucket(id: GameRarity.Epic, chance: 0.6f),
 			new RarityBucket(id: GameRarity.Rare, chance: 0.1f)
 		};
 		var ships = 0;
@@ -325,7 +381,7 @@ internal static class EventCatalogTests
 		{
 			new RarityBucket[] { null },
 			new[] { new RarityBucket(id: GameRarity.Common, chance: 0f) },
-			new[] { new RarityBucket(id: GameRarity.Uncommon, chance: 1f) },
+			new[] { new RarityBucket(id: GameRarity.Epic, chance: 1f) },
 			new[]
 			{
 				new RarityBucket(id: GameRarity.Common, chance: 0.5f),
@@ -344,6 +400,8 @@ internal static class EventCatalogTests
 			Throws<ArgumentOutOfRangeException>(() => schedule.Advance(elapsedSeconds: 0f, random: () => value));
 			var timeRolls = new Queue<float>(new[] { 1f, 0f, value });
 			Throws<ArgumentOutOfRangeException>(() => schedule.Advance(elapsedSeconds: 0f, random: () => timeRolls.Dequeue()));
+			var quietTimeRolls = new Queue<float>(new[] { 0f, 0f, value });
+			Throws<ArgumentOutOfRangeException>(() => schedule.Advance(elapsedSeconds: 0f, random: () => quietTimeRolls.Dequeue()));
 		}
 
 		foreach (var elapsed in new[] { -1f, float.NaN, float.PositiveInfinity })
@@ -363,6 +421,23 @@ internal static class EventCatalogTests
 			new GameEventSlot { MaximumDelaySeconds = float.PositiveInfinity, Rarities = rarities },
 			new GameEventSlot { RepeatIntervalSeconds = -1f, Rarities = rarities },
 			new GameEventSlot { RepeatIntervalSeconds = float.NaN, Rarities = rarities },
+			new GameEventSlot { RepeatAfterDelay = true, Rarities = rarities },
+			new GameEventSlot
+			{
+				MinimumDelaySeconds = 1f,
+				MaximumDelaySeconds = 2f,
+				RepeatIntervalSeconds = 1f,
+				RepeatAfterDelay = true,
+				Rarities = rarities
+			},
+			new GameEventSlot
+			{
+				FirstRollSeconds = 1e20f,
+				MinimumDelaySeconds = 1f,
+				MaximumDelaySeconds = 2f,
+				RepeatAfterDelay = true,
+				Rarities = rarities
+			},
 			new GameEventSlot { Rarities = null }
 		})
 		{
@@ -390,7 +465,7 @@ internal static class EventCatalogTests
 			var boss = opening.Single(item => item.Kind == GameEventKind.Boss);
 			Check(boss.Seconds == 300f && boss.IsFixed && !boss.Occurred,
 				"Fixed scheduling must not mark the boss as already spawned.");
-			Check(opening.All(item => item.Kind != GameEventKind.ThickFog || !item.IsFixed && item.Seconds >= 60f),
+			Check(opening.All(item => item.Kind != GameEventKind.ThickFog || !item.IsFixed && item.Seconds >= 90f),
 				"Fog must only come from random slots, never a guaranteed early arrival.");
 			Check(schedule.Advance(elapsedSeconds: 30f, random: UnexpectedRoll).Count == 0,
 				"Thirty seconds must not inject a fog occurrence or consume another random draw.");
@@ -421,6 +496,30 @@ internal static class EventCatalogTests
 
 	internal static void Reservations()
 	{
+		foreach (var timeRoll in new[] { 0f, 0.5f, 1f })
+		{
+			var schedule = new GameEventSchedule();
+			var openingRolls = new Queue<float>(new[] { 1f, 0f, 0f });
+			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
+			Check(opening.Count == 2 && openingRolls.Count == 0,
+				"The opening must retain both the fixed boss and the selected random event.");
+			var boundary = 90f;
+			for (var i = 0; i < 5; i++)
+			{
+				var rolls = new Queue<float>(new[] { 1f, 0f, timeRoll });
+				var events = schedule.Advance(elapsedSeconds: boundary, random: () => rolls.Dequeue());
+				var seconds = boundary + 90f + 90f * timeRoll;
+				var blocked = seconds >= 270f && seconds <= 330f;
+				Check(events.Count == (blocked ? 0 : 1) && rolls.Count == 0,
+					"Randomized default delays must still discard boss-reservation collisions without rerolling.");
+				Check(events.All(item => !item.IsFixed && item.Seconds == seconds),
+					"Unblocked default events must retain their timestamps without duplicating the boss.");
+				Check(schedule.NextRollSeconds == seconds,
+					"Reservation collisions must consume the sampled delay without shifting or restarting the cadence.");
+				boundary = seconds;
+			}
+		}
+
 		var reservations = new List<GameFixedEvent>
 		{
 			new()
@@ -552,7 +651,7 @@ internal static class EventCatalogTests
 	)
 	{
 		var rolls = new Queue<float>(new[] { rarityRoll, itemRoll });
-		var buckets = rarities ?? GameEventSchedule.DefaultSlots[1].Rarities;
+		var buckets = rarities ?? GameEventSchedule.DefaultSlots[0].Rarities;
 		var definition = GameEventCatalog.Roll(rarities: buckets, random: () => rolls.Dequeue());
 		Check(rolls.Count == 0, "Each catalog draw must consume exactly two independent rolls.");
 		return definition;

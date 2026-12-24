@@ -23,7 +23,7 @@ new GameEventDefinition
 	Id = GameEventKind.WeaponAirdrop,
 	Label = "Weapon airdrop",
 	Icon = "flight",
-	Rarity = GameRarity.Rare,
+	Rarity = GameRarity.Uncommon,
 	TryStart = world => world.TryStartEvent(GameEventKind.WeaponAirdrop)
 }
 ```
@@ -59,17 +59,30 @@ require an event-type branch in the manager.
 
 Timing and rarity weights belong to `GameEventSchedule.DefaultSlots`, in
 [GameEventCatalog](../Code/game/events/GameEventCatalog.cs), not the event action.
-Each slot configures its first roll time, minimum/maximum delay, repeat interval,
-and rarity weights. A zero repeat interval makes it one-shot.
+Each slot configures its first roll time, minimum/maximum delay, repeat behavior,
+and rarity weights. A zero repeat interval makes it one-shot unless
+`RepeatAfterDelay` is enabled. That mode uses the sampled arrival timestamp as
+the next roll time, including quiet and reserved outcomes. It requires a positive
+minimum delay and cannot be combined with a fixed repeat interval.
+
+Defaults use one repeating slot with a fresh uniform 90-180 second delay for
+the first opportunity and each subsequent opportunity. Delays accumulate from
+the previous planned opportunity, not the current frame or event completion,
+so normal arrivals cannot bunch together through independent window offsets.
+Quiet outcomes and boss reservations still skip opportunities, so actual events
+may be farther apart. Quiet draws consume a timestamp roll in this mode;
+fixed-cadence and one-shot slots retain their existing random consumption.
 
 A slot draws a rarity, then an equally likely event within that rarity. Adding
 another Rare definition therefore divides the existing Rare probability among
 more events; it does not add another guaranteed event or increase that rarity's
 weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
-rarities. With the current defaults, the two Rare events each have a 12.5%
-chance per slot; Common splits equally between quiet and thick fog at 37.5%
-each, before reservation filtering.
+rarities. With the current defaults, Uncommon contains weapon airdrops with a
+30% chance per opportunity; Rare contains enemy dropships at 12.5%.
+Common splits its 57.5% weight equally between quiet and thick fog at 28.75%
+each, before reservation filtering. Weapon airdrops use a separate rarity
+bucket so increasing their chance does not also increase enemy dropships.
 
 ### Fixed events and reserved times
 

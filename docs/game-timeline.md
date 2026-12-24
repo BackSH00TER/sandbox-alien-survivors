@@ -51,15 +51,20 @@ early slot can use different rarities from a later or recurring slot.
 
 The current configuration lives in `GameEventSchedule.DefaultSlots`:
 
-| Slot | First roll | Event delay after roll | Repeat interval | Rarity weights |
+| Slot | First roll | Event delay after roll | Repeat behavior | Rarity weights |
 | --- | --- | --- | --- | --- |
-| Opening | Round start | 60–300 seconds | None | Common 75%, Rare 25% |
-| Recurring | 300 seconds | 0–300 seconds | 300 seconds | Common 75%, Rare 25% |
+| Random events | Round start | 90–180 seconds | Roll again at the sampled timestamp | Common 57.5%, Uncommon 30%, Rare 12.5% |
 
-Common contains an explicit quiet interval (no event) and thick fog; Rare contains
-the alien dropship and weapon airdrop. Both opening and recurring slots have
-a 37.5% quiet chance, a 37.5% thick fog chance, a 12.5% dropship chance, and a
-12.5% weapon airdrop chance.
+The first opportunity is 1.5–3 minutes into the round. Each following opportunity
+is a fresh uniform 90–180 seconds after the previous planned opportunity,
+including quiet and reserved outcomes. This avoids independent window offsets
+that could bunch normal arrivals together. Quiet outcomes, boss reservations,
+and failed-start retries can still make actual event gaps differ from that range.
+
+Common contains an explicit quiet interval (no event) and thick fog; Uncommon
+contains the weapon airdrop, and Rare contains the alien dropship. Each opportunity
+has a 28.75% quiet chance, a 28.75% thick fog chance, a 12.5% dropship chance,
+and a 30% weapon airdrop chance.
 These are draw probabilities before reserved-time filtering; conflicting arrivals
 are skipped. Neither random event is guaranteed. Quiet is a real Common catalog choice, not an empty
 rarity. Weapon airdrops no longer have separate fixed arrivals at 1:00, 5:00,
@@ -72,9 +77,13 @@ the scheduler. The boss has Legendary metadata but is fixed-only
 (`RandomEligible = false`), so it never changes random rarity populations.
 
 Configure each slot's `FirstRollSeconds`, `MinimumDelaySeconds`,
-`MaximumDelaySeconds`, `RepeatIntervalSeconds`, and `Rarities` in `DefaultSlots`,
-or supply a custom slot list to the scheduler constructor. Zero repeat interval
-makes a slot one-shot; an empty slot list disables random events. The scheduler snapshots
+`MaximumDelaySeconds`, `RepeatIntervalSeconds`, `RepeatAfterDelay`, and `Rarities`
+in `DefaultSlots`, or supply a custom slot list to the scheduler constructor.
+`RepeatAfterDelay` repeats at the sampled arrival timestamp and also samples a
+delay for quiet outcomes. It requires a positive minimum delay and a zero fixed
+repeat interval. Without that mode, a positive repeat interval uses a fixed
+cadence and zero makes a slot one-shot; quiet outcomes in those modes do not
+consume timestamp rolls. An empty slot list disables random events. The scheduler snapshots
 configuration so later list mutations do not alter an active round.
 Default definitions are rebuilt from current code and the host creates a new
 scheduler at round start. This avoids s&box hotload preserving obsolete static

@@ -62,7 +62,7 @@ public static class GameEventCatalog
 			Id = GameEventKind.WeaponAirdrop,
 			Label = "Weapon airdrop",
 			Icon = "flight",
-			Rarity = GameRarity.Rare,
+			Rarity = GameRarity.Uncommon,
 			TryStart = world => world.TryStartEvent(GameEventKind.WeaponAirdrop)
 		},
 		new GameEventDefinition
@@ -155,8 +155,10 @@ public sealed class GameEventSlot
 	public float FirstRollSeconds { get; init; }
 	public float MinimumDelaySeconds { get; init; }
 	public float MaximumDelaySeconds { get; init; }
-	/// <summary>Zero makes this a one-shot slot.</summary>
+	/// <summary>Zero makes this a one-shot slot unless RepeatAfterDelay is enabled.</summary>
 	public float RepeatIntervalSeconds { get; init; }
+	/// <summary>Use each sampled delay for the next roll, including quiet or reserved outcomes.</summary>
+	public bool RepeatAfterDelay { get; init; }
 	public IReadOnlyList<RarityBucket> Rarities { get; init; }
 }
 
@@ -178,7 +180,8 @@ public sealed class GameFixedEvent
 /// <summary>Host-clock scheduling, independent of frame rate and of whether earlier ships are still alive.</summary>
 public sealed class GameEventSchedule
 {
-	public const float IntervalSeconds = 300f;
+	public const float MinimumIntervalSeconds = 90f;
+	public const float MaximumIntervalSeconds = 180f;
 	public static IReadOnlyList<GameFixedEvent> DefaultFixedEvents
 	{
 		get
@@ -206,23 +209,14 @@ public sealed class GameEventSchedule
 				new GameEventSlot
 				{
 					FirstRollSeconds = 0f,
-					MinimumDelaySeconds = 60f,
-					MaximumDelaySeconds = 300f,
+					MinimumDelaySeconds = MinimumIntervalSeconds,
+					MaximumDelaySeconds = MaximumIntervalSeconds,
+					RepeatAfterDelay = true,
 					Rarities = Array.AsReadOnly(new[]
 					{
-						new RarityBucket(id: GameRarity.Common, chance: 0.75f),
-						new RarityBucket(id: GameRarity.Rare, chance: 0.25f)
-					})
-				},
-				new GameEventSlot
-				{
-					FirstRollSeconds = IntervalSeconds,
-					MaximumDelaySeconds = IntervalSeconds,
-					RepeatIntervalSeconds = IntervalSeconds,
-					Rarities = Array.AsReadOnly(new[]
-					{
-						new RarityBucket(id: GameRarity.Common, chance: 0.75f),
-						new RarityBucket(id: GameRarity.Rare, chance: 0.25f)
+						new RarityBucket(id: GameRarity.Common, chance: 0.575f),
+						new RarityBucket(id: GameRarity.Uncommon, chance: 0.3f),
+						new RarityBucket(id: GameRarity.Rare, chance: 0.125f)
 					})
 				}
 			});
@@ -278,6 +272,12 @@ public sealed class GameEventSchedule
 				|| (slot.RepeatIntervalSeconds > 0f && slot.FirstRollSeconds + slot.RepeatIntervalSeconds <= slot.FirstRollSeconds))
 			{
 				throw new ArgumentException("Event slots require finite non-negative times, maximum delay >= minimum delay, and a repeat interval that advances the clock.", nameof(slots));
+			}
+
+			if (slot.RepeatAfterDelay && (slot.RepeatIntervalSeconds != 0f
+				|| slot.FirstRollSeconds + slot.MinimumDelaySeconds <= slot.FirstRollSeconds))
+			{
+				throw new ArgumentException("Delay-based repeating slots require a positive minimum delay that advances the clock and no fixed repeat interval.", nameof(slots));
 			}
 
 			// Active rounds retain a snapshot even when callers edit their configuration lists.
@@ -337,23 +337,31 @@ public sealed class GameEventSchedule
 			}
 
 			var definition = GameEventCatalog.Roll(rarities: next.Rarities, random: random);
-			if (definition.Id != GameEventKind.None)
+			var seconds = next.NextRollSeconds;
+			if (definition.Id != GameEventKind.None || next.Definition.RepeatAfterDelay)
 			{
-				var seconds = RollTime(
+				seconds = RollTime(
 					start: next.NextRollSeconds + next.Definition.MinimumDelaySeconds,
 					duration: next.Definition.MaximumDelaySeconds - next.Definition.MinimumDelaySeconds,
 					random: random
 				);
-				if (!IsReserved(seconds))
-				{
-					scheduled.Add(new GameScheduledEvent(definition.Id, seconds));
-				}
 			}
 
-			// Quiet outcomes also consume the slot, but never consume a timestamp roll.
-			next.NextRollSeconds = next.Definition.RepeatIntervalSeconds > 0f
-				? next.NextRollSeconds + next.Definition.RepeatIntervalSeconds
-				: float.PositiveInfinity;
+			if (definition.Id != GameEventKind.None && !IsReserved(seconds))
+			{
+				scheduled.Add(new GameScheduledEvent(definition.Id, seconds));
+			}
+
+			if (next.Definition.RepeatAfterDelay)
+			{
+				next.NextRollSeconds = seconds;
+			}
+			else
+			{
+				next.NextRollSeconds = next.Definition.RepeatIntervalSeconds > 0f
+					? next.NextRollSeconds + next.Definition.RepeatIntervalSeconds
+					: float.PositiveInfinity;
+			}
 		}
 
 		return scheduled;
