@@ -59,6 +59,7 @@ var tests = new (string Name, Action Run)[]
 	("timeline positions, dimming and pipeline boundaries", Timeline),
 	("event catalog metadata, callbacks and exact rarity probabilities", EventCatalogTests.Catalog),
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
+	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
 	("weapon airdrops use shared rare slots without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),

@@ -68,7 +68,8 @@ more events; it does not add another guaranteed event or increase that rarity's
 weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
 rarities. With the current defaults, the two Rare events each have a 12.5%
-chance per slot and quiet has a 75% chance, before reservation filtering.
+chance per slot; Common splits equally between quiet and thick fog at 37.5%
+each, before reservation filtering.
 
 ### Fixed events and reserved times
 
@@ -115,6 +116,18 @@ assembled geometry behind a visual-building method, as
 [GameSupplyCrate.BuildPrototypeVisuals](../Code/game/GameSupplyCrate.cs) does,
 so replacing it with a real model does not touch gameplay initialization.
 
+For weather, see [GameFog](../Code/game/events/GameFog.cs). The game scene authors
+one built-in `Fog` component; the `GameFog` component on the round manager
+references it and implements `IGameEventAction` directly. Configure the fog's
+height gradient and color in the editor, and baseline/peak opacity on `GameFog`.
+Keep the fog's authored `HeightColor` alpha equal to the baseline for editor previews.
+The host synchronizes the active flag and event clock; each peer interpolates
+the referenced fog's height-color alpha. Expiry, round end, and disabling the controller
+restore the baseline rather than destroying fog. Baseline mist remains between
+rounds. There are no custom shaders, generated banks, ground traces, or spawned
+weather objects. Missing/disabled height fog and invalid opacity settings are
+reported explicitly and fail through the shared retry path.
+
 Record lifecycle moments, such as landing or destruction, through
 `GameManager.RecordRoundMoment` on the host when they happen. Stop event activity
 when the round ends. Grant rewards only for the intended gameplay condition,
@@ -135,6 +148,11 @@ rather than passing literal strings to those properties.
 Wire the wrapper into [GameHUD](../Code/game/GameHUD.razor) for the intended
 player states. Timeline metadata requires no event-specific HUD layout.
 
+The catalog's definitions and derived indexes are marked `SkipHotload` so
+s&box rebuilds them together when event IDs or metadata change. Keep that
+attribute on all three static caches; retaining an old index can make a newly
+added event fail lookup even after starting a new round.
+
 ## 5. Validate
 
 Extend [EventCatalogTests](../Tests/EventCatalogTests.cs) to cover the new ID,
@@ -146,6 +164,15 @@ events sharing its rarity. Keep quiet outcomes, consumed slots, catch-up timing,
 and invalid inputs covered. Add reward tests when reward rules change.
 
 Run the existing test executable and full game build:
+
+Install the .NET 11 SDK (not just the runtime) for the current engine assemblies.
+After updating s&box, regenerate the solution from the editor so the generated
+game/editor projects use the current target framework and engine references.
+Do not hand-edit those generated projects; the standalone test project is maintained
+in the repository and targets `net11.0`.
+The current renderer also migrates legacy custom shaders to its standalone
+module format. Keep the upgraded source and matching compiled shader assets
+together; `.shader.legacy` files are temporary backups, not project inputs.
 
 ```powershell
 dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<s&box install>"

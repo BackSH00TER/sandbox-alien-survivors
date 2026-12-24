@@ -41,6 +41,8 @@ delivery placement and starts `GameWeaponAirdrop` through the same action regist
 `GameBossEvent` spawns the match boss using the existing enemy spawner and owns
 its replicated identity. The manager has no event-specific schedule, spawn
 branch, or retry clock. Defeating that registered boss still ends the match.
+`GameFog` starts weather through that same registry and synchronizes its clock
+while ramping the scene's native height fog above its persistent baseline.
 `GameEventCatalog.AllEvents` exposes
 the catalog's definitions.
 Every random slot draws a rarity using the shared `RarityDraw`, then an equally likely
@@ -54,9 +56,10 @@ The current configuration lives in `GameEventSchedule.DefaultSlots`:
 | Opening | Round start | 60–300 seconds | None | Common 75%, Rare 25% |
 | Recurring | 300 seconds | 0–300 seconds | 300 seconds | Common 75%, Rare 25% |
 
-Common currently contains an explicit quiet interval (no event); Rare contains
+Common contains an explicit quiet interval (no event) and thick fog; Rare contains
 the alien dropship and weapon airdrop. Both opening and recurring slots have
-a 75% quiet chance, a 12.5% dropship chance, and a 12.5% weapon airdrop chance.
+a 37.5% quiet chance, a 37.5% thick fog chance, a 12.5% dropship chance, and a
+12.5% weapon airdrop chance.
 These are draw probabilities before reserved-time filtering; conflicting arrivals
 are skipped. Neither random event is guaranteed. Quiet is a real Common catalog choice, not an empty
 rarity. Weapon airdrops no longer have separate fixed arrivals at 1:00, 5:00,
@@ -97,6 +100,39 @@ A selected event is scheduled uniformly within its slot's delay window and
 immediately appears on the timeline/pipeline. Multiple ships may remain alive.
 Frame skips process missed slots chronologically without rerolling consumed
 windows. All clients share the host's schedule; clients never roll their own.
+
+### Thick fog weather
+
+Thick fog is selected only through the normal Common random slots; there is no
+guaranteed weather arrival. Ambient mist remains present independently of events.
+
+Thick fog is a Common visibility event, not a damage or stat modifier. It lasts
+**60 seconds total**: **20 seconds fading in**, 20 seconds at full density, then
+**20 seconds fading out**. Its timeline entry uses the `foggy` icon. Successful
+arrival records "Thick fog rolled in"; natural expiry records "Thick fog cleared".
+Round end cancels thick weather and restores ambient fog without recording natural expiry.
+
+The scene contains **one built-in `Fog` component**, referenced by
+`GameFog` on the round manager. Its world-height gradient and color are authored
+in the editor. It stays at a subtle **0.04 baseline opacity**, including between
+rounds. The event ramps maximum height opacity up to **0.75**, holds, and fades
+back to baseline. These opacities are inspector properties on `GameFog`; keep the
+fog's authored `HeightColor` alpha equal to `BaselineOpacity` for the same ambient
+editor preview. The gradient starts eight units above the fog object and fades
+over 320 units. Distance fog and sky effects are disabled, so coverage does not
+depend on distance from the camera or arena center.
+
+The host synchronizes the active flag and event clock on the existing manager.
+Each peer derives the same opacity from event age, including late joiners.
+Overlapping occurrences wait through the shared scheduler's retry path instead
+of stacking effects or restarting the clock. Disabling the controller or ending
+the round restores baseline fog. The fog component is not destroyed or recreated.
+
+This deliberately uses native height fog rather than custom rolling-cloud
+shaders, translucent strata, or dozens of generated banks. It does not follow
+the player or camera. It has no dependency on volumetric-fog graphics settings,
+custom shaders, or camera overrides. This is a height gradient, not true
+volumetric scattering or bespoke drifting cloud banks.
 
 Dropships descend for three seconds onto clear, flat ground, then become
 shootable. A landed ship deploys one enemy every three seconds from a nearby

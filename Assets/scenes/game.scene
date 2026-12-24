@@ -559,6 +559,26 @@
           "Rifle": "weapons/rifle.weapon",
           "Shotgun": "weapons/shotgun.weapon",
           "SpawnRadius": 900
+        },
+        {
+          "__type": "GameFog",
+          "__guid": "3c238600-058d-496d-8b0d-0fd263a8e1fb",
+          "__enabled": true,
+          "Flags": 0,
+          "BaselineOpacity": 0.04,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "PeakOpacity": 0.75,
+          "TargetFog": {
+            "_type": "component",
+            "component_id": "1538f796-6e3a-4e2c-9f46-f0395acfd282",
+            "go": "9a4468b5-bdaa-4bae-b8df-d76817644fef",
+            "component_type": "Fog"
+          }
         }
       ],
       "Children": []
@@ -763,6 +783,74 @@
           "Children": []
         }
       ]
+    },
+    {
+      "__guid": "9a4468b5-bdaa-4bae-b8df-d76817644fef",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Weather Fog",
+      "Position": "0,0,2.5",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.Fog",
+          "__guid": "1538f796-6e3a-4e2c-9f46-f0395acfd282",
+          "__enabled": true,
+          "Flags": 0,
+          "__version": 1,
+          "AttenuationDistance": 2000,
+          "Color": "1,1,1,1",
+          "ColorDirection": "1,0,0",
+          "ColorScale": 1,
+          "ColorSource": "SceneSky",
+          "DirectionalColorEnabled": false,
+          "DistanceEnabled": false,
+          "DistanceMetric": "Radial",
+          "DistanceRange": "0,4096",
+          "FalloffExponent": 1,
+          "FogEnabled": true,
+          "HeightColor": "0.82,0.88,0.92,0.04",
+          "HeightColorSource": "Constant",
+          "HeightEnabled": true,
+          "HeightExponent": 1,
+          "HeightGradientLength": 320,
+          "HeightOffset": 8,
+          "HeightSky": null,
+          "HeightSkyBlur": 0.5,
+          "MaxDistance": 100000,
+          "MaximumOpacity": 1,
+          "Mode": "Exponential",
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SecondaryColor": "1,1,1,1",
+          "Sky": null,
+          "SkyAffect": 0,
+          "SkyBlur": 1,
+          "SkyBlurDistanceEnabled": true,
+          "SkyBlurDistanceRange": "0,2000",
+          "SkyBlurFar": 0,
+          "StartDistance": 0,
+          "SunFadeDistance": 0,
+          "SunIntensity": 1,
+          "SunLightingEnabled": true,
+          "SunLobeWidth": 35,
+          "SunSaturation": 1,
+          "SunStartDistance": 0
+        }
+      ],
+      "Children": []
     }
   ],
   "SceneProperties": {

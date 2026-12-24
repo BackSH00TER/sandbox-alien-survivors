@@ -1,18 +1,12 @@
-FEATURES
-{
-	#include "common/features.hlsl"
-}
+// hit_flash: a standalone module, the whole shader for Borealis.Vulkan (docs/reference/borealis-standalone-modules.md).
 
-MODES
-{
-	Forward();
-	Depth();
-}
+#include "sbox/pass.slangh"
 
-COMMON
-{
-	#include "common/shared.hlsl"
-}
+Mode( Forward );
+Mode( Depth );
+#include "common/features.hlsl"
+
+#include "common/shared.hlsl"
 
 struct VertexInput
 {
@@ -24,22 +18,22 @@ struct PixelInput
 	#include "common/pixelinput.hlsl"
 };
 
-VS
-{
-	#include "common/vertex.hlsl"
+#if ( PROGRAM == VFX_PROGRAM_VS )
+#include "common/vertex.hlsl"
 
-	PixelInput MainVs( VertexInput i )
-	{
-		return FinalizeVertex( ProcessVertex( i ) );
-	}
+[shader( "vertex" )] PixelInput MainVs( VertexInput i )
+{
+	return FinalizeVertex( ProcessVertex( i ) );
 }
 
-PS
-{
-	#include "common/pixel.hlsl"
+#endif // VS
 
-	float4 MainPs( PixelInput i ) : SV_Target0
-	{
-		return float4( 1, 1, 1, 1 );
-	}
+#if ( PROGRAM == VFX_PROGRAM_PS )
+#include "common/pixel.hlsl"
+
+[shader( "pixel" )] float4 MainPs( PixelInput i ) : SV_Target0
+{
+	return float4( 1, 1, 1, 1 );
 }
+
+#endif // PS
