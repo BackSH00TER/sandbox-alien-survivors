@@ -261,13 +261,28 @@ GameModifierPicker
 		}
 	}
 
-	.modifier-key
+	.modifier-count
 	{
 		position: absolute;
 		top: 8px;
-		right: 8px;
-		width: 24px;
-		height: 24px;
+		right: 10px;
+		font-size: 13px;
+		color: #fff;
+	}
+
+	.modifier-footer
+	{
+		flex-grow: 1;
+		align-items: flex-end;
+		justify-content: center;
+		padding-top: 12px;
+	}
+
+	.modifier-key
+	{
+		width: 48px;
+		height: 26px;
+		flex-shrink: 0;
 		align-items: center;
 		justify-content: center;
 		background-color: #101218;
