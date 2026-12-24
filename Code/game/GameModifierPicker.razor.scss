@@ -11,11 +11,18 @@ GameModifierPicker
 	font-weight: 600;
 	color: #fff;
 
+	.modifier-type
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 6px;
+		margin-top: 12px;
+	}
+
 	.modifier-icon
 	{
 		font-family: Material Icons;
 		font-size: 34px;
-		margin-top: 12px;
 	}
 
 	.modifier-heading
@@ -176,7 +183,7 @@ GameModifierPicker
 		{
 			.modifier-icon, .modifier-category
 			{
-				color: #60aaff;
+				color: #9ce8ff;
 			}
 		}
 
