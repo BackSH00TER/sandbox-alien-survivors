@@ -8,6 +8,7 @@ var tests = new (string Name, Action Run)[]
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
 	("modifier metadata and stable IDs are complete", ModifierCatalogTests.Coverage),
+	("modifier categories match their upgrades", ModifierCatalogTests.Categories),
 	("modifier rarity-first draws preserve exact probabilities", ModifierCatalogTests.Rarities),
 	("empty modifier buckets renormalize, including rerolls", ModifierCatalogTests.EmptyBuckets),
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
@@ -390,7 +391,7 @@ static void Vacuum()
 {
 	var vacuum = ModifierCatalog.Get(GameModifier.Vacuum);
 	Check(vacuum.MaxPicks == 5 && vacuum.Prerequisites.Count == 0, "Vacuum must have five ranks and no prerequisite.");
-	Check(vacuum.Name == "Vacuum" && vacuum.Description == "Common: +20% base XP collection range per pick.", "Vacuum must describe its range increase.");
+	Check(vacuum.Name == "Vacuum" && vacuum.Description == "+20% base XP collection range per pick.", "Vacuum must describe its range increase.");
 	Check(vacuum.Rarity == GameRarity.Common, "Vacuum must use the common bucket.");
 	Near(vacuum.Amount, 0.2f);
 	for (int rank = 0; rank <= 5; rank++)
