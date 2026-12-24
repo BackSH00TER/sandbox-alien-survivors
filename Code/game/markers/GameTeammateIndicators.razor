@@ -1,0 +1,109 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@foreach (var indicator in _indicators)
+	{
+		<div class="teammate-indicator"
+			 style="left: @(Percent(indicator.Position.x)); top: @(Percent(indicator.Position.y));">
+			<img class="teammate-avatar" src="avatar:@(indicator.SteamId)" />
+			<div class="teammate-direction"
+				 style="transform: rotate(@(Number(indicator.ArrowAngle))deg);">
+				<span class="teammate-arrow">arrow_forward</span>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private sealed class Indicator
+	{
+		public ulong SteamId { get; init; }
+		public Vector2 Position { get; init; }
+		public float ArrowAngle { get; init; }
+	}
+
+	private readonly List<Indicator> _indicators = new();
+
+	private static string Number(float value)
+	{
+		return value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+	}
+
+	private static string Percent(float value)
+	{
+		string percentage = Number(value * 100f);
+		return percentage + "%";
+	}
+
+	public override void Tick()
+	{
+		base.Tick();
+		_indicators.Clear();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			return;
+		}
+
+		var camera = scene.Camera;
+		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(candidate => !candidate.IsProxy);
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (!camera.IsValid() || !player.IsValid() || !player.Active || player.IsDead
+			|| player.IsRoundOver || player.PendingModifierChoices > 0
+			|| Game.IsPaused || GameDebugPanel.IsEnabled
+			|| (manager.IsValid() && manager.State != GameState.InProgress))
+		{
+			return;
+		}
+
+		Vector2 viewportSize = Screen.Size * ScaleFromScreen;
+		foreach (var teammate in scene.GetAllComponents<GamePlayer>())
+		{
+			var owner = teammate.GameObject.Network.Owner;
+			if (teammate == player || !teammate.Active || teammate.IsDead || teammate.IsRoundOver
+				|| owner == null || owner == Connection.Local)
+			{
+				continue;
+			}
+
+			Vector3 offset = teammate.WorldPosition - camera.WorldPosition;
+			bool isInFront = offset.Dot(camera.WorldRotation.Forward) > 0.001f;
+			Vector2 direction = new Vector2(-offset.Dot(camera.WorldRotation.Left), -offset.Dot(camera.WorldRotation.Up));
+			Vector2 screenPosition = isInFront ? camera.PointToScreenNormal(teammate.WorldPosition) : Vector2.Zero;
+			var placement = TeammateIndicatorLayout.Calculate(
+				screenPosition: screenPosition,
+				cameraDirection: direction,
+				viewportSize: viewportSize,
+				isInFront: isInFront
+			);
+			if (placement == null)
+			{
+				continue;
+			}
+
+			var indicator = new Indicator
+			{
+				SteamId = owner.SteamId,
+				Position = placement.Value.Position,
+				ArrowAngle = placement.Value.ArrowAngle
+			};
+			_indicators.Add(indicator);
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		foreach (var indicator in _indicators)
+		{
+			hash.Add(indicator.SteamId);
+			hash.Add(indicator.Position);
+			hash.Add(indicator.ArrowAngle);
+		}
+		return hash.ToHashCode();
+	}
+}
