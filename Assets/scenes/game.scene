@@ -139,6 +139,7 @@
             "_type": "gameobject",
             "prefab": "prefabs/game_enemy_exploding.prefab"
           },
+          "MaxEnemies": 300,
           "MinimumSpawnInterval": 0.6,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
@@ -146,8 +147,6 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
-          "MinimumSpawnInterval": 0.6,
-          "MaxEnemies": 300,
           "RangedEnemyChance": 5,
           "RangedEnemyPrefab": {
             "_type": "gameobject",
@@ -8728,6 +8727,537 @@
         }
       ],
       "Children": []
+    },
+    {
+      "__guid": "bb9254de-ac30-4d74-9445-12952672f50c",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "House Navigation Blockers",
+      "Position": "0,0,0",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "9c8db5d5-894a-465e-bb03-a303946d9e63",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "415.781342,-845.389771,0",
+              "Maxs": "1038.82275,-445.549805,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "14c0d65f-e25c-4121-8b2d-f28b93d2ba14",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1784.21863,-845.389771,0",
+              "Maxs": "-1161.17725,-445.549805,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "3506f6e5-cc0a-4b8b-ad88-00d1a2051bf4",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1784.21863,1314.61011,0",
+              "Maxs": "-1161.17725,1714.4502,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "5b9621d7-13a5-45ed-b7dc-db7b3e58dc3e",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "415.781342,554.610229,0",
+              "Maxs": "1038.82275,954.450195,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "e46f862c-2793-4b58-b688-cdfad73752a7",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "415.781342,1314.61011,0",
+              "Maxs": "1038.82275,1714.4502,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "19e8d12e-35c3-4d5b-94cd-504b2a124e95",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1045.71362,554.610229,0",
+              "Maxs": "-422.67218,954.450195,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "84ef0357-0bd1-4c37-801d-5d1ed4860a33",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1045.71362,1314.61011,0",
+              "Maxs": "-422.67218,1714.4502,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "b8387c18-e49c-429f-b62f-4e38ea0e21a0",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "1154.28638,554.610229,0",
+              "Maxs": "1777.32776,954.450195,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "fdee6839-50bd-446f-838f-7e510a62d996",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "1154.28638,1314.61011,0",
+              "Maxs": "1777.32776,1714.4502,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "aa3824f6-0535-4b44-8c45-4458042292bc",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "1154.28638,-1605.38989,0",
+              "Maxs": "1777.32776,-1205.5498,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "ca9796fc-f143-465d-bf21-912b71bdb1a0",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "1154.28638,-845.389771,0",
+              "Maxs": "1777.32776,-445.549805,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "7b55c443-ed5c-4c1b-966f-83459f3d17ce",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1045.71362,-845.389771,0",
+              "Maxs": "-422.67218,-445.549805,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "5619e02d-aade-4f76-9ddf-93e508ace206",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1045.71362,-1605.38989,0",
+              "Maxs": "-422.67218,-1205.5498,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "63cbaf7e-d6b4-499b-a573-9071c06b3e11",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "415.781342,-1605.38989,0",
+              "Maxs": "1038.82275,-1205.5498,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "274e1aa3-ccd4-480e-89ae-6cc916c30f76",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1784.21863,-1605.38989,0",
+              "Maxs": "-1161.17725,-1205.5498,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        },
+        {
+          "__type": "Sandbox.NavMeshArea",
+          "__guid": "7ecfe4e0-14b0-4035-984b-8d65a05f668f",
+          "__enabled": true,
+          "Flags": 0,
+          "Area": null,
+          "IsBlocker": true,
+          "LinkedCollider": null,
+          "Margin": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "SceneVolume": {
+            "Type": "Box",
+            "Sphere": {
+              "Center": "0,0,0",
+              "Radius": 10
+            },
+            "Box": {
+              "Mins": "-1784.21863,554.610229,0",
+              "Maxs": "-1161.17725,954.450195,206.499969"
+            },
+            "Capsule": {
+              "CenterA": "0,0,10",
+              "CenterB": "0,0,90",
+              "Radius": 10
+            }
+          }
+        }
+      ],
+      "Children": []
     }
   ],
   "SceneProperties": {
@@ -8737,11 +9267,11 @@
     "WantsSystemScene": true,
     "Metadata": {},
     "NavMesh": {
-      "Enabled": false,
+      "Enabled": true,
       "IncludeStaticBodies": true,
-      "IncludeKeyframedBodies": true,
+      "IncludeKeyframedBodies": false,
       "EditorAutoUpdate": false,
-      "AgentHeight": 64,
+      "AgentHeight": 72,
       "AgentRadius": 16,
       "AgentStepSize": 18,
       "AgentMaxSlope": 40,
@@ -8752,7 +9282,11 @@
       "ExcludedBodies": "",
       "IncludedBodies": "",
       "DeferGeneration": false,
-      "CustomBounds": false
+      "CustomBounds": false,
+      "BakedDataPath": {
+        "$reference_type": "filereference",
+        "path": "scenes/game_scene_data/navmesh/baked.navdata"
+      }
     },
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {

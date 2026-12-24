@@ -38,6 +38,7 @@ public sealed class GameEnemyRanged : GameEnemy
 		var stoppingDistance = Controller.BodyRadius + target.BodyRadius;
 		if (TryAttack(target: target, wishVelocity: out var combatVelocity))
 		{
+			StopPursuitNavigation();
 			if (combatVelocity.LengthSquared <= 0.001f)
 			{
 				StopAttackMovement();
@@ -49,8 +50,21 @@ public sealed class GameEnemyRanged : GameEnemy
 		}
 		else if (horizontal.LengthSquared > stoppingDistance * stoppingDistance)
 		{
-			var pursuitVelocity = horizontal.Normal * RangedMoveSpeed;
-			SetPursuitMovement(velocity: pursuitVelocity, maximumSpeed: RangedMoveSpeed);
+			var pursuitVelocity = GetPursuitVelocity(
+				target: target,
+				maximumSpeed: RangedMoveSpeed
+			);
+			if (pursuitVelocity.LengthSquared > 0.001f)
+			{
+				SetPursuitMovement(
+					velocity: pursuitVelocity,
+					maximumSpeed: RangedMoveSpeed
+				);
+			}
+			else
+			{
+				StopAttackMovement();
+			}
 		}
 		else
 		{

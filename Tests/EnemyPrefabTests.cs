@@ -51,7 +51,9 @@ internal static class EnemyPrefabTests
 		var json = File.ReadAllText(path);
 		using var document = JsonDocument.Parse(json);
 		var spawner = document.RootElement.GetProperty("GameObjects").EnumerateArray()
-			.SelectMany(gameObject => gameObject.GetProperty("Components").EnumerateArray())
+			.SelectMany(gameObject => gameObject.TryGetProperty("Components", out var components)
+				? components.EnumerateArray()
+				: Enumerable.Empty<JsonElement>())
 			.Single(component => component.GetProperty("__type").GetString() == "GameEnemySpawner");
 		var maxEnemies = spawner.GetProperty("MaxEnemies").GetInt32();
 		Check(maxEnemies == 300,
