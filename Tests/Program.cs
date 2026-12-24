@@ -4,6 +4,12 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("crate coverage reaches the new map edges and scales density", CrateSpawnCoverageTests.MapCoverage),
+	("crate coverage cannot cross blocked passages", CrateSpawnCoverageTests.BlockedPassages),
+	("crate coverage follows connected ground heights", CrateSpawnCoverageTests.GroundHeights),
+	("crate coverage bounds per-frame work and total density", CrateSpawnCoverageTests.BoundedWorkAndDensity),
+	("crate coverage distributes initial and replacement cell passes", CrateSpawnCoverageTests.DistributedCells),
+	("crate coverage requires supported connections and retains resolved heights", CrateSpawnCoverageTests.SupportedConnections),
 	("catalog coverage and prerequisites", Catalog),
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
@@ -84,12 +90,25 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
-foreach (var test in tests)
+if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
+{
+	throw new ArgumentException("Usage: --filter <test name substring>");
+}
+
+var selectedTests = args.Length == 0
+	? tests
+	: tests.Where(test => test.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToArray();
+if (selectedTests.Length == 0)
+{
+	throw new ArgumentException("No tests matched the supplied filter.");
+}
+
+foreach (var test in selectedTests)
 {
 	test.Run();
 	Console.WriteLine($"PASS {test.Name}");
 }
-Console.WriteLine($"{tests.Length} tests passed.");
+Console.WriteLine($"{selectedTests.Length} tests passed.");
 
 static void PlayerModelFacing()
 {
