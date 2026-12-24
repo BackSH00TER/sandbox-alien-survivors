@@ -60,6 +60,9 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
+          "Saturation": 1,
+          "Scatter": 0.7,
+          "SoftKnee": 0.5,
           "Strength": 0.5,
           "Threshold": 1.25,
           "Tint": "1,1,1,1"
@@ -71,6 +74,7 @@
           "Flags": 0,
           "__version": 3,
           "AutoExposureEnabled": true,
+          "CurveMaterial": null,
           "ExposureCompensation": 0,
           "ExposureMethod": "RGB",
           "MaximumExposure": 2,
@@ -233,7 +237,9 @@
               "AnimationPattern": "Flicker",
               "AnimationSpeed": 1,
               "AnimationTimeOffset": 0,
+              "BakedIntoIrradiance": false,
               "BakeLightIndex": -1,
+              "BakeLightIndexScale": 1,
               "ContactShadows": true,
               "Contribution": "Diffuse, Specular, Transmissive",
               "FogMode": "Enabled",
@@ -267,7 +273,7 @@
           "Name": "Plane",
           "Position": "0,0,1",
           "Rotation": "0,0,0,1",
-          "Scale": "54,54,5",
+          "Scale": "54,54,0.5",
           "Tags": "",
           "Enabled": true,
           "NetworkMode": 2,
@@ -308,7 +314,7 @@
                 "AfterUILayer": false
               },
               "RenderType": "On",
-              "Tint": "0,533.3333,1000,1"
+              "Tint": "0.26512,1,0.31411,1"
             },
             {
               "__type": "Sandbox.BoxCollider",
@@ -363,6 +369,7 @@
           "__enabled": true,
           "Flags": 0,
           "AutoScreenScale": true,
+          "HideInScreenshots": false,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
           "OnComponentEnabled": null,
@@ -695,7 +702,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "622.501343,-645.469788,1"
+            "Value": "622.501343,-645.469788,0"
           },
           {
             "Target": {
@@ -753,7 +760,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-1577.49866,-645.469788,1"
+            "Value": "-1577.49866,-645.469788,0"
           },
           {
             "Target": {
@@ -811,7 +818,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-1577.49866,1514.53015,1"
+            "Value": "-1577.49866,1514.53015,0"
           },
           {
             "Target": {
@@ -869,7 +876,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "622.501343,754.530212,1"
+            "Value": "622.501343,754.530212,0"
           },
           {
             "Target": {
@@ -927,7 +934,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "622.501343,1514.53015,1"
+            "Value": "622.501343,1514.53015,0"
           },
           {
             "Target": {
@@ -985,7 +992,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-629.392212,754.530212,1"
+            "Value": "-629.392212,754.530212,0"
           },
           {
             "Target": {
@@ -1051,7 +1058,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-629.392212,1514.53015,1"
+            "Value": "-629.392212,1514.53015,0"
           },
           {
             "Target": {
@@ -1117,7 +1124,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "1570.60779,754.530212,1"
+            "Value": "1570.60779,754.530212,0"
           },
           {
             "Target": {
@@ -1183,7 +1190,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "1570.60779,1514.53015,1"
+            "Value": "1570.60779,1514.53015,0"
           },
           {
             "Target": {
@@ -1249,7 +1256,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "1570.60779,-1405.46985,1"
+            "Value": "1570.60779,-1405.46985,0"
           },
           {
             "Target": {
@@ -1315,7 +1322,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "1570.60779,-645.469788,1"
+            "Value": "1570.60779,-645.469788,0"
           },
           {
             "Target": {
@@ -1381,7 +1388,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-629.392212,-645.469788,1"
+            "Value": "-629.392212,-645.469788,0"
           },
           {
             "Target": {
@@ -3097,7 +3104,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-629.392212,-1405.46985,1"
+            "Value": "-629.392212,-1405.46985,0"
           },
           {
             "Target": {
@@ -3163,7 +3170,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "622.501343,-1405.46985,1"
+            "Value": "622.501343,-1405.46985,0"
           },
           {
             "Target": {
@@ -3221,7 +3228,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-1577.49866,-1405.46985,1"
+            "Value": "-1577.49866,-1405.46985,0"
           },
           {
             "Target": {
@@ -3279,7 +3286,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "-1577.49866,754.530212,1"
+            "Value": "-1577.49866,754.530212,0"
           },
           {
             "Target": {
@@ -3367,7 +3374,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "mod_suburbs_tree-large (1)",
-      "Position": "-2489.38184,11.7992706,-33.483181",
+      "Position": "-2478.44604,11.7992706,-33.483181",
       "Rotation": "0,0,0,1",
       "Scale": "10,10,5",
       "Tags": "",
@@ -3417,7 +3424,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "mod_suburbs_tree-large (2)",
-      "Position": "-2454.72046,234.903214,1.00000381",
+      "Position": "-2478.44604,234.903214,1.00000381",
       "Rotation": "0,0,0,1",
       "Scale": "10,10,5",
       "Tags": "",
@@ -3467,7 +3474,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "mod_suburbs_tree-large (3)",
-      "Position": "-2497.89307,395.327667,1.00000381",
+      "Position": "-2478.44604,395.327667,1.00000381",
       "Rotation": "0,0,0,1",
       "Scale": "10,10,5",
       "Tags": "",
@@ -8750,7 +8757,7 @@
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
-          "$blob": "64db792e-5935-8fbc-8cfa-050cd49fa7fd",
+          "$blob": "91eee243-c65c-8086-a4bb-6778a76b101e",
           "$refs": []
         }
       },

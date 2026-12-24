@@ -61,7 +61,9 @@
           "AnimationPattern": "Flicker",
           "AnimationSpeed": 1,
           "AnimationTimeOffset": 0,
+          "BakedIntoIrradiance": false,
           "BakeLightIndex": -1,
+          "BakeLightIndexScale": 1,
           "ContactShadows": true,
           "Contribution": "Diffuse, Specular, Transmissive",
           "FogMode": "Enabled",
@@ -127,12 +129,13 @@
           "__guid": "8a09b731-73d1-4560-ac62-54f700a6816f",
           "__enabled": true,
           "Flags": 0,
-          "__version": 1,
+          "__version": 2,
           "BakedTexture": null,
           "Bounds": {
             "Mins": "-512,-512,-512",
             "Maxs": "512,512,512"
           },
+          "ContactHardening": true,
           "DelayBetweenUpdates": 0.1,
           "Feathering": 0.02,
           "FrameInterval": 5,
@@ -146,7 +149,7 @@
           "OnComponentStart": null,
           "OnComponentUpdate": null,
           "Priority": 0,
-          "Projection": "Sphere",
+          "Projection": "Box",
           "RenderExcludeTags": "",
           "Resolution": "Small",
           "Texture": "textures/cubemaps/default2.vtex",
@@ -165,7 +168,7 @@
       "Name": "Plane",
       "Position": "0,0,0",
       "Rotation": "0,0,0,1",
-      "Scale": "5,5,5",
+      "Scale": "20,20,20",
       "Tags": "",
       "Enabled": true,
       "NetworkMode": 2,
@@ -296,6 +299,9 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
+          "Saturation": 1,
+          "Scatter": 0.7,
+          "SoftKnee": 0.5,
           "Strength": 1,
           "Threshold": 1,
           "Tint": "1,1,1,1"
@@ -336,6 +342,7 @@
           "Flags": 0,
           "__version": 3,
           "AutoExposureEnabled": true,
+          "CurveMaterial": null,
           "ExposureCompensation": 0,
           "ExposureMethod": "RGB",
           "MaximumExposure": 3,
@@ -640,6 +647,7 @@
           "__enabled": true,
           "Flags": 0,
           "AutoScreenScale": true,
+          "HideInScreenshots": false,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
           "OnComponentEnabled": null,
@@ -685,7 +693,7 @@
               "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
             },
             "Property": "Position",
-            "Value": "97.6815796,-1.24861932,8.51154346E-06"
+            "Value": "187.325134,-1.24861932,8.51154346E-06"
           },
           {
             "Target": {
@@ -694,6 +702,14 @@
             },
             "Property": "Rotation",
             "Value": "0,0,0,0.99999994"
+          },
+          {
+            "Target": {
+              "Type": "GameObject",
+              "IdValue": "73b9ca82-0026-4579-9964-f28570a770c6"
+            },
+            "Property": "Scale",
+            "Value": "3,3,3"
           }
         ],
         "MovedObjects": []
@@ -746,7 +762,7 @@
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
-          "$blob": "64db792e-5935-8fbc-8cfa-050cd49fa7fd",
+          "$blob": "91eee243-c65c-8086-a4bb-6778a76b101e",
           "$refs": []
         }
       },
