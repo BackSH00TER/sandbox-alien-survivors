@@ -78,6 +78,26 @@ GameModifierPicker
 
 		&.rarity-Uncommon
 		{
+			border-color: #4dff8c;
+
+			.modifier-rarity
+			{
+				color: #4dff8c;
+			}
+
+			.modifier-key
+			{
+				border-color: #4dff8c;
+			}
+
+			&:hover
+			{
+				background-color: #2a4938;
+			}
+		}
+
+		&.rarity-Rare
+		{
 			border-color: #4080ff;
 
 			.modifier-rarity
@@ -96,7 +116,7 @@ GameModifierPicker
 			}
 		}
 
-		&.rarity-Rare
+		&.rarity-Epic
 		{
 			border-color: #bf4dff;
 
@@ -116,7 +136,7 @@ GameModifierPicker
 			}
 		}
 
-		&.rarity-Epic
+		&.rarity-Legendary
 		{
 			border-color: #ffd933;
 
@@ -133,26 +153,6 @@ GameModifierPicker
 			&:hover
 			{
 				background-color: #4b4226;
-			}
-		}
-
-		&.rarity-Legendary
-		{
-			border-color: #ff79c6;
-
-			.modifier-rarity
-			{
-				color: #ff79c6;
-			}
-
-			.modifier-key
-			{
-				border-color: #ff79c6;
-			}
-
-			&:hover
-			{
-				background-color: #522d43;
 			}
 		}
 
