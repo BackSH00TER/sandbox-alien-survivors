@@ -44,6 +44,7 @@ var tests = new (string Name, Action Run)[]
 	("objective marker edge placement and angles respect viewport aspect", ObjectiveMarkerTests.EdgesAndAspect),
 	("objective marker handles behind-camera and camera-plane directions", ObjectiveMarkerTests.BehindAndCameraPlane),
 	("objective marker survives viewport initialization and resize", ObjectiveMarkerTests.ViewportLifecycle),
+	("objective marker shares edge math without changing caller-specific layouts", ObjectiveMarkerTests.SharedEdgeLayouts),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),

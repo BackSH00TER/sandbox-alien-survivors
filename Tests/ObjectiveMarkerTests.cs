@@ -142,7 +142,45 @@ internal static class ObjectiveMarkerTests
 		}
 	}
 
-	private static ObjectiveMarkerPlacement Place(
+	public static void SharedEdgeLayouts()
+	{
+		var legacy = ScreenIndicatorLayout.ClampToEdge(
+			direction: new Vector2(1f, 0f),
+			viewportSize: Vector2.One,
+			edgeInset: new Vector2(0.06f, 0.08f),
+			minimumScale: 0.0001f
+		);
+		Check(legacy.HasValue, "The common primitive must support normalized legacy objective edges.");
+		Near(legacy.Value.Position.x, 0.94f);
+		Near(legacy.Value.Position.y, 0.5f);
+		Near(legacy.Value.ArrowAngle, 0f);
+
+		var viewport = new Vector2(1920f, 1080f);
+		var onscreenTeammate = ScreenIndicatorLayout.Calculate(
+			screenPosition: new Vector2(0.5f, 0.5f),
+			cameraDirection: Vector2.Zero,
+			viewportSize: viewport,
+			isInFront: true
+		);
+		Check(onscreenTeammate == null, "Reusing the common primitive must not make onscreen teammate arrows visible.");
+		var offscreenTeammate = ScreenIndicatorLayout.Calculate(
+			screenPosition: new Vector2(2f, 0.5f),
+			cameraDirection: Vector2.Zero,
+			viewportSize: viewport,
+			isInFront: true
+		);
+		Check(offscreenTeammate.HasValue, "A teammate offscreen must retain the generic indicator layout.");
+		Near(offscreenTeammate.Value.Position.x * viewport.x, 1872f);
+		Near(offscreenTeammate.Value.ArrowAngle, 0f);
+		var boss = Place(
+			screen: new Vector2(2f, 0.5f),
+			direction: Vector2.Zero,
+			viewport: viewport
+		);
+		Near(boss.Position.x * viewport.x, 1856f);
+	}
+
+	private static ScreenIndicatorPlacement Place(
 		Vector2 screen,
 		Vector2 direction,
 		Vector2 viewport,
@@ -160,7 +198,7 @@ internal static class ObjectiveMarkerTests
 	}
 
 	private static void CheckEdge(
-		ObjectiveMarkerPlacement placement,
+		ScreenIndicatorPlacement placement,
 		Vector2 pixelDirection,
 		Vector2 viewport
 	)

@@ -19,6 +19,7 @@
     <Compile Include="..\Code\game\enemies\EnemyAggro.cs" Link="EnemyAggro.cs" />
     <Compile Include="..\Code\game\markers\BossMarkerRules.cs" Link="BossMarkerRules.cs" />
     <Compile Include="..\Code\game\markers\ObjectiveMarkerLayout.cs" Link="ObjectiveMarkerLayout.cs" />
+    <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
     <Compile Include="..\Code\game\WeightedDraw.cs" Link="WeightedDraw.cs" />

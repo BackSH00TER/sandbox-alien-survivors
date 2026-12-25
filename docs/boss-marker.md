@@ -30,6 +30,15 @@ order: the new marker is before crate/revive/dropship markers, modifier
 selection, and end-of-round stats, and never intercepts input. The open
 teammate-indicator and target-healthbar changes are not dependencies.
 
+`ObjectiveMarkerLayout` delegates edge intersection to the generic
+`ScreenIndicatorLayout.ClampToEdge` primitive and uses its shared placement
+type. The helper is identical to PR #51's shared-indicator implementation:
+teammates retain their 48-pixel, offscreen-only layout while bosses retain
+their larger margins and always-visible behavior. When combining the PRs,
+keep the teammate avatar/offscreen-only branch in `GameObjectiveMarker` and
+the boss/objective layout for its normal branch; do not drop either branch
+or any HUD mounts/test registrations to resolve shared-file conflicts.
+
 ## Validation
 
 Run the production targeting and projection math tests with:
@@ -48,7 +57,8 @@ onscreen/top-edge arrows, eight edge directions across five viewport sizes,
 aspect-correct angles, camera-plane/behind-camera/degenerate directions,
 and viewport initialization/resize. Edge error must be below 0.01 logical
 pixels and collinearity error below 0.00001. These are executable math tests,
-not proof of rendered UI behavior.
+not proof of rendered UI behavior. A shared-helper regression also verifies
+normalized legacy edges and distinct teammate/boss margins and visibility.
 
 For in-engine verification, spawn a boss during a round, move it across all
 screen edges and behind the camera, resize between wide and portrait views,

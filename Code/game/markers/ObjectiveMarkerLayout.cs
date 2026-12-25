@@ -1,11 +1,9 @@
 using System;
 using Sandbox;
 
-internal readonly record struct ObjectiveMarkerPlacement(Vector2 Position, float ArrowAngle);
-
 internal static class ObjectiveMarkerLayout
 {
-	public static ObjectiveMarkerPlacement? Calculate(
+	public static ScreenIndicatorPlacement? Calculate(
 		Vector2 screenPosition,
 		Vector2 cameraDirection,
 		Vector2 viewportSize,
@@ -32,7 +30,7 @@ internal static class ObjectiveMarkerLayout
 			bool fitsAbove = offset.y - gap >= -halfExtent.y;
 			float markerY = offset.y + (fitsAbove ? -gap : gap);
 			var position = new Vector2(screenPosition.x, 0.5f + markerY / viewportSize.y);
-			return new ObjectiveMarkerPlacement(position, fitsAbove ? 90f : -90f);
+			return new ScreenIndicatorPlacement(position, fitsAbove ? 90f : -90f);
 		}
 
 		// Behind-camera perspective is mirrored and becomes singular at the camera plane.
@@ -47,15 +45,11 @@ internal static class ObjectiveMarkerLayout
 			direction = new Vector2(0f, 1f);
 		}
 
-		float horizontalScale = MathF.Abs(direction.x) / halfExtent.x;
-		float verticalScale = MathF.Abs(direction.y) / halfExtent.y;
-		float scale = MathF.Max(horizontalScale, verticalScale);
-		var edgePosition = new Vector2(
-			0.5f + direction.x / scale / viewportSize.x,
-			0.5f + direction.y / scale / viewportSize.y
+		return ScreenIndicatorLayout.ClampToEdge(
+			direction: direction,
+			viewportSize: viewportSize,
+			edgeInset: inset
 		);
-		float angle = MathF.Atan2(direction.y, direction.x) * 180f / MathF.PI;
-		return new ObjectiveMarkerPlacement(edgePosition, angle);
 	}
 
 	private static bool IsFinite(Vector2 value)
