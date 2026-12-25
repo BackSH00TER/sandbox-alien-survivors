@@ -12,7 +12,7 @@ internal static class ExplosionTests
 		Check(!definition.Unlock.HasValue, "Enemy explosions must not have a player unlock.");
 		Check(settings.IsExplosion && !settings.IsInstant && !settings.IsTimed,
 			"An explosion must be distinct from an instant chain or timed stack.");
-		Check(settings.Duration == 0.75f && settings.BlastRadius == 100f && settings.InstantDamage == 40f,
+		Check(settings.Duration == 1.5f && settings.BlastRadius == 100f && settings.InstantDamage == 40f,
 			"Explosion defaults must provide a short warning without changing radius or blast damage.");
 		Check(settings.ApplicationChance == 1f && settings.DamagePerSecond == 0f && settings.MaxStacks == 1,
 			"Death explosions are guaranteed single blasts, not damage-over-time.");
@@ -64,7 +64,7 @@ internal static class ExplosionTests
 		var enemy = components.EnumerateArray()
 			.Single(component => component.GetProperty("__type").GetString() == "GameEnemyExploding");
 		var fuse = enemy.GetProperty("FuseDuration").GetSingle();
-		Check(fuse == 0.75f && fuse == DamageEffectCatalog.DefaultExplosionFuseDuration,
+		Check(fuse == 1.5f && fuse == DamageEffectCatalog.DefaultExplosionFuseDuration,
 			"The shipped enemy's serialized fuse must match the responsive catalog default.");
 		Check(enemy.GetProperty("BlastRadius").GetSingle() == 100f
 			&& enemy.GetProperty("BlastDamage").GetSingle() == 40f,

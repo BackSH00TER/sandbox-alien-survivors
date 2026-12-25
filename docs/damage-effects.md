@@ -8,7 +8,7 @@ rolls. Poison and ice remain reserved and are not implemented or offered yet.
 ## Explosion behavior
 
 Explosion uses the existing `Explosive` damage type for armor and statistics.
-Its catalog defaults and shipped exploding-enemy prefab use a 0.75-second fuse,
+Its catalog defaults and shipped exploding-enemy prefab use a 1.5-second fuse,
 100-unit radius and 40 blast damage. The warning ring and pulsing light provide
 a short escape window without the former 3-second wait.
 `Duration` is the actual fuse, `InstantDamage` is the damage at detonation, and
@@ -545,7 +545,7 @@ Pick Shock Rounds to check blue bullets and brief cyan arcs. With Conductivity
 maxed, the base shock must hit at most two enemies; each Chain Reaction pick adds
 one target and 60 units of range per hop. Check walls, range, armor, lethal hops, round end, original-player electric
 damage credit, and that shocks never leave timed stacks or lingering arc objects.
-Kill an exploding enemy to verify its 0.75-second corpse warning and single blast,
+Kill an exploding enemy to verify its 1.5-second corpse warning and single blast,
 including while its death animation is still playing:
 nearby enemies and players take 40 explosive damage, targets beyond 100 units
 or behind walls remain unharmed, and five armor blocks the hit. Check that the
