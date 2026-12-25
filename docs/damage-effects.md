@@ -297,19 +297,56 @@ the catalog, keeping the item table short. Pickups render these same parts on ea
 
 Crates use `GameLootCatalog.Roll`: the contextual revive-flare roll comes first,
 then a rarity bucket is drawn using `GameLootCatalog.Rarities`, then an item is
-drawn uniformly from that bucket. Common is 90% (health, rifle, shotgun and dice)
-and Rare is 10% (armor), preserving the existing balance. Uncommon, Epic and
-Legendary are defined at 0% for future balancing. Bucket chances must total 100%;
-zero-chance buckets are disabled, and every enabled bucket must contain an item.
-An empty enabled bucket is a configuration error, not a reroll or an implicit
-redistribution of its chance. Adding an item only changes the odds *within* its
-bucket; it does not dilute any other rarity. These percentages apply after a
+drawn uniformly from that bucket. Configured chances are **Common 40%, Uncommon
+30%, Rare 15%, Epic 10%, Legendary 5%**. Health is Common; armor and reroll dice
+are Uncommon. The supply pool excludes weapons and contextual flares. Rare,
+Epic and Legendary currently have no supply items, so they are excluded before
+drawing and the populated weights normalize to 40:30. This follows modifier
+draws' empty-bucket policy without changing the shared `RarityDraw` algorithm.
+There is no retry, lost item, or invented reward for an empty tier.
+Configured chances must total 100%, with at least one populated positive-chance
+supply bucket. Zero-chance buckets are disabled. Adding an item to a populated
+bucket changes odds within it; populating a previously empty tier changes the
+normalization and requires revisiting effective rates. These rates apply after a
 failed flare roll. Flare eligibility and its time-dependent chance remain in
 `GameCrateSpawner` so dead-player counts, flares already in play, and existing
 scene tuning keep working. The flare is the one-off pre-roll outside the rarity
 buckets (its `Rarity` is unset); normal items only specify their rarity and need
 no per-item drop-rule setting. Rifle/shotgun `WeaponSlot` bindings retain the
 spawner's custom weapon overrides; resource paths supply defaults.
+
+For [Trello 145](https://trello.com/c/vpnKwEyD/145-increase-drop-rate-of-armor),
+the review requests the five-tier table above and moves armor/dice into the same
+Uncommon pool, preserving equal chances for those two items. No higher-tier
+rewards were specified; empty-tier exclusion deliberately avoids adding weapons
+to supply crates or inventing new rewards. **Configured percentages are not
+effective draw percentages until every tier is populated.** With the current
+pool, health receives 4/7 (57.142857%) and armor/dice each receive 3/14
+(21.428571%) before flares. This supersedes the earlier one-third-each tuning.
+Compared with the original main baseline, armor increases from 10%, dice
+decreases from 45%, and health increases from 45%. Armor still grants five points;
+modifier/event rarity tables and weapon-only crates remain unchanged.
+
+| Per-item result | Before, no flare | After, no flare | Before, 25% flare | After, 25% flare |
+| --- | ---: | ---: | ---: | ---: |
+| Armor | 10% | 21.428571% (3/14) | 7.5% | 16.071429% (9/56) |
+| Health | 45% | 57.142857% (4/7) | 33.75% | 42.857143% (3/7) |
+| Reroll dice | 45% | 21.428571% (3/14) | 33.75% | 16.071429% (9/56) |
+| Revive flare | 0% | 0% | 25% | 25% |
+| Rifle / shotgun | 0% | 0% | 0% | 0% |
+
+For any contextual flare chance `f`, armor and dice each receive
+`(1 - f) * 3 / 14`; health receives `(1 - f) * 4 / 7`.
+These are per-item rates, not
+the probability of at least one armor pickup in a multi-item crate. Supply crates
+still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
+the separate `RollWeapon` pool (50% rifle / 50% shotgun, no armor or flares).
+Normal enemies drop XP only; explicit dropship reward counts and debug-spawned
+armor bypass the random supply draw and remain unchanged. Armor remains
+uncapped for gameplay, subject to integer capacity and the existing boosted
+pickup eligibility checks; ineligible pickups are not rerolled into other items.
+Deterministic tests enumerate roll midpoints and check adjacent floating-point
+boundaries, flare priority, weapon exclusion and unchanged collection capacity.
 
 Both crates and debug commands explicitly resolve a catalog definition and pass
 it to `GameLootPickup.Spawn(groundPosition: ..., definition: ...)`. There is no

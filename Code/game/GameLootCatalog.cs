@@ -74,11 +74,11 @@ public static class GameLootCatalog
 {
 	public static IReadOnlyList<RarityBucket> Rarities { get; } = Array.AsReadOnly(new[]
 	{
-		new RarityBucket(id: GameRarity.Common, chance: 0.9f),
-		new RarityBucket(id: GameRarity.Uncommon, chance: 0f),
-		new RarityBucket(id: GameRarity.Rare, chance: 0.1f),
-		new RarityBucket(id: GameRarity.Epic, chance: 0f),
-		new RarityBucket(id: GameRarity.Legendary, chance: 0f)
+		new RarityBucket(id: GameRarity.Common, chance: 0.4f),
+		new RarityBucket(id: GameRarity.Uncommon, chance: 0.3f),
+		new RarityBucket(id: GameRarity.Rare, chance: 0.15f),
+		new RarityBucket(id: GameRarity.Epic, chance: 0.1f),
+		new RarityBucket(id: GameRarity.Legendary, chance: 0.05f)
 	});
 
 	public static IReadOnlyList<LootDefinition> All { get; } = Array.AsReadOnly(new[]
@@ -138,7 +138,7 @@ public static class GameLootCatalog
 			Effect = LootEffect.Armor,
 			Amount = 5,
 			CanBeMagnetAttracted = true,
-			Rarity = GameRarity.Rare,
+			Rarity = GameRarity.Uncommon,
 			CanCollect = (collector, amount) =>
 			{
 				var armor = ArmorPickupAmount(collector, amount);
@@ -162,7 +162,7 @@ public static class GameLootCatalog
 			Effect = LootEffect.RerollDice,
 			Amount = 1,
 			CanBeMagnetAttracted = true,
-			Rarity = GameRarity.Common,
+			Rarity = GameRarity.Uncommon,
 			CanCollect = (collector, amount) => !collector.IsRoundOver && collector.RerollDice <= int.MaxValue - amount,
 			Collect = (collector, amount) => collector.AddRerollDice(amount),
 			VisualParts = DiceParts()
@@ -206,12 +206,10 @@ public static class GameLootCatalog
 				throw new InvalidOperationException($"Contextual flare loot '{item.Id}' must not also belong to a rarity bucket.");
 			}
 		}
-		foreach (var rarity in Rarities)
+		var hasSupplyDrops = Rarities.Any(rarity => rarity.Chance > 0f && RarityDrops[rarity.Id].Length > 0);
+		if (!hasSupplyDrops)
 		{
-			if (rarity.Chance > 0f && RarityDrops[rarity.Id].Length == 0)
-			{
-				throw new InvalidOperationException($"Enabled rarity '{rarity.Id}' needs at least one loot item.");
-			}
+			throw new InvalidOperationException("Loot needs at least one populated positive-chance supply rarity.");
 		}
 		var totalChance = Rarities.Sum(rarity => rarity.Chance);
 		if (MathF.Abs(totalChance - 1f) > 0.0001f)
@@ -247,8 +245,9 @@ public static class GameLootCatalog
 			return Get(LootKind.Flare);
 		}
 
+		var rarities = Rarities.Where(rarity => rarity.Chance > 0f && RarityDrops[rarity.Id].Length > 0).ToArray();
 		return RarityDraw.Pick(
-			buckets: Rarities,
+			buckets: rarities,
 			getCandidates: rarity => RarityDrops[rarity],
 			random: () => NextRoll(random)
 		);
