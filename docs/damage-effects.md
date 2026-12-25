@@ -294,8 +294,8 @@ the catalog, keeping the item table short. Pickups render these same parts on ea
 Crates use `GameLootCatalog.Roll`: the contextual revive-flare roll comes first,
 then a rarity bucket is drawn using `GameLootCatalog.Rarities`, then an item is
 drawn uniformly from that bucket. The supply pool excludes weapons: Common is
-88% (health or reroll dice, equally likely) and Rare is 12% (armor only). Uncommon, Epic and
-Legendary are defined at 0% for future balancing. Bucket chances must total 100%;
+66 2/3% (health or reroll dice, equally likely) and Rare is 33 1/3% (armor only).
+Uncommon, Epic and Legendary are defined at 0% for future balancing. Bucket chances must total 100%;
 zero-chance buckets are disabled, and every enabled bucket must contain an item.
 An empty enabled bucket is a configuration error, not a reroll or an implicit
 redistribution of its chance. Adding an item only changes the odds *within* its
@@ -308,24 +308,27 @@ no per-item drop-rule setting. Rifle/shotgun `WeaponSlot` bindings retain the
 spawner's custom weapon overrides; resource paths supply defaults.
 
 For [Trello 145](https://trello.com/c/vpnKwEyD/145-increase-drop-rate-of-armor),
-armor rises modestly from **10% to 12% per supply item** (+2 percentage points,
-+20% relative), rather than changing the five-point pickup amount. The existing
-loot-only rarity table is sufficient because armor is its only eligible Rare
-consumable. This deliberately shifts two points from the Common bucket; it does
-not change the shared `RarityDraw` algorithm or modifier/event rarity tables.
-Revisit the tuning if another Rare consumable is added.
+the requested tuning makes **armor as likely as reroll dice**: health, dice and
+armor each have a **one-third (33 1/3%) chance per supply item** without flares.
+This supersedes the initial 12% armor / 44% health / 44% dice proposal; the original
+main baseline was 10% armor / 45% health / 45% dice. Preserve the five-point pickup
+amount and the existing uniform Common pool by assigning two thirds to Common
+and one third to Rare. Armor remains Rare metadata-wise. This intentionally
+reduces both health and dice to fund the increased armor probability; it does not
+change the shared `RarityDraw` algorithm or modifier/event rarity tables.
+Revisit the tuning if the eligible Common or Rare pool changes.
 
 | Per-item result | Before, no flare | After, no flare | Before, 25% flare | After, 25% flare |
 | --- | ---: | ---: | ---: | ---: |
-| Armor | 10% | 12% | 7.5% | 9% |
-| Health | 45% | 44% | 33.75% | 33% |
-| Reroll dice | 45% | 44% | 33.75% | 33% |
+| Armor | 10% | 33 1/3% | 7.5% | 25% |
+| Health | 45% | 33 1/3% | 33.75% | 25% |
+| Reroll dice | 45% | 33 1/3% | 33.75% | 25% |
 | Revive flare | 0% | 0% | 25% | 25% |
 | Rifle / shotgun | 0% | 0% | 0% | 0% |
 
-For any contextual flare chance `f`, effective armor probability is
-`(1 - f) * 0.12` (previously `(1 - f) * 0.10`); health and dice each receive
-`(1 - f) * 0.44` (previously `(1 - f) * 0.45`). These are per-item rates, not
+For any contextual flare chance `f`, armor, health and dice each receive
+`(1 - f) / 3` (originally armor received `(1 - f) * 0.10`, health and dice each
+received `(1 - f) * 0.45`). These are per-item rates, not
 the probability of at least one armor pickup in a multi-item crate. Supply crates
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
 the separate `RollWeapon` pool (50% rifle / 50% shotgun, no armor or flares).

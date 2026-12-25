@@ -138,18 +138,18 @@ internal static class LootCatalogTests
 			.Where(item => item.Rarity == GameRarity.Rare && item.Effect != LootEffect.Weapon)
 			.Select(item => item.Id);
 		var hasOnlyArmor = rareConsumables.SequenceEqual(new[] { LootKind.Armor });
-		Check(condition: hasOnlyArmor, message: "The tuned 12% rare supply pool must contain only armor; new rare items require rebalancing.");
+		Check(condition: hasOnlyArmor, message: "The tuned one-third rare supply pool must contain only armor; new rare items require rebalancing.");
 		var counts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
 		for (var flare = 0; flare < 100; flare++)
 		{
-			for (var rarity = 0; rarity < 100; rarity++)
+			for (var rarity = 0; rarity < 300; rarity++)
 			{
 				for (var common = 0; common < 2; common++)
 				{
 					var item = Roll(
 						flareChance: 0.25f,
 						flareRoll: (flare + 0.5f) / 100f,
-						rarityRoll: (rarity + 0.5f) / 100f,
+						rarityRoll: (rarity + 0.5f) / 300f,
 						itemRoll: (common + 0.5f) / 2f
 					);
 					counts[item.Id]++;
@@ -157,12 +157,12 @@ internal static class LootCatalogTests
 			}
 		}
 
-		Check(counts[LootKind.Flare] == 5000, "Flare roll must retain priority and its 25% contextual chance.");
-		Check(counts[LootKind.Armor] == 1800, "Armor must have an exact 9% effective chance with a 25% flare pre-roll.");
+		Check(counts[LootKind.Flare] == 15000, "Flare roll must retain priority and its 25% contextual chance.");
+		Check(counts[LootKind.Armor] == 15000, "Armor must have an exact 25% effective chance with a 25% flare pre-roll.");
 		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0, "Supply crates must never drop weapons.");
 		foreach (var kind in new[] { LootKind.Health, LootKind.RerollDice })
 		{
-			Check(counts[kind] == 6600, "Health and dice must each have an exact 33% effective chance with a 25% flare pre-roll.");
+			Check(counts[kind] == counts[LootKind.Armor], "Health and dice must each have the same 25% effective chance as armor with a 25% flare pre-roll.");
 		}
 
 		var boundary = Roll(
@@ -175,11 +175,11 @@ internal static class LootCatalogTests
 		var rareBoundary = Roll(
 			flareChance: 0f,
 			flareRoll: 0.5f,
-			rarityRoll: 0.88f,
+			rarityRoll: 2f / 3f,
 			itemRoll: 0f
 		);
-		Check(rareBoundary.Id == LootKind.Armor, "The exact 88% boundary must start the armor bucket.");
-		var lastCommonRoll = MathF.BitDecrement(0.88f);
+		Check(rareBoundary.Id == LootKind.Armor, "The exact two-thirds boundary must start the armor bucket.");
+		var lastCommonRoll = MathF.BitDecrement(2f / 3f);
 		var lastHealthRoll = MathF.BitDecrement(0.5f);
 		var belowRareBoundary = Roll(
 			flareChance: 0f,
@@ -206,7 +206,7 @@ internal static class LootCatalogTests
 		var flareBoundary = Roll(
 			flareChance: 0.25f,
 			flareRoll: 0.25f,
-			rarityRoll: 0.88f,
+			rarityRoll: 2f / 3f,
 			itemRoll: 0f
 		);
 		Check(condition: flareBoundary.Id == LootKind.Armor, message: "The exact flare boundary must fall through to the tuned armor draw without a retry.");
@@ -218,23 +218,23 @@ internal static class LootCatalogTests
 		);
 		Check(finalBoundary.Id == LootKind.Armor, "Endpoint one must select the final enabled rarity, never a zero-chance bucket.");
 		var noFlareCounts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
-		for (var rarity = 0; rarity < 100; rarity++)
+		for (var rarity = 0; rarity < 300; rarity++)
 		{
 			for (var common = 0; common < 2; common++)
 			{
 				var item = Roll(
 					flareChance: 0f,
 					flareRoll: 0.5f,
-					rarityRoll: (rarity + 0.5f) / 100f,
+					rarityRoll: (rarity + 0.5f) / 300f,
 					itemRoll: (common + 0.5f) / 2f
 				);
 				noFlareCounts[item.Id]++;
 			}
 		}
-		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 24, "No-death drops must exclude flares and give exactly 12% armor.");
-		Check(noFlareCounts[LootKind.Health] == 88 && noFlareCounts[LootKind.Rifle] == 0
-			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == 88,
-			"Each common consumable must have a 44% no-flare probability.");
+		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 200, "No-death drops must exclude flares and give one-third armor.");
+		Check(noFlareCounts[LootKind.Health] == 200 && noFlareCounts[LootKind.Rifle] == 0
+			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == noFlareCounts[LootKind.Armor],
+			"Health, dice and armor must each have the same one-third no-flare probability.");
 		for (var item = 0; item <= 100; item++)
 		{
 			var rare = Roll(
