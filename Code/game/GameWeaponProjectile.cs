@@ -294,11 +294,7 @@ public sealed class GameWeaponProjectile : Component
 		}
 		else
 		{
-			// Teammates must not obstruct either muzzle clearance or subsequent travel.
-			foreach (var player in Scene.GetAllComponents<GamePlayer>())
-			{
-				trace = trace.IgnoreGameObjectHierarchy(player.GameObject);
-			}
+			trace = trace.WithoutTags(GameEntity.PlayerCollisionTag);
 		}
 
 		return trace;

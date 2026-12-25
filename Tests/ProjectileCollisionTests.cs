@@ -36,10 +36,7 @@ internal static class ProjectileCollisionTests
 				}
 				else
 				{
-					foreach (var player in Scene.GetAllComponents<GamePlayer>())
-					{
-						trace = trace.IgnoreGameObjectHierarchy(player.GameObject);
-					}
+					trace = trace.WithoutTags(GameEntity.PlayerCollisionTag);
 				}
 				return trace;
 			}
@@ -47,9 +44,56 @@ internal static class ProjectileCollisionTests
 		var actualContract = Normalize(trace);
 		var expectedContract = Normalize(expected);
 		Check(actualContract == expectedContract,
-			"Every trace must requery friendly hierarchies, including child colliders and new players, without health or pierce gating. "
+			"Player shots must exclude the player physics tag without enumerating players or gating on health or piercing. "
 			+ "World, enemy, crate and dropship collision must remain enabled for player shots; enemy shots must still collide with players. "
 			+ "Only piercing shots may ignore enemy ragdolls and previously pierced targets.");
+	}
+
+	internal static void PlayerCollisionTags()
+	{
+		var playerSource = ReadSource("GamePlayer.cs");
+		var playerContract = Normalize(playerSource);
+		Require(
+			contract: playerContract,
+			expected: """
+				protected override void OnStart()
+				{
+					base.OnStart();
+					var playerRigidbody = Controller.Body;
+					if (!AddCollisionTag(playerRigidbody, PlayerCollisionTag))
+					{
+						Log.Error("Game player requires physics shapes to assign its collision tag.");
+					}
+				""",
+			message: "Every player must tag its controller physics shapes at startup, including players joining after a shot."
+		);
+		var entitySource = ReadSource("GameEntity.cs");
+		var entityContract = Normalize(entitySource);
+		Require(
+			contract: entityContract,
+			expected: """
+				internal const string PlayerCollisionTag = "alien_survivors_player";
+				""",
+			message: "The player collision filter must use the shared player tag."
+		);
+		Require(
+			contract: entityContract,
+			expected: """
+				var body = rigidbody.PhysicsBody;
+				if (!body.IsValid)
+				{
+					return false;
+				}
+				var shapeCount = 0;
+				foreach (var shape in body.Shapes)
+				{
+					shape.Tags.Add(tag);
+					shapeCount++;
+				}
+				return shapeCount > 0;
+				""",
+			message: "The collision tag must reach every controller physics shape, including child colliders."
+		);
 	}
 
 	internal static void SharedSweeps()
@@ -85,7 +129,7 @@ internal static class ProjectileCollisionTests
 					to: end
 				).Run();
 				""",
-			message: "Each movement sweep, including pierced continuations, must rebuild friendly exclusions."
+			message: "Each movement sweep, including pierced continuations, must apply friendly collision filters."
 		);
 		Require(
 			contract: contract,
@@ -110,12 +154,12 @@ internal static class ProjectileCollisionTests
 		);
 	}
 
-	private static string ReadSource()
+	private static string ReadSource(string fileName = "GameWeaponProjectile.cs")
 	{
 		var path = Path.Combine(
 			path1: AppContext.BaseDirectory,
 			path2: "ProjectileSources",
-			path3: "GameWeaponProjectile.cs"
+			path3: fileName
 		);
 		return File.ReadAllText(path);
 	}

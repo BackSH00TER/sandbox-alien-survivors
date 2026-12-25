@@ -342,8 +342,10 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
 
 ## Bullet and effect behavior
 
-- Player bullets pass through every player's collision hierarchy, including teammates,
-  during both muzzle clearance and travel. Teammates do not take damage or consume
+- Player bullets exclude the shared player physics-shape tag during both muzzle
+  clearance and travel, without scanning players for each shot or sweep. Each player
+  tags its controller shapes at startup, including child colliders and late joiners.
+  Teammates do not take damage or consume
   piercing targets. World geometry, enemies, supply crates and dropships still block
   player shots normally. Enemy bullets still pass through enemies and hit players.
 - The host chooses one unlocked effect type by its `DrawWeight`, then rolls that
@@ -520,9 +522,9 @@ dotnet run --project .\Tests\DamageFramework.Tests.csproj -p:EngineDirectory="$e
 
 To run only the projectile collision regressions, append `-- --filter projectile`.
 The case-insensitive name filter runs matching tests and rejects an empty selection.
-These source-contract checks cover the shared muzzle/travel trace, whole friendly
-hierarchy exclusions rebuilt on every sweep, unchanged enemy-shot filtering, blocking
-targets and piercing rules. They do not execute native physics.
+These source-contract checks cover the shared muzzle/travel trace, player physics-shape
+tag assignment and filtering without player enumeration, unchanged enemy-shot filtering,
+blocking targets and piercing rules. They do not execute native physics.
 
 If the shell does not have the engine variable, use
 `[Environment]::GetEnvironmentVariable('FACEPUNCH_ENGINE', 'User')` or pass your install
