@@ -293,8 +293,8 @@ the catalog, keeping the item table short. Pickups render these same parts on ea
 
 Crates use `GameLootCatalog.Roll`: the contextual revive-flare roll comes first,
 then a rarity bucket is drawn using `GameLootCatalog.Rarities`, then an item is
-drawn uniformly from that bucket. Common is 90% (health, rifle, shotgun and dice)
-and Rare is 10% (armor), preserving the existing balance. Uncommon, Epic and
+drawn uniformly from that bucket. The supply pool excludes weapons: Common is
+88% (health or reroll dice, equally likely) and Rare is 12% (armor only). Uncommon, Epic and
 Legendary are defined at 0% for future balancing. Bucket chances must total 100%;
 zero-chance buckets are disabled, and every enabled bucket must contain an item.
 An empty enabled bucket is a configuration error, not a reroll or an implicit
@@ -306,6 +306,35 @@ scene tuning keep working. The flare is the one-off pre-roll outside the rarity
 buckets (its `Rarity` is unset); normal items only specify their rarity and need
 no per-item drop-rule setting. Rifle/shotgun `WeaponSlot` bindings retain the
 spawner's custom weapon overrides; resource paths supply defaults.
+
+For [Trello 145](https://trello.com/c/vpnKwEyD/145-increase-drop-rate-of-armor),
+armor rises modestly from **10% to 12% per supply item** (+2 percentage points,
++20% relative), rather than changing the five-point pickup amount. The existing
+loot-only rarity table is sufficient because armor is its only eligible Rare
+consumable. This deliberately shifts two points from the Common bucket; it does
+not change the shared `RarityDraw` algorithm or modifier/event rarity tables.
+Revisit the tuning if another Rare consumable is added.
+
+| Per-item result | Before, no flare | After, no flare | Before, 25% flare | After, 25% flare |
+| --- | ---: | ---: | ---: | ---: |
+| Armor | 10% | 12% | 7.5% | 9% |
+| Health | 45% | 44% | 33.75% | 33% |
+| Reroll dice | 45% | 44% | 33.75% | 33% |
+| Revive flare | 0% | 0% | 25% | 25% |
+| Rifle / shotgun | 0% | 0% | 0% | 0% |
+
+For any contextual flare chance `f`, effective armor probability is
+`(1 - f) * 0.12` (previously `(1 - f) * 0.10`); health and dice each receive
+`(1 - f) * 0.44` (previously `(1 - f) * 0.45`). These are per-item rates, not
+the probability of at least one armor pickup in a multi-item crate. Supply crates
+still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
+the separate `RollWeapon` pool (50% rifle / 50% shotgun, no armor or flares).
+Normal enemies drop XP only; explicit dropship reward counts and debug-spawned
+armor bypass the random supply draw and remain unchanged. Armor remains
+uncapped for gameplay, subject to integer capacity and the existing boosted
+pickup eligibility checks; ineligible pickups are not rerolled into other items.
+Deterministic tests enumerate roll midpoints and check adjacent floating-point
+boundaries, flare priority, weapon exclusion and unchanged collection capacity.
 
 Both crates and debug commands explicitly resolve a catalog definition and pass
 it to `GameLootPickup.Spawn(groundPosition: ..., definition: ...)`. There is no

@@ -204,8 +204,11 @@ Weapon crates have 30 health and drop **1–3 weapons**, each independently and
 equally chosen from the rifle and shotgun, plus **0–3 XP orbs**. Repeats are
 possible. They never drop consumables or revive flares, and do not consume regular
 crate respawn slots. Regular supply crates now exclude weapons: after the
-unchanged contextual flare roll, they retain 90% common (health or reroll dice,
-equally likely) and 10% rare (armor) loot, plus their existing XP orbs.
+unchanged contextual flare roll, they draw 88% common (health or reroll dice,
+equally likely) and 12% rare (armor) loot, plus their existing XP orbs. This is
+12% armor per item without flares, up from 10%; see the
+[loot tuning table](damage-effects.md#central-loot-catalog) for effective rates
+when the contextual flare roll is enabled.
 
 Living players see a gold **Weapon crate** arrow and distance for each landed,
 unopened crate. Like the revive-flare pointer, it hovers above visible targets or

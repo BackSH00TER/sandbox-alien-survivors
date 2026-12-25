@@ -74,9 +74,9 @@ public static class GameLootCatalog
 {
 	public static IReadOnlyList<RarityBucket> Rarities { get; } = Array.AsReadOnly(new[]
 	{
-		new RarityBucket(id: GameRarity.Common, chance: 0.9f),
+		new RarityBucket(id: GameRarity.Common, chance: 0.88f),
 		new RarityBucket(id: GameRarity.Uncommon, chance: 0f),
-		new RarityBucket(id: GameRarity.Rare, chance: 0.1f),
+		new RarityBucket(id: GameRarity.Rare, chance: 0.12f),
 		new RarityBucket(id: GameRarity.Epic, chance: 0f),
 		new RarityBucket(id: GameRarity.Legendary, chance: 0f)
 	});
