@@ -27,17 +27,16 @@ capped at one quarter of very small viewports. Onscreen separation is 76
 logical pixels, capped at 15% of viewport height. Other marker content and
 eligibility are unchanged. Existing HUD children keep their relative paint
 order: the new marker is before crate/revive/dropship markers, modifier
-selection, and end-of-round stats, and never intercepts input. The open
-teammate-indicator and target-healthbar changes are not dependencies.
+selection, and end-of-round stats, and never intercepts input.
 
 `ObjectiveMarkerLayout` delegates edge intersection to the generic
 `ScreenIndicatorLayout.ClampToEdge` primitive and uses its shared placement
-type. The helper is identical to PR #51's shared-indicator implementation:
-teammates retain their 48-pixel, offscreen-only layout while bosses retain
-their larger margins and always-visible behavior. When combining the PRs,
-keep the teammate avatar/offscreen-only branch in `GameObjectiveMarker` and
-the boss/objective layout for its normal branch; do not drop either branch
-or any HUD mounts/test registrations to resolve shared-file conflicts.
+type. The helper is shared with the teammate indicators from PR #51:
+teammates retain their avatar, 48-pixel margins, and offscreen-only layout,
+while bosses retain their larger margins and always-visible behavior.
+`GameObjectiveMarker` uses `ScreenIndicatorLayout.Calculate` in its
+`OffscreenOnly` branch and `ObjectiveMarkerLayout.Calculate` in its normal
+branch. Both HUD mounts and all marker test registrations are retained.
 
 ## Validation
 

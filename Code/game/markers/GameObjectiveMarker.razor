@@ -6,16 +6,31 @@
 <root>
 	@if (_isVisible)
 	{
-		<div class="objective-marker @MarkerClass"
+		<div class="objective-marker @MarkerClass @(AvatarSteamId.HasValue ? "avatar-marker" : "")"
 			 style="left: @(Percent(_markerPosition.x)); top: @(Percent(_markerPosition.y)); color: @MarkerColor;">
+			@if (AvatarSteamId.HasValue)
+			{
+				<img class="objective-avatar" src="avatar:@(AvatarSteamId.Value)" style="border-color: @MarkerColor;" />
+			}
 			<div class="objective-arrow-icon"
-				 style="transform: rotate(@(_arrowAngle.ToString("0", System.Globalization.CultureInfo.InvariantCulture))deg);">
-				@Icon</div>
+				 style="transform: rotate(@(_arrowAngle.ToString(OffscreenOnly ? "0.##" : "0", System.Globalization.CultureInfo.InvariantCulture))deg);">
+				@if (AvatarSteamId.HasValue)
+				{
+					<span>@Icon</span>
+				}
+				else
+				{
+					@Icon
+				}
+			</div>
 			@if (!string.IsNullOrEmpty(Label))
 			{
 				<div class="objective-label">@Label</div>
 			}
-			<div class="objective-distance">@(_distance)m</div>
+			@if (ShowDistance)
+			{
+				<div class="objective-distance">@(_distance)m</div>
+			}
 		</div>
 	}
 </root>
@@ -29,6 +44,9 @@
 	public string Icon { get; set; } = "arrow_forward";
 	public string MarkerClass { get; set; }
 	public string MarkerColor { get; set; } = "#fff";
+	public ulong? AvatarSteamId { get; set; }
+	public bool OffscreenOnly { get; set; }
+	public bool ShowDistance { get; set; } = true;
 
 	private const float UnitsPerMeter = 40f;
 	private bool _isVisible;
@@ -64,11 +82,36 @@
 			return;
 		}
 
-		var cameraOffset = TargetPosition - camera.WorldPosition;
-		bool isInFront = cameraOffset.Dot(camera.WorldRotation.Forward) > 0f;
+		if (OffscreenOnly)
+		{
+			Vector3 cameraOffset = TargetPosition - camera.WorldPosition;
+			bool targetIsInFront = cameraOffset.Dot(camera.WorldRotation.Forward) > 0.001f;
+			Vector2 direction = new Vector2(-cameraOffset.Dot(camera.WorldRotation.Left), -cameraOffset.Dot(camera.WorldRotation.Up));
+			Vector2 screenPosition = targetIsInFront ? camera.PointToScreenNormal(TargetPosition) : Vector2.Zero;
+			Vector2 viewportSize = Screen.Size * ScaleFromScreen;
+			var offscreenPlacement = ScreenIndicatorLayout.Calculate(
+				screenPosition: screenPosition,
+				cameraDirection: direction,
+				viewportSize: viewportSize,
+				isInFront: targetIsInFront
+			);
+			if (offscreenPlacement == null)
+			{
+				return;
+			}
+
+			_isVisible = true;
+			_markerPosition = offscreenPlacement.Value.Position;
+			_arrowAngle = offscreenPlacement.Value.ArrowAngle;
+			_distance = (int)((TargetPosition - OriginPosition).WithZ(0f).Length / UnitsPerMeter);
+			return;
+		}
+
+		var targetOffset = TargetPosition - camera.WorldPosition;
+		bool isInFront = targetOffset.Dot(camera.WorldRotation.Forward) > 0f;
 		var screen = isInFront ? camera.PointToScreenNormal(TargetPosition) : Vector2.Zero;
-		float cameraRight = cameraOffset.Dot(camera.WorldRotation.Right);
-		float cameraDown = -cameraOffset.Dot(camera.WorldRotation.Up);
+		float cameraRight = targetOffset.Dot(camera.WorldRotation.Right);
+		float cameraDown = -targetOffset.Dot(camera.WorldRotation.Up);
 		var cameraDirection = new Vector2(cameraRight, cameraDown);
 		var placement = ObjectiveMarkerLayout.Calculate(
 			screenPosition: screen,
@@ -89,12 +132,18 @@
 
 	protected override int BuildHash()
 	{
-		var presentationHash = System.HashCode.Combine(MarkerClass, MarkerColor);
+		var presentationHash = System.HashCode.Combine(
+			value1: MarkerClass,
+			value2: MarkerColor,
+			value3: AvatarSteamId,
+			value4: OffscreenOnly,
+			value5: ShowDistance
+		);
 		return System.HashCode.Combine(
 			value1: _isVisible,
-			value2: (int)(_markerPosition.x * 500f),
-			value3: (int)(_markerPosition.y * 500f),
-			value4: (int)_arrowAngle / 2,
+			value2: OffscreenOnly ? _markerPosition.x : (int)(_markerPosition.x * 500f),
+			value3: OffscreenOnly ? _markerPosition.y : (int)(_markerPosition.y * 500f),
+			value4: OffscreenOnly ? _arrowAngle : (int)_arrowAngle / 2,
 			value5: _distance,
 			value6: Label,
 			value7: Icon,
