@@ -116,7 +116,8 @@ internal static class EventCatalogTests
 		);
 		var json = System.IO.File.ReadAllText(path);
 		using var document = System.Text.Json.JsonDocument.Parse(json);
-		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray().ToArray();
+		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray()
+			.Where(obj => obj.TryGetProperty("Components", out _)).ToArray();
 		var manager = objects.Single(obj => obj.GetProperty("Components").EnumerateArray()
 			.Any(component => component.GetProperty("__type").GetString() == "GameManager"));
 		var controller = manager.GetProperty("Components").EnumerateArray()

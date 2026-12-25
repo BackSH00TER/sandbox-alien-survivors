@@ -75,6 +75,8 @@ var tests = new (string Name, Action Run)[]
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
 	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
+	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
