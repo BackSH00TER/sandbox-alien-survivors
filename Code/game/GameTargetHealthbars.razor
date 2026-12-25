@@ -6,15 +6,12 @@
 <root>
 	@foreach (var target in _targets)
 	{
-		<div class="target-health @target.Kind"
-			 style="left: @(Percent(target.Position.x)); top: @(Percent(target.Position.y));">
-			<div class="target-name">@target.Label</div>
-			<div class="bar">
-				<div class="fill" style="width: @(Percent(target.Fraction));"></div>
-				<div class="value">@(HealthText(target.Health)) / @(HealthText(target.MaxHealth))</div>
-			</div>
-			<div class="target-armor">Armor: @target.Armor</div>
-		</div>
+		<GameHealthbar Position="@target.Position"
+					   Health="@target.Health"
+					   MaxHealth="@target.MaxHealth"
+					   Armor="@target.Armor"
+					   Label="@target.Label"
+					   Kind="@target.Kind" />
 	}
 </root>
 
@@ -26,22 +23,11 @@
 		public float Health;
 		public float MaxHealth;
 		public int Armor;
-		public float Fraction;
 		public string Label;
 		public string Kind;
 	}
 
 	private readonly List<Target> _targets = new();
-
-	private static string Percent(float value)
-	{
-		return (value * 100f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
-	}
-
-	private static string HealthText(float value)
-	{
-		return value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-	}
 
 	public override void Tick()
 	{
@@ -113,7 +99,7 @@
 		var hasHealth = GameTargetHealthbarRules.TryGetHealthFraction(
 			health: health,
 			maxHealth: maxHealth,
-			fraction: out var fraction
+			fraction: out _
 		);
 		if (!hasHealth)
 		{
@@ -135,7 +121,6 @@
 			Health = health,
 			MaxHealth = maxHealth,
 			Armor = entity.Armor,
-			Fraction = fraction,
 			Label = label,
 			Kind = kind
 		};

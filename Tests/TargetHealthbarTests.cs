@@ -98,6 +98,17 @@ internal static class TargetHealthbarTests
 		Check(syncsMiniboss, "Miniboss presentation must be configurable and replicated to peers.");
 
 		var view = ReadSource("GameTargetHealthbars.razor");
+		var sharedView = ReadSource("GameHealthbar.razor");
+		var playerView = ReadSource("GamePlayerHealthbar.razor");
+		var sharesPresentation = view.Contains("<GameHealthbar Position=\"@target.Position\"")
+			&& playerView.Contains("<GameHealthbar Position=\"@_screenPosition\"")
+			&& !view.Contains("<div class=\"bar\">") && !playerView.Contains("<div class=\"bar\">");
+		Check(sharesPresentation, "Player and hostile wrappers must reuse the same health/armor visual rather than duplicate its markup.");
+		var preservesPlayerPolicy = playerView.Contains("[Property] public GamePlayer Player")
+			&& playerView.Contains("Player.IsDead || Player.IsRoundOver")
+			&& playerView.Contains("Player.WorldPosition + Vector3.Up * 90f")
+			&& sharedView.Contains("Kind == \"player\" ? System.MathF.Floor(value) : value");
+		Check(preservesPlayerPolicy, "The existing prefab property, player visibility, anchor and whole-number display must remain supported.");
 		var clearsTargets = view.Contains("_targets.Clear();");
 		Check(clearsTargets, "Each tick must discard removed/destroyed target entries.");
 		var guardsSceneAndRound = view.Contains("!scene.IsValid() || !scene.Camera.IsValid()")
@@ -116,17 +127,23 @@ internal static class TargetHealthbarTests
 		Check(usesTestedRules, "The HUD must use the tested selection, health, and projection rules.");
 		var usesRealHealth = view.Contains("var health = entity.Health;")
 			&& view.Contains("var maxHealth = entity.MaxHealth;")
-			&& view.Contains("HealthText(target.Health)")
-			&& view.Contains("HealthText(target.MaxHealth)")
-			&& view.Contains("Percent(target.Fraction)");
+			&& view.Contains("Health=\"@target.Health\"")
+			&& view.Contains("MaxHealth=\"@target.MaxHealth\"")
+			&& sharedView.Contains("HealthText(Health)")
+			&& sharedView.Contains("HealthText(MaxHealth)")
+			&& sharedView.Contains("Percent(HealthFraction)")
+			&& sharedView.Contains("GameTargetHealthbarRules.TryGetHealthFraction");
 		Check(usesRealHealth, "The fill and current/max text must use actual target health snapshots.");
 		var syncsArmor = entity.Contains("Sync(SyncFlags.FromHost), Description(\"Current armor.")
 			&& entity.Contains("public int Armor");
 		Check(syncsArmor, "Target armor must remain host-replicated.");
 		var showsRealArmor = view.Contains("public int Armor;")
 			&& view.Contains("Armor = entity.Armor,")
-			&& view.Contains("<div class=\"target-armor\">Armor: @target.Armor</div>")
-			&& view.Contains("hash.Add(target.Armor);");
+			&& view.Contains("Armor=\"@target.Armor\"")
+			&& playerView.Contains("Armor=\"@Player.Armor\"")
+			&& sharedView.Contains("<div class=\"target-armor\">Armor: @Armor</div>")
+			&& view.Contains("hash.Add(target.Armor);")
+			&& sharedView.Contains("value4: Armor");
 		Check(showsRealArmor, "Target vitals must display current armor separately and refresh when armor changes without health damage.");
 		var rendersOnPeers = !view.Contains("Networking.IsHost") && !view.Contains("IsProxy");
 		Check(rendersOnPeers, "Remote peers must render the same synchronized target health.");

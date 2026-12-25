@@ -1,0 +1,74 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@if (HasHealth)
+	{
+		<div class="vitals @Kind" style="left: @(Percent(Position.x)); top: @(Percent(Position.y));">
+			@if (!string.IsNullOrEmpty(Label))
+			{
+				<div class="target-name">@Label</div>
+			}
+			<div class="bar">
+				<div class="fill" style="width: @(Percent(HealthFraction));"></div>
+				<div class="value">@(HealthText(Health)) / @(HealthText(MaxHealth))</div>
+			</div>
+			<div class="target-armor">Armor: @Armor</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	[Parameter] public Vector2 Position { get; set; }
+	[Parameter] public float Health { get; set; }
+	[Parameter] public float MaxHealth { get; set; }
+	[Parameter] public int Armor { get; set; }
+	[Parameter] public string Label { get; set; }
+	[Parameter] public string Kind { get; set; } = "player";
+
+	private bool HasHealth => GameTargetHealthbarRules.TryGetHealthFraction(
+		health: Health,
+		maxHealth: MaxHealth,
+		fraction: out _
+	);
+
+	private float HealthFraction
+	{
+		get
+		{
+			GameTargetHealthbarRules.TryGetHealthFraction(
+				health: Health,
+				maxHealth: MaxHealth,
+				fraction: out var fraction
+			);
+			return fraction;
+		}
+	}
+
+	private static string Percent(float value)
+	{
+		return (value * 100f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+	}
+
+	private string HealthText(float value)
+	{
+		var displayValue = Kind == "player" ? System.MathF.Floor(value) : value;
+		var format = Kind == "player" ? "0" : "0.#";
+		return displayValue.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(
+			value1: Position,
+			value2: Health,
+			value3: MaxHealth,
+			value4: Armor,
+			value5: Label,
+			value6: Kind
+		);
+	}
+}

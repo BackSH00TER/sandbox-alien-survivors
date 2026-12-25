@@ -25,6 +25,11 @@ Each bar also shows the host-synchronized current `Armor` count, including zero.
 Armor-only damage refreshes this count even when health does not change.
 Armor is separate from the health fill: its per-damage-type blocking costs do
 not define a maximum armor value or an additional health pool.
+Player and hostile bars reuse the same `GameHealthbar` panel for health fill,
+current/maximum text, and armor. `GamePlayerHealthbar` keeps its existing prefab
+property, player-only visibility and anchor; `GameTargetHealthbars` owns hostile
+selection and anchors. Their established sizes, colors, numeric precision, and
+HUD mounting order are retained.
 
 There is currently no separate miniboss enemy class or prefab. Mark any
 `GameEnemy` variant with the replicated `IsMiniboss` property to opt it into
