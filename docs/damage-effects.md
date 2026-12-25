@@ -342,6 +342,12 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
 
 ## Bullet and effect behavior
 
+- Player bullets exclude the shared player physics-shape tag during both muzzle
+  clearance and travel, without scanning players for each shot or sweep. Each player
+  tags its controller shapes at startup, including child colliders and late joiners.
+  Teammates do not take damage or consume
+  piercing targets. World geometry, enemies, supply crates and dropships still block
+  player shots normally. Enemy bullets still pass through enemies and hit players.
 - The host chooses one unlocked effect type by its `DrawWeight`, then rolls that
   type's application chance. Failure remains a physical bullet; no other effect
   gets a second chance. With fire alone, this is exactly the displayed fire chance.
@@ -514,6 +520,12 @@ NuGet packages:
 dotnet run --project .\Tests\DamageFramework.Tests.csproj -p:EngineDirectory="$env:FACEPUNCH_ENGINE"
 ```
 
+To run only the projectile collision regressions, append `-- --filter projectile`.
+The case-insensitive name filter runs matching tests and rejects an empty selection.
+These source-contract checks cover the shared muzzle/travel trace, player physics-shape
+tag assignment and filtering without player enumeration, unchanged enemy-shot filtering,
+blocking targets and piercing rules. They do not execute native physics.
+
 If the shell does not have the engine variable, use
 `[Environment]::GetEnvironmentVariable('FACEPUNCH_ENGINE', 'User')` or pass your install
 directory explicitly. Tests cover prerequisite gating, exact rarity boundaries and
@@ -549,3 +561,10 @@ Pick More Choices through all five ranks: future offers should grow from three t
 eight cards when enough upgrades are unlocked. Verify keys 4-8, mouse selection,
 wrapped card rows, queued picks, and a remote player's synchronized offer. With fire
 locked, verify the picker shows fewer cards rather than duplicates.
+
+With two players, fire through a teammate (including their child colliders) toward
+an enemy, crate, dropship and wall. Repeat with the teammate overlapping the muzzle,
+entering an in-flight shot's path, dead or invulnerable, and with piercing enabled.
+Player shots should pass through without damage or spending a pierce, then hit the
+normal blocking target. Check that enemy shots still pass through enemies and hit
+players, and that walls stop them.

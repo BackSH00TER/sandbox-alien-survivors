@@ -14,6 +14,9 @@ var tests = new (string Name, Action Run)[]
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
+	("projectile collision filters exclude player tags without scanning players", ProjectileCollisionTests.Filters),
+	("projectile player tags cover controller physics shapes at startup", ProjectileCollisionTests.PlayerCollisionTags),
+	("projectile muzzle clearance and travel share collision and damage rules", ProjectileCollisionTests.SharedSweeps),
 	("power shots guarantee double damage and shorten their interval", ShotModifierTests.PowerShots),
 	("invalid shot rolls are rejected", ShotModifierTests.Invalid),
 	("critical chance progression and bullet damage are captured once", ShotModifierTests.CriticalHits),
@@ -93,11 +96,17 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
-var selectedTests = tests.Where(test => args.Length == 0
-	|| args.Any(filter => test.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))).ToArray();
+if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
+{
+	throw new ArgumentException("Usage: DamageFramework.Tests [--filter <test name substring>]");
+}
+
+var selectedTests = args.Length == 0
+	? tests
+	: tests.Where(test => test.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToArray();
 if (selectedTests.Length == 0)
 {
-	throw new ArgumentException("No tests matched the supplied name filters.");
+	throw new ArgumentException($"No tests match '{args[1]}'.");
 }
 
 foreach (var test in selectedTests)

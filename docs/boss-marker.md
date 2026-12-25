@@ -44,12 +44,12 @@ or any HUD mounts/test registrations to resolve shared-file conflicts.
 Run the production targeting and projection math tests with:
 
 ```powershell
-dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox>" -- "boss marker" "objective marker"
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox>" -- --filter "marker"
 ```
 
-Name filters are case-insensitive substrings; multiple filters are ORed.
-Omit filters for the full suite. No matches fails rather than reporting a
-zero-test success.
+The `--filter` argument accepts one case-insensitive name substring; `marker`
+selects both boss-target and objective-placement tests. Omit the argument for
+the full suite. No matches fails rather than reporting a zero-test success.
 
 The focused tests cover scheduled/fallback selection, deterministic ties,
 dead/disabled/destroyed/replacement/self targets, end-of-round gating,
