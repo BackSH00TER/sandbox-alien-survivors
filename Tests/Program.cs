@@ -4,6 +4,12 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
+	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
+	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
+	("teammate indicators handle behind-camera and camera-plane targets", TeammateIndicatorTests.BehindCamera),
+	("teammate indicators handle invalid viewports and resizing", TeammateIndicatorTests.InvalidAndResize),
+	("teammate indicators share edge layout with existing objectives", TeammateIndicatorTests.SharedObjectiveEdges),
 	("catalog coverage and prerequisites", Catalog),
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
@@ -14,6 +20,9 @@ var tests = new (string Name, Action Run)[]
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
+	("projectile collision filters exclude player tags without scanning players", ProjectileCollisionTests.Filters),
+	("projectile player tags cover controller physics shapes at startup", ProjectileCollisionTests.PlayerCollisionTags),
+	("projectile muzzle clearance and travel share collision and damage rules", ProjectileCollisionTests.SharedSweeps),
 	("power shots guarantee double damage and shorten their interval", ShotModifierTests.PowerShots),
 	("invalid shot rolls are rejected", ShotModifierTests.Invalid),
 	("critical chance progression and bullet damage are captured once", ShotModifierTests.CriticalHits),

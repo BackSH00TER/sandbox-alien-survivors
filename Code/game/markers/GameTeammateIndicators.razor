@@ -1,0 +1,78 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@foreach (var indicator in _indicators)
+	{
+		<GameObjectiveMarker Visible="@(true)"
+							 TargetPosition="@(indicator.Position)"
+							 AvatarSteamId="@(indicator.SteamId)"
+							 OffscreenOnly="@(true)"
+							 ShowDistance="@(false)"
+							 MarkerClass="teammate"
+							 MarkerColor="#6fe7ff" />
+	}
+</root>
+
+@code
+{
+	private sealed class Indicator
+	{
+		public ulong SteamId { get; init; }
+		public Vector3 Position { get; init; }
+	}
+
+	private readonly List<Indicator> _indicators = new();
+
+	public override void Tick()
+	{
+		base.Tick();
+		_indicators.Clear();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			return;
+		}
+
+		var camera = scene.Camera;
+		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(candidate => !candidate.IsProxy);
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (!camera.IsValid() || !player.IsValid() || !player.Active || player.IsDead
+			|| player.IsRoundOver || player.PendingModifierChoices > 0
+			|| Game.IsPaused || GameDebugPanel.IsEnabled
+			|| (manager.IsValid() && manager.State != GameState.InProgress))
+		{
+			return;
+		}
+
+		foreach (var teammate in scene.GetAllComponents<GamePlayer>())
+		{
+			var owner = teammate.GameObject.Network.Owner;
+			if (teammate == player || !teammate.Active || teammate.IsDead || teammate.IsRoundOver
+				|| owner == null || owner == Connection.Local)
+			{
+				continue;
+			}
+
+			var indicator = new Indicator
+			{
+				SteamId = owner.SteamId,
+				Position = teammate.WorldPosition
+			};
+			_indicators.Add(indicator);
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		foreach (var indicator in _indicators)
+		{
+			hash.Add(indicator.SteamId);
+			hash.Add(indicator.Position);
+		}
+		return hash.ToHashCode();
+	}
+}
