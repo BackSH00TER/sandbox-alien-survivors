@@ -9,6 +9,7 @@ var tests = new (string Name, Action Run)[]
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
 	("teammate indicators handle behind-camera and camera-plane targets", TeammateIndicatorTests.BehindCamera),
 	("teammate indicators handle invalid viewports and resizing", TeammateIndicatorTests.InvalidAndResize),
+	("teammate indicators share edge layout with existing objectives", TeammateIndicatorTests.SharedObjectiveEdges),
 	("catalog coverage and prerequisites", Catalog),
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),

@@ -10,7 +10,16 @@ hidden without a local living player or camera, during upgrade selection, while
 paused or the debug panel is open, and after the round ends. It does not show
 spectating UAVs as living teammates.
 
-`TeammateIndicatorLayout` intersects the direction with an inset viewport rectangle.
+`GameTeammateIndicators` only collects eligible targets. It reuses the existing
+`GameObjectiveMarker` (also used by weapon crates, dropships and revive flares)
+with `OffscreenOnly=true`, `AvatarSteamId` set to the owner's Steam ID, and
+`ShowDistance=false`. Other callers retain their existing icon, label, distance,
+onscreen offset and normalized edge margins by default. `MarkerColor` controls
+the arrow and avatar border. New offscreen-only targets can use the same component
+without duplicating projection, placement, arrow rendering or avatar styling.
+
+`ScreenIndicatorLayout` intersects the direction with an inset viewport rectangle.
+Both objective markers and avatar markers share its `ClampToEdge` implementation.
 The 48 UI-pixel inset keeps the 76-pixel avatar/arrow assembly inside normal
 viewports. Pixel-space direction preserves arrow angles on ultrawide and portrait
 displays. The inset scales down for tiny/minimized windows. Behind-camera and
@@ -31,3 +40,5 @@ ratios. Confirm the avatar remains upright and the arrow points toward the playe
 Check remote death/revive, disconnect/reconnect, local death, upgrade selection,
 pause/debug menus, round-end stats and lobby transitions for stale markers. Check
 host and client views independently. This presentation adds no RPCs or replicated state.
+The focused suite also checks that shared edge placement preserves existing
+objective-marker positions and arrow angles, including the zero-direction case.

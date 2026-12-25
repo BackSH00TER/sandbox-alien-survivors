@@ -6,14 +6,13 @@
 <root>
 	@foreach (var indicator in _indicators)
 	{
-		<div class="teammate-indicator"
-			 style="left: @(Percent(indicator.Position.x)); top: @(Percent(indicator.Position.y));">
-			<img class="teammate-avatar" src="avatar:@(indicator.SteamId)" />
-			<div class="teammate-direction"
-				 style="transform: rotate(@(Number(indicator.ArrowAngle))deg);">
-				<span class="teammate-arrow">arrow_forward</span>
-			</div>
-		</div>
+		<GameObjectiveMarker Visible="@(true)"
+							 TargetPosition="@(indicator.Position)"
+							 AvatarSteamId="@(indicator.SteamId)"
+							 OffscreenOnly="@(true)"
+							 ShowDistance="@(false)"
+							 MarkerClass="teammate"
+							 MarkerColor="#6fe7ff" />
 	}
 </root>
 
@@ -22,22 +21,10 @@
 	private sealed class Indicator
 	{
 		public ulong SteamId { get; init; }
-		public Vector2 Position { get; init; }
-		public float ArrowAngle { get; init; }
+		public Vector3 Position { get; init; }
 	}
 
 	private readonly List<Indicator> _indicators = new();
-
-	private static string Number(float value)
-	{
-		return value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-	}
-
-	private static string Percent(float value)
-	{
-		string percentage = Number(value * 100f);
-		return percentage + "%";
-	}
 
 	public override void Tick()
 	{
@@ -60,7 +47,6 @@
 			return;
 		}
 
-		Vector2 viewportSize = Screen.Size * ScaleFromScreen;
 		foreach (var teammate in scene.GetAllComponents<GamePlayer>())
 		{
 			var owner = teammate.GameObject.Network.Owner;
@@ -70,26 +56,10 @@
 				continue;
 			}
 
-			Vector3 offset = teammate.WorldPosition - camera.WorldPosition;
-			bool isInFront = offset.Dot(camera.WorldRotation.Forward) > 0.001f;
-			Vector2 direction = new Vector2(-offset.Dot(camera.WorldRotation.Left), -offset.Dot(camera.WorldRotation.Up));
-			Vector2 screenPosition = isInFront ? camera.PointToScreenNormal(teammate.WorldPosition) : Vector2.Zero;
-			var placement = TeammateIndicatorLayout.Calculate(
-				screenPosition: screenPosition,
-				cameraDirection: direction,
-				viewportSize: viewportSize,
-				isInFront: isInFront
-			);
-			if (placement == null)
-			{
-				continue;
-			}
-
 			var indicator = new Indicator
 			{
 				SteamId = owner.SteamId,
-				Position = placement.Value.Position,
-				ArrowAngle = placement.Value.ArrowAngle
+				Position = teammate.WorldPosition
 			};
 			_indicators.Add(indicator);
 		}
@@ -102,7 +72,6 @@
 		{
 			hash.Add(indicator.SteamId);
 			hash.Add(indicator.Position);
-			hash.Add(indicator.ArrowAngle);
 		}
 		return hash.ToHashCode();
 	}

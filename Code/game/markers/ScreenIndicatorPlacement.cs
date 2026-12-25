@@ -1,13 +1,13 @@
 using System;
 using Sandbox;
 
-internal readonly record struct TeammateIndicatorPlacement(Vector2 Position, float ArrowAngle);
+internal readonly record struct ScreenIndicatorPlacement(Vector2 Position, float ArrowAngle);
 
-internal static class TeammateIndicatorLayout
+internal static class ScreenIndicatorLayout
 {
 	public const float EdgeInset = 48f;
 
-	public static TeammateIndicatorPlacement? Calculate(
+	public static ScreenIndicatorPlacement? Calculate(
 		Vector2 screenPosition,
 		Vector2 cameraDirection,
 		Vector2 viewportSize,
@@ -42,14 +42,43 @@ internal static class TeammateIndicatorLayout
 		}
 
 		float inset = MathF.Min(EdgeInset, MathF.Min(viewportSize.x, viewportSize.y) * 0.25f);
-		Vector2 halfExtent = new Vector2(viewportSize.x * 0.5f - inset, viewportSize.y * 0.5f - inset);
-		float scale = MathF.Max(MathF.Abs(direction.x) / halfExtent.x, MathF.Abs(direction.y) / halfExtent.y);
+		return ClampToEdge(
+			direction: direction,
+			viewportSize: viewportSize,
+			edgeInset: new Vector2(inset, inset)
+		);
+	}
+
+	public static ScreenIndicatorPlacement? ClampToEdge(
+		Vector2 direction,
+		Vector2 viewportSize,
+		Vector2 edgeInset,
+		float minimumScale = 0f
+	)
+	{
+		if (!IsFinite(direction) || !IsFinite(viewportSize) || !IsFinite(edgeInset)
+			|| viewportSize.x <= 0f || viewportSize.y <= 0f
+			|| edgeInset.x < 0f || edgeInset.y < 0f
+			|| edgeInset.x >= viewportSize.x * 0.5f || edgeInset.y >= viewportSize.y * 0.5f)
+		{
+			return null;
+		}
+
+		Vector2 halfExtent = viewportSize * 0.5f - edgeInset;
+		float horizontalScale = MathF.Abs(direction.x) / halfExtent.x;
+		float verticalScale = MathF.Abs(direction.y) / halfExtent.y;
+		float scale = MathF.Max(horizontalScale, verticalScale);
+		if (scale == 0f || scale < minimumScale)
+		{
+			scale = 1f;
+		}
+
 		Vector2 position = new Vector2(
 			0.5f + direction.x / scale / viewportSize.x,
 			0.5f + direction.y / scale / viewportSize.y
 		);
 		float angle = MathF.Atan2(direction.y, direction.x) * 180f / MathF.PI;
-		return new TeammateIndicatorPlacement(position, angle);
+		return new ScreenIndicatorPlacement(position, angle);
 	}
 
 	private static bool IsFinite(Vector2 value)
