@@ -31,8 +31,6 @@
 	public string MarkerColor { get; set; } = "#fff";
 
 	private const float UnitsPerMeter = 40f;
-	private const float MarkerEdgeX = 0.44f;
-	private const float MarkerEdgeY = 0.42f;
 	private bool _isVisible;
 	private Vector2 _markerPosition;
 	private float _arrowAngle;
@@ -53,6 +51,11 @@
 	{
 		_isVisible = false;
 		Scene scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			return;
+		}
+
 		CameraComponent camera = scene.Camera;
 		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
 		if (!Visible || !camera.IsValid()
@@ -61,33 +64,27 @@
 			return;
 		}
 
-		_isVisible = true;
-		_distance = (int)((TargetPosition - OriginPosition).WithZ(0f).Length / UnitsPerMeter);
-
-		Vector2 screen = camera.PointToScreenNormal(TargetPosition);
-		bool isInFront = (TargetPosition - camera.WorldPosition).Dot(camera.WorldRotation.Forward) > 0f;
-		Vector2 offset = new Vector2(screen.x - 0.5f, screen.y - 0.5f);
-		if (!isInFront)
+		var cameraOffset = TargetPosition - camera.WorldPosition;
+		bool isInFront = cameraOffset.Dot(camera.WorldRotation.Forward) > 0f;
+		var screen = isInFront ? camera.PointToScreenNormal(TargetPosition) : Vector2.Zero;
+		float cameraRight = cameraOffset.Dot(camera.WorldRotation.Right);
+		float cameraDown = -cameraOffset.Dot(camera.WorldRotation.Up);
+		var cameraDirection = new Vector2(cameraRight, cameraDown);
+		var placement = ObjectiveMarkerLayout.Calculate(
+			screenPosition: screen,
+			cameraDirection: cameraDirection,
+			viewportSize: Box.Rect.Size,
+			isInFront: isInFront
+		);
+		if (!placement.HasValue)
 		{
-			offset = -offset;
-		}
-
-		bool isOnScreen = isInFront && System.MathF.Abs(offset.x) <= MarkerEdgeX && System.MathF.Abs(offset.y) <= MarkerEdgeY;
-		if (isOnScreen)
-		{
-			_markerPosition = new Vector2(screen.x, screen.y - 0.07f);
-			_arrowAngle = 90f;
 			return;
 		}
 
-		float scale = System.MathF.Max(System.MathF.Abs(offset.x) / MarkerEdgeX, System.MathF.Abs(offset.y) / MarkerEdgeY);
-		if (scale < 0.0001f)
-		{
-			scale = 1f;
-		}
-
-		_markerPosition = new Vector2(0.5f + offset.x / scale, 0.5f + offset.y / scale);
-		_arrowAngle = System.MathF.Atan2(offset.y, offset.x) * 180f / System.MathF.PI;
+		_isVisible = true;
+		_distance = (int)((TargetPosition - OriginPosition).WithZ(0f).Length / UnitsPerMeter);
+		_markerPosition = placement.Value.Position;
+		_arrowAngle = placement.Value.ArrowAngle;
 	}
 
 	protected override int BuildHash()

@@ -1,0 +1,59 @@
+# Boss direction marker
+
+The gameplay HUD shows a red **BOSS** arrow and horizontal distance in metres
+whenever an active local player and a living boss exist in an active round.
+It stays visible for a dead player's spectator camera too. No marker is shown
+in the lobby (no active game manager), after round end, or without a living,
+enabled boss. Target state is rebuilt every UI tick, never retained as an
+entity reference across deaths, removal, replacement, or scene changes.
+
+The living boss owned by `GameBossEvent` takes priority. If that reference has
+not replicated yet or is unavailable, the nearest living `GameEnemyBoss` is
+selected by horizontal distance, with object GUID breaking equal-distance
+ties deterministically. The local player's own object is always excluded.
+
+The marker reuses `GameObjectiveMarker`'s icon, label, distance, and shared
+projection. Onscreen, the arrow sits above the boss's ground position and
+points down; near the top edge it sits below and points up. Offscreen it
+intersects the safe viewport edge and points toward the boss. Camera-space
+right/up handles targets behind or on the camera plane without mirrored or
+infinite perspective coordinates; a target directly behind uses a stable
+downward cue. Rotation is calculated in pixels, not normalized coordinates,
+so diagonals stay correct on wide and portrait viewports.
+
+Shared objective markers (weapon crates, dropships, revive flares, and bosses)
+now use safe logical-pixel insets of 64 horizontally and 80 vertically,
+capped at one quarter of very small viewports. Onscreen separation is 76
+logical pixels, capped at 15% of viewport height. Other marker content and
+eligibility are unchanged. Existing HUD children keep their relative paint
+order: the new marker is before crate/revive/dropship markers, modifier
+selection, and end-of-round stats, and never intercepts input. The open
+teammate-indicator and target-healthbar changes are not dependencies.
+
+## Validation
+
+Run the production targeting and projection math tests with:
+
+```powershell
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox>" -- "boss marker" "objective marker"
+```
+
+Name filters are case-insensitive substrings; multiple filters are ORed.
+Omit filters for the full suite. No matches fails rather than reporting a
+zero-test success.
+
+The focused tests cover scheduled/fallback selection, deterministic ties,
+dead/disabled/destroyed/replacement/self targets, end-of-round gating,
+onscreen/top-edge arrows, eight edge directions across five viewport sizes,
+aspect-correct angles, camera-plane/behind-camera/degenerate directions,
+and viewport initialization/resize. Edge error must be below 0.01 logical
+pixels and collinearity error below 0.00001. These are executable math tests,
+not proof of rendered UI behavior.
+
+For in-engine verification, spawn a boss during a round, move it across all
+screen edges and behind the camera, resize between wide and portrait views,
+and confirm the arrow remains visible and points toward it. Check simultaneous
+bosses (event-owned priority, then nearest fallback), death/destruction,
+round end, and returning to the lobby. Confirm weapon crate, dropship, revive,
+teammate, healthbar, upgrade, and stats overlays retain their intended order
+when those features are present.

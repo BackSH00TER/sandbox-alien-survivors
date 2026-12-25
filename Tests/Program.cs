@@ -36,6 +36,14 @@ var tests = new (string Name, Action Run)[]
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
+	("boss marker prefers the current scheduled boss", BossMarkerTests.CurrentBoss),
+	("boss marker fallback selection is deterministic", BossMarkerTests.DeterministicFallback),
+	("boss marker clears through spawn death removal and round end", BossMarkerTests.Lifecycle),
+	("boss marker excludes invalid health and positions", BossMarkerTests.InvalidTargets),
+	("objective marker points to visible targets without top-edge clipping", ObjectiveMarkerTests.Onscreen),
+	("objective marker edge placement and angles respect viewport aspect", ObjectiveMarkerTests.EdgesAndAspect),
+	("objective marker handles behind-camera and camera-plane directions", ObjectiveMarkerTests.BehindAndCameraPlane),
+	("objective marker survives viewport initialization and resize", ObjectiveMarkerTests.ViewportLifecycle),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
@@ -84,12 +92,19 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
-foreach (var test in tests)
+var selectedTests = tests.Where(test => args.Length == 0
+	|| args.Any(filter => test.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))).ToArray();
+if (selectedTests.Length == 0)
+{
+	throw new ArgumentException("No tests matched the supplied name filters.");
+}
+
+foreach (var test in selectedTests)
 {
 	test.Run();
 	Console.WriteLine($"PASS {test.Name}");
 }
-Console.WriteLine($"{tests.Length} tests passed.");
+Console.WriteLine($"{selectedTests.Length} tests passed.");
 
 static void PlayerModelFacing()
 {
