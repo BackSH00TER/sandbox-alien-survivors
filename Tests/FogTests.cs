@@ -92,6 +92,18 @@ internal static class FogTests
 		var spawned = start.IndexOf("weather.GameObject.NetworkSpawn(spawnOptions)", StringComparison.Ordinal);
 		Check(clockInitialized >= 0 && activeInitialized > clockInitialized && spawned > activeInitialized,
 			"The first network snapshot must contain both initialized clock and active state.");
+		var reusedClockInitialized = start.IndexOf(
+			value: "weather.WeatherClock = 0f",
+			startIndex: spawned,
+			comparisonType: StringComparison.Ordinal
+		);
+		var reusedActiveInitialized = start.IndexOf(
+			value: "weather.WeatherActive = true",
+			startIndex: spawned,
+			comparisonType: StringComparison.Ordinal
+		);
+		Check(reusedClockInitialized > spawned && reusedActiveInitialized > reusedClockInitialized,
+			"Reusing an existing network state must reset its clock and reactivate weather.");
 		Check(start.Contains("weather.GameObject.Destroy();") && start.Contains("return false;"),
 			"A failed state spawn must clean up and retain the scheduler retry path.");
 

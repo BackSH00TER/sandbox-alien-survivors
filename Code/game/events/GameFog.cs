@@ -36,8 +36,7 @@ public sealed class GameFog : Component, IGameEventAction
 			return false;
 		}
 
-		var needsSpawn = !weather.IsValid();
-		if (needsSpawn)
+		if (!weather.IsValid())
 		{
 			// The scene-authored manager is snapshot-only; sync properties need a network object.
 			var weatherObject = new GameObject(
@@ -47,12 +46,8 @@ public sealed class GameFog : Component, IGameEventAction
 			);
 			weatherObject.NetworkMode = NetworkMode.Object;
 			weather = weatherObject.AddComponent<GameFogState>();
-		}
-
-		weather.WeatherClock = 0f;
-		weather.WeatherActive = true;
-		if (needsSpawn)
-		{
+			weather.WeatherClock = 0f;
+			weather.WeatherActive = true;
 			var spawnOptions = new NetworkSpawnOptions
 			{
 				AlwaysTransmit = true
@@ -63,6 +58,11 @@ public sealed class GameFog : Component, IGameEventAction
 				Log.Error("Failed to network-spawn thick fog state.");
 				return false;
 			}
+		}
+		else
+		{
+			weather.WeatherClock = 0f;
+			weather.WeatherActive = true;
 		}
 
 		_overlapLogged = false;
