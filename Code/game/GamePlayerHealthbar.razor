@@ -6,14 +6,10 @@
 <root>
 	@if (_visible)
 	{
-		<div class="vitals" style="left: @(Percent(_screenPosition.x)); top: @(Percent(_screenPosition.y));">
-			<div class="bar">
-				<div class="fill" style="width: @(HealthPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;">
-				</div>
-				<div class="value">@HealthText</div>
-			</div>
-			<div class="armor">Armor: @Player.Armor</div>
-		</div>
+		<GameHealthbar Position="@_screenPosition"
+					   Health="@Player.Health"
+					   MaxHealth="@Player.MaxHealth"
+					   Armor="@Player.Armor" />
 	}
 </root>
 
@@ -23,9 +19,6 @@
 
 	private Vector2 _screenPosition;
 	private bool _visible;
-
-	private static string Percent(float value) =>
-		(value * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
 
 	protected override void OnUpdate()
 	{
@@ -46,32 +39,14 @@
 			&& _screenPosition.y >= 0f && _screenPosition.y <= 1f;
 	}
 
-	private float HealthPercent => Player.IsValid() && Player.MaxHealth > 0f
-		? (Player.Health / Player.MaxHealth).Clamp(0f, 1f) * 100f
-		: 0f;
-
-	private string HealthText
+	protected override int BuildHash()
 	{
-		get
-		{
-			if (!Player.IsValid())
-			{
-				return "";
-			}
-
-			var health = System.MathF.Floor(Player.Health);
-			var maxHealth = System.MathF.Floor(Player.MaxHealth);
-			var healthText = health.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
-			var maxHealthText = maxHealth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
-			return $"{healthText} / {maxHealthText}";
-		}
+		return System.HashCode.Combine(
+			value1: _visible,
+			value2: _screenPosition,
+			value3: Player?.Health,
+			value4: Player?.MaxHealth,
+			value5: Player?.Armor
+		);
 	}
-
-	protected override int BuildHash() => System.HashCode.Combine(
-		value1: _visible,
-		value2: _screenPosition,
-		value3: HealthPercent,
-		value4: HealthText,
-		value5: Player?.Armor
-	);
 }

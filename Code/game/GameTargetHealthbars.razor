@@ -1,0 +1,144 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@foreach (var target in _targets)
+	{
+		<GameHealthbar Position="@target.Position"
+					   Health="@target.Health"
+					   MaxHealth="@target.MaxHealth"
+					   Armor="@target.Armor"
+					   Label="@target.Label"
+					   Kind="@target.Kind" />
+	}
+</root>
+
+@code
+{
+	private struct Target
+	{
+		public Vector2 Position;
+		public float Health;
+		public float MaxHealth;
+		public int Armor;
+		public string Label;
+		public string Kind;
+	}
+
+	private readonly List<Target> _targets = new();
+
+	public override void Tick()
+	{
+		base.Tick();
+		_targets.Clear();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid() || !scene.Camera.IsValid())
+		{
+			return;
+		}
+
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (manager.IsValid() && manager.State != GameState.InProgress)
+		{
+			return;
+		}
+
+		foreach (var enemy in scene.GetAllComponents<GameEnemy>())
+		{
+			if (!enemy.IsValid() || !enemy.Active || !enemy.CanTakeDamage)
+			{
+				continue;
+			}
+
+			var showsEnemy = GameTargetHealthbarRules.ShowsEnemy(enemy.Kind, enemy.IsMiniboss);
+			if (!showsEnemy)
+			{
+				continue;
+			}
+
+			var bodyHeight = enemy.Controller.IsValid() ? enemy.Controller.BodyHeight : 72f;
+			var height = bodyHeight * System.MathF.Abs(enemy.WorldScale.z) + 18f;
+			var position = enemy.WorldPosition + Vector3.Up * height;
+			var isBoss = enemy.Kind == GameEnemyKind.Boss;
+			AddTarget(
+				entity: enemy,
+				position: position,
+				label: isBoss ? "BOSS" : "MINIBOSS",
+				kind: isBoss ? "boss" : "miniboss"
+			);
+		}
+
+		foreach (var ship in scene.GetAllComponents<GameDropship>())
+		{
+			if (!ship.IsValid() || !ship.Active || !ship.CanTakeDamage)
+			{
+				continue;
+			}
+
+			var position = ship.WorldPosition + Vector3.Up * 150f;
+			AddTarget(
+				entity: ship,
+				position: position,
+				label: "DROPSHIP",
+				kind: "dropship"
+			);
+		}
+	}
+
+	private void AddTarget(
+		GameEntity entity,
+		Vector3 position,
+		string label,
+		string kind
+	)
+	{
+		var health = entity.Health;
+		var maxHealth = entity.MaxHealth;
+		var hasHealth = GameTargetHealthbarRules.TryGetHealthFraction(
+			health: health,
+			maxHealth: maxHealth,
+			fraction: out _
+		);
+		if (!hasHealth)
+		{
+			return;
+		}
+
+		var camera = entity.Scene.Camera;
+		var forwardDistance = (position - camera.WorldPosition).Dot(camera.WorldRotation.Forward);
+		var screenPosition = camera.PointToScreenNormal(position);
+		var isOnScreen = GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance);
+		if (!isOnScreen)
+		{
+			return;
+		}
+
+		var target = new Target
+		{
+			Position = screenPosition,
+			Health = health,
+			MaxHealth = maxHealth,
+			Armor = entity.Armor,
+			Label = label,
+			Kind = kind
+		};
+		_targets.Add(target);
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		foreach (var target in _targets)
+		{
+			hash.Add(target.Position);
+			hash.Add(target.Health);
+			hash.Add(target.MaxHealth);
+			hash.Add(target.Armor);
+			hash.Add(target.Label);
+			hash.Add(target.Kind);
+		}
+		return hash.ToHashCode();
+	}
+}

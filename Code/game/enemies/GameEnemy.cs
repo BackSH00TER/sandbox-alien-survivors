@@ -32,6 +32,7 @@ public class GameEnemy : GameEntity
 	}
 
 	public virtual GameEnemyKind Kind => GameEnemyKind.Melee;
+	[Property, Sync(SyncFlags.FromHost), Description("Shows an above-target healthbar for a miniboss without changing its enemy type or combat behavior.")] public bool IsMiniboss { get; set; }
 
 	[Property, RequireComponent] public PlayerController Controller { get; set; }
 	[Property, Group("Movement"), Range(0f, 1000f), Description("Pursuit speed for melee and exploding enemies, in world units per second.")] public float MoveSpeed { get; set; } = 100f;

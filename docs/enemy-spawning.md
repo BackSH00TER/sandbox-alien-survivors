@@ -11,3 +11,43 @@ spawns are not queued. Boss events bypass the cap, and bosses do not consume
 slots.
 
 This change does not alter enemy AI, physics, corpse lifetime, or rendering.
+
+## Above-target healthbars
+
+The HUD shows a labeled healthbar above every active, damageable boss and
+landed alien reinforcement dropship, not just the nearest one. It reads
+`GameEntity.Health` and `MaxHealth`, both synchronized from the host, so clients
+use the actual current/maximum values, including custom event health.
+The fill is clamped to 0–100%; the numeric text shows the health values.
+Dead, destroyed, disabled, descending/landing, behind-camera, and offscreen
+targets are hidden. Bars also disappear when the round ends.
+Each bar also shows the host-synchronized current `Armor` count, including zero.
+Armor-only damage refreshes this count even when health does not change.
+Armor is separate from the health fill: its per-damage-type blocking costs do
+not define a maximum armor value or an additional health pool.
+Player and hostile bars reuse the same `GameHealthbar` panel for health fill,
+current/maximum text, and armor. `GamePlayerHealthbar` keeps its existing prefab
+property, player-only visibility and anchor; `GameTargetHealthbars` owns hostile
+selection and anchors. Their established sizes, colors, numeric precision, and
+HUD mounting order are retained.
+
+There is currently no separate miniboss enemy class or prefab. Mark any
+`GameEnemy` variant with the replicated `IsMiniboss` property to opt it into
+this presentation without changing its combat kind, rewards, or spawn rules.
+Ordinary enemies are unmarked and do not receive bars. Enemy anchors follow
+the controller's body height and world scale; dropship anchors sit above the hull.
+No scene or prefab changes are required.
+
+`GameWeaponAirdrop` is a support delivery animation, not a damageable
+`GameEntity`. Its aircraft intentionally has **no healthbar** or invented
+health. Damageable weapon crates retain their existing separate presentation.
+
+Focused regression command (requires .NET 11 and an s&box installation):
+
+```powershell
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox>" -- --filter "target healthbars"
+```
+
+In multiplayer, verify simultaneous bosses/minibosses/dropships, host damage
+and custom maximum health on a remote client, death/removal, camera edges,
+round-end cleanup, and that support airdrop aircraft have no bars.
