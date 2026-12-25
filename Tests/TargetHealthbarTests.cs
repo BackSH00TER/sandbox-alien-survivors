@@ -120,6 +120,14 @@ internal static class TargetHealthbarTests
 			&& view.Contains("HealthText(target.MaxHealth)")
 			&& view.Contains("Percent(target.Fraction)");
 		Check(usesRealHealth, "The fill and current/max text must use actual target health snapshots.");
+		var syncsArmor = entity.Contains("Sync(SyncFlags.FromHost), Description(\"Current armor.")
+			&& entity.Contains("public int Armor");
+		Check(syncsArmor, "Target armor must remain host-replicated.");
+		var showsRealArmor = view.Contains("public int Armor;")
+			&& view.Contains("Armor = entity.Armor,")
+			&& view.Contains("<div class=\"target-armor\">Armor: @target.Armor</div>")
+			&& view.Contains("hash.Add(target.Armor);");
+		Check(showsRealArmor, "Target vitals must display current armor separately and refresh when armor changes without health damage.");
 		var rendersOnPeers = !view.Contains("Networking.IsHost") && !view.Contains("IsProxy");
 		Check(rendersOnPeers, "Remote peers must render the same synchronized target health.");
 

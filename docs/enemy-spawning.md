@@ -21,6 +21,10 @@ use the actual current/maximum values, including custom event health.
 The fill is clamped to 0–100%; the numeric text shows the health values.
 Dead, destroyed, disabled, descending/landing, behind-camera, and offscreen
 targets are hidden. Bars also disappear when the round ends.
+Each bar also shows the host-synchronized current `Armor` count, including zero.
+Armor-only damage refreshes this count even when health does not change.
+Armor is separate from the health fill: its per-damage-type blocking costs do
+not define a maximum armor value or an additional health pool.
 
 There is currently no separate miniboss enemy class or prefab. Mark any
 `GameEnemy` variant with the replicated `IsMiniboss` property to opt it into

@@ -13,6 +13,7 @@
 				<div class="fill" style="width: @(Percent(target.Fraction));"></div>
 				<div class="value">@(HealthText(target.Health)) / @(HealthText(target.MaxHealth))</div>
 			</div>
+			<div class="target-armor">Armor: @target.Armor</div>
 		</div>
 	}
 </root>
@@ -24,6 +25,7 @@
 		public Vector2 Position;
 		public float Health;
 		public float MaxHealth;
+		public int Armor;
 		public float Fraction;
 		public string Label;
 		public string Kind;
@@ -132,6 +134,7 @@
 			Position = screenPosition,
 			Health = health,
 			MaxHealth = maxHealth,
+			Armor = entity.Armor,
 			Fraction = fraction,
 			Label = label,
 			Kind = kind
@@ -147,6 +150,7 @@
 			hash.Add(target.Position);
 			hash.Add(target.Health);
 			hash.Add(target.MaxHealth);
+			hash.Add(target.Armor);
 			hash.Add(target.Label);
 			hash.Add(target.Kind);
 		}
