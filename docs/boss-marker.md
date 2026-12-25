@@ -12,6 +12,15 @@ not replicated yet or is unavailable, the nearest living `GameEnemyBoss` is
 selected by horizontal distance, with object GUID breaking equal-distance
 ties deterministically. The local player's own object is always excluded.
 
+`BossMarkerTarget` is a per-tick value snapshot for those selection rules,
+not another marker renderer or projection type. `BossMarkerRules` only
+chooses the target; the existing framework does not choose a current boss.
+`GameBossMarker` passes that target to the same `GameObjectiveMarker` used
+by weapon crates, dropships, revive flares, and teammates. There is no
+boss-specific arrow markup, stylesheet, or copy of the edge-clamping math.
+The presentation path is `GameBossMarker` -> `GameObjectiveMarker` ->
+`ObjectiveMarkerLayout` -> `ScreenIndicatorLayout.ClampToEdge`.
+
 The marker reuses `GameObjectiveMarker`'s icon, label, distance, and shared
 projection. Onscreen, the arrow sits above the boss's ground position and
 points down; near the top edge it sits below and points up. Offscreen it
