@@ -63,6 +63,8 @@ var tests = new (string Name, Action Run)[]
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
+	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
+	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
 	("explosion settings reject mixed behaviors and timed stacks", ExplosionTests.Invalid),
 	("independent expiries and exact stacked damage", Expiries),
 	("whole-second ticks and partial renewal damage", TickCadence),
