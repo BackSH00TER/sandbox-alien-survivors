@@ -30,6 +30,7 @@
     <Compile Include="..\Code\game\events\GameEventCatalog.cs" Link="GameEventCatalog.cs" />
     <Compile Include="..\Code\game\GameLootDrop.cs" Link="GameLootDrop.cs" />
     <Compile Include="..\Code\game\GameLootCatalog.cs" Link="GameLootCatalog.cs" />
+    <Compile Include="..\Code\game\CrateSpawnCoverage.cs" Link="CrateSpawnCoverage.cs" />
     <Compile Include="..\Code\game\stats\GameDamageType.cs" Link="GameDamageType.cs" />
     <Compile Include="..\Code\game\stats\GameEnemyKind.cs" Link="GameEnemyKind.cs" />
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />
