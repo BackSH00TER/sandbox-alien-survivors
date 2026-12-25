@@ -1,0 +1,74 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root style="position: absolute; width: 100%; height: 100%; pointer-events: none;">
+	<GameObjectiveMarker Visible="@(_visible)"
+						 TargetPosition="@(_targetPosition)"
+						 OriginPosition="@(_originPosition)"
+						 Label="BOSS"
+						 MarkerClass="boss"
+						 MarkerColor="#ff695e" />
+</root>
+
+@code
+{
+	private bool _visible;
+	private Vector3 _targetPosition;
+	private Vector3 _originPosition;
+
+	public override void Tick()
+	{
+		base.Tick();
+		_visible = false;
+		_targetPosition = default;
+		_originPosition = default;
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			return;
+		}
+
+		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(candidate => !candidate.IsProxy && candidate.Active);
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault(candidate => candidate.Active);
+		if (!player.IsValid() || player.IsRoundOver || !manager.IsValid())
+		{
+			return;
+		}
+
+		var bossEvent = manager.GetComponent<GameBossEvent>();
+		var currentBoss = bossEvent.IsValid() && bossEvent.Spawned ? bossEvent.Boss : null;
+		System.Guid? currentBossId = currentBoss.IsValid() ? currentBoss.GameObject.Id : null;
+		var candidates = scene.GetAllComponents<GameEnemyBoss>().Select(boss => new BossMarkerTarget(
+			Id: boss.GameObject.Id,
+			Position: boss.WorldPosition,
+			Active: boss.Active,
+			Health: boss.Health
+		));
+		var target = BossMarkerRules.SelectTarget(
+			candidates: candidates,
+			currentBossId: currentBossId,
+			playerId: player.GameObject.Id,
+			origin: player.WorldPosition,
+			roundInProgress: manager.State == GameState.InProgress
+		);
+		if (!target.HasValue)
+		{
+			return;
+		}
+
+		_visible = true;
+		_targetPosition = target.Value.Position;
+		_originPosition = player.WorldPosition;
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(
+			value1: _visible,
+			value2: _targetPosition,
+			value3: _originPosition
+		);
+	}
+}

@@ -49,8 +49,6 @@
 	public bool ShowDistance { get; set; } = true;
 
 	private const float UnitsPerMeter = 40f;
-	private const float MarkerEdgeX = 0.44f;
-	private const float MarkerEdgeY = 0.42f;
 	private bool _isVisible;
 	private Vector2 _markerPosition;
 	private float _arrowAngle;
@@ -109,37 +107,25 @@
 			return;
 		}
 
+		var targetOffset = TargetPosition - camera.WorldPosition;
+		bool isInFront = targetOffset.Dot(camera.WorldRotation.Forward) > 0f;
+		var screen = isInFront ? camera.PointToScreenNormal(TargetPosition) : Vector2.Zero;
+		float cameraRight = targetOffset.Dot(camera.WorldRotation.Right);
+		float cameraDown = -targetOffset.Dot(camera.WorldRotation.Up);
+		var cameraDirection = new Vector2(cameraRight, cameraDown);
+		var placement = ObjectiveMarkerLayout.Calculate(
+			screenPosition: screen,
+			cameraDirection: cameraDirection,
+			viewportSize: Box.Rect.Size,
+			isInFront: isInFront
+		);
+		if (!placement.HasValue)
+		{
+			return;
+		}
+
 		_isVisible = true;
 		_distance = (int)((TargetPosition - OriginPosition).WithZ(0f).Length / UnitsPerMeter);
-
-		Vector2 screen = camera.PointToScreenNormal(TargetPosition);
-		bool isInFront = (TargetPosition - camera.WorldPosition).Dot(camera.WorldRotation.Forward) > 0f;
-		Vector2 offset = new Vector2(screen.x - 0.5f, screen.y - 0.5f);
-		if (!isInFront)
-		{
-			offset = -offset;
-		}
-
-		bool isOnScreen = isInFront && System.MathF.Abs(offset.x) <= MarkerEdgeX && System.MathF.Abs(offset.y) <= MarkerEdgeY;
-		if (isOnScreen)
-		{
-			_markerPosition = new Vector2(screen.x, screen.y - 0.07f);
-			_arrowAngle = 90f;
-			return;
-		}
-
-		var placement = ScreenIndicatorLayout.ClampToEdge(
-			direction: offset,
-			viewportSize: Vector2.One,
-			edgeInset: new Vector2(0.5f - MarkerEdgeX, 0.5f - MarkerEdgeY),
-			minimumScale: 0.0001f
-		);
-		if (placement == null)
-		{
-			_isVisible = false;
-			return;
-		}
-
 		_markerPosition = placement.Value.Position;
 		_arrowAngle = placement.Value.ArrowAngle;
 	}

@@ -21,6 +21,8 @@
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <None Include="..\Code\game\GameExplosionEffect.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\enemies\GameEnemyExploding.cs" Link="ExplosionSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\enemies\EnemyAggro.cs" Link="EnemyAggro.cs" />
+    <Compile Include="..\Code\game\markers\BossMarkerRules.cs" Link="BossMarkerRules.cs" />
+    <Compile Include="..\Code\game\markers\ObjectiveMarkerLayout.cs" Link="ObjectiveMarkerLayout.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
