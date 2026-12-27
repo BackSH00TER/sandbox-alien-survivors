@@ -10,7 +10,7 @@ resume on their normal spawn cadence after a slot becomes available. Missed
 spawns are not queued. Boss events bypass the cap, and bosses do not consume
 slots.
 
-The gameplay scene starts at one spawn per second and ramps to one every 0.3
+The gameplay scene starts at one spawn every 1.25 seconds and ramps to one every 0.33
 seconds over the first 240 seconds, so pressure keeps rising until just before
 the boss arrives at 300 seconds.
 

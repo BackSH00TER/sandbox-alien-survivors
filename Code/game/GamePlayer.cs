@@ -31,8 +31,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 	[Property, Group("Debug")] public bool ShowAttackDebug { get; set; } = true;
 
-	[Group("Experience")][Property, Range(1, 1000)] public int BaseExperienceToLevel { get; set; } = 4;
-	[Group("Experience")][Property, Range(0, 1000)] public int ExperienceGrowthPerLevel { get; set; } = 3;
+	[Group("Experience")][Property, Range(1, 1000)] public int BaseExperienceToLevel { get; set; } = 3;
+	[Group("Experience")][Property, Range(0, 1000)] public int ExperienceGrowthPerLevel { get; set; } = 2;
 
 	[Sync(SyncFlags.FromHost)] public int Level { get; private set; } = 1;
 	[Sync(SyncFlags.FromHost)]
@@ -782,16 +782,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			splashDamage: splashDamage,
 			slowDuration: slowDuration,
 			effect: effect
-		);
-	}
-
-	[Rpc.Broadcast(NetFlags.HostOnly)]
-	internal void ShowSplashImpact(Vector3 position)
-	{
-		SplashVisual.Spawn(
-			scene: Scene,
-			center: position,
-			radius: GameShotModifiers.SplashRadius
 		);
 	}
 

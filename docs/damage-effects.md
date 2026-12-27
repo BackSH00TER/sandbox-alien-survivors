@@ -105,11 +105,7 @@ Explosive damage and respecting walls. It does not trigger effects, slowing,
 additional splash, or additional bullets. Heavy Rounds and Power Shots
 increase bullet damage and therefore splash damage, not fire/shock effect damage.
 
-Every successful splash impact flashes a thick white ring at the full 120-unit
-radius for 0.6 seconds. It appears even when there are no nearby secondary
-targets and survives lethal hits. The host broadcasts the impact through the
-shooter; each client creates its own temporary, non-networked visual, independent
-of debug hitboxes. The ring marks the radius, not guaranteed damage through walls.
+Splash has no area marker; damage numbers and hit flashes show which enemies it hit.
 
 A successful piercing bullet can initially hit two enemies (one additional
 target); each Deep Penetration pick adds another. It retains full bullet damage
@@ -372,9 +368,10 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
 - Bosses take damage and show hit feedback without interrupting movement, punch
   windup, or their charged stun attack. Their zero `HitStaggerDuration` disables
   gameplay stagger; regular enemies retain their configured hit stagger.
-- Burning enemies show five flickering orange/yellow wisps as placeholder flames.
+- Burning enemies are wrapped in flickering orange flames around a bright yellow core,
+  from their feet to above their head. More fire stacks make the flames larger.
   `BurningVisual` builds these locally from the synchronized fire stack count, so
-  bullet ignition and spread use the same visual on every client. The wisps follow
+  bullet ignition and spread use the same visual on every client. The flames follow
   the enemy, disappear when fire expires or the enemy dies, and are cleaned up on
   disable. They have no collision and do not alter blood or hit-flash materials.
 - Each projectile snapshots its effect settings when fired. Later upgrades affect

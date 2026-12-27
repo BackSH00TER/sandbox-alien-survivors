@@ -10,7 +10,7 @@ internal static class EnemyPrefabTests
 		CheckPrefab(
 			fileName: "game_enemy.prefab",
 			type: "GameEnemy",
-			health: 20f,
+			health: 30f,
 			experience: 1,
 			scale: "1,1,1",
 			modelName: "model_enemy_basic",
@@ -19,7 +19,7 @@ internal static class EnemyPrefabTests
 		CheckPrefab(
 			fileName: "game_enemy_ranged.prefab",
 			type: "GameEnemyRanged",
-			health: 20f,
+			health: 50f,
 			experience: 4,
 			scale: "1,1,1",
 			modelName: "model_enemy_ranged",
@@ -28,7 +28,7 @@ internal static class EnemyPrefabTests
 		CheckPrefab(
 			fileName: "game_enemy_exploding.prefab",
 			type: "GameEnemyExploding",
-			health: 20f,
+			health: 50f,
 			experience: 1,
 			scale: "1,1,1",
 			modelName: "model_enemy_exploding",
