@@ -36,7 +36,7 @@ internal static class ProjectileCollisionTests
 				}
 				else
 				{
-					trace = trace.WithoutTags(GameEntity.PlayerCollisionTag);
+					trace = trace.WithoutTags(GameEntity.PlayerCollisionTag).UseHitboxes();
 				}
 				return trace;
 			}

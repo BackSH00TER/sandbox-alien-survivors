@@ -291,6 +291,27 @@
             },
             "Tint": "1,1,1,1",
             "UseAnimGraph": false
+          },
+          {
+            "__type": "Sandbox.ManualHitbox",
+            "__guid": "3a0797e7-0f5a-4396-97d8-92e8ba0bbb60",
+            "__enabled": true,
+            "Flags": 0,
+            "CenterA": "3,0,30",
+            "CenterB": "46,62,60",
+            "HitboxTags": "",
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "Radius": 10,
+            "Shape": "Box",
+            "Target": {
+              "_type": "gameobject",
+              "go": "59d8133b-9acb-4441-b25b-8a72625c1be2"
+            }
           }
         ],
         "Children": []

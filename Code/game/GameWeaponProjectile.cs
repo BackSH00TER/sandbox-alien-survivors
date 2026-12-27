@@ -290,7 +290,8 @@ public sealed class GameWeaponProjectile : Component
 		}
 		else
 		{
-			trace = trace.WithoutTags(GameEntity.PlayerCollisionTag);
+			// Enemy movement bodies are far slimmer than their models, so player shots also test the enemy hitboxes.
+			trace = trace.WithoutTags(GameEntity.PlayerCollisionTag).UseHitboxes();
 		}
 
 		return trace;
