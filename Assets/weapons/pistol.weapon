@@ -1,6 +1,6 @@
 {
   "DisplayName": "Pistol",
-  "FireRate": 1,
+  "FireRate": 2,
   "BulletsPerShot": 1,
   "SpreadDegrees": 0,
   "Damage": 10,

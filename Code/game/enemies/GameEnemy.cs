@@ -41,10 +41,10 @@ public class GameEnemy : GameEntity
 	[Property, Group("Movement"), Range(1f, 200f), Description("Minimum crowd-spacing radius, in world units. Expands to fit larger enemy bodies.")] public float SeparationRadius { get; set; } = 48f;
 	[Property, Group("Movement"), Range(0f, 500f), Description("Maximum combined spacing velocity. Crowd size cannot increase it beyond this limit or raise pursuit above its normal speed.")] public float SeparationSpeed { get; set; } = 100f;
 	[Property, Range(1f, 200f), Description("Distance at which the enemy starts winding up a punch.")] public virtual float PunchRange { get; set; } = 64f;
-	[Property, Range(1f, 200f), Description("Reach of the punch when the lunge ends.")] public virtual float PunchHitRange { get; set; } = 54f;
+	[Property, Range(1f, 200f), Description("Reach of the punch when the lunge ends.")] public virtual float PunchHitRange { get; set; } = 60f;
 	[Property, Range(0.1f, 10f)] public float PunchInterval { get; set; } = 1f;
 	[Property, Range(0f, 2f)] public float PunchWindup { get; set; } = 0.15f;
-	[Property, Group("Melee Attack"), Range(0f, 200f), Description("Distance the enemy lunges in its locked attack direction after the windup.")] public float PunchLungeDistance { get; set; } = 36f;
+	[Property, Group("Melee Attack"), Range(0f, 200f), Description("Distance the enemy lunges after the windup, in the direction its target was when the lunge began.")] public float PunchLungeDistance { get; set; } = 60f;
 	[Property, Group("Melee Attack"), Range(0.05f, 1f), Description("Duration of the committed punch lunge.")] public float PunchLungeDuration { get; set; } = 0.24f;
 	[Property, Range(0f, 2f)] public float PunchRecovery { get; set; } = 0.4f;
 	[Property, Range(1f, 100f)] public virtual float PunchDamage { get; set; } = 10f;
@@ -331,9 +331,24 @@ public class GameEnemy : GameEntity
 		if (IsWindingUp)
 		{
 			StopAttackMovement();
+			var targetDirection = target.IsValid()
+				? (target.WorldPosition - WorldPosition).WithZ(0f)
+				: Vector3.Zero;
+			var hasTargetDirection = targetDirection.LengthSquared > 0.001f;
 			if (Time.Now < WindupEndTime)
 			{
+				if (hasTargetDirection)
+				{
+					UpdatePursuitFacing(direction: targetDirection);
+				}
+
 				return;
+			}
+
+			// Aim as late as possible so walking past an enemy does not dodge its punch.
+			if (hasTargetDirection)
+			{
+				LungeDirection = targetDirection.Normal;
 			}
 
 			IsWindingUp = false;

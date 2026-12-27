@@ -7,7 +7,7 @@ public sealed partial class GameWeaponDefinition : GameResource
 	[Property] public string DisplayName { get; set; } = "Pistol";
 	[Property, Range(0.1f, 20f)] public float FireRate { get; set; } = 1f;
 	[Property, Range(1, 32)] public int BulletsPerShot { get; set; } = 1;
-	[Property, Range(0f, 180f), Description("Total angle of an evenly spaced multi-bullet fan. A single bullet fires straight.")] public float SpreadDegrees { get; set; } = 0f;
+	[Property, Range(0f, 180f), Description("Total angle of an evenly spaced multi-bullet fan. Bonus bullets widen it. A single bullet fires straight.")] public float SpreadDegrees { get; set; } = 0f;
 	[Property, Range(1f, 1000f)] public float Damage { get; set; } = 10f;
 	[Property, Range(1f, 10000f)] public float Range { get; set; } = 600f;
 	[Property, Range(1f, 10000f)] public float ProjectileSpeed { get; set; } = 450f;

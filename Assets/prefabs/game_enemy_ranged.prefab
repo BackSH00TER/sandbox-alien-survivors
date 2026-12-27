@@ -37,7 +37,7 @@
         "HitReactionStrength": 0.6,
         "HitStaggerDuration": 0,
         "IceArmorCost": 1,
-        "MaxHealth": 30,
+        "MaxHealth": 50,
         "MoveSpeed": 100,
         "OnComponentDestroy": null,
         "OnComponentDisabled": null,

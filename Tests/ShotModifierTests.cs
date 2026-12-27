@@ -20,24 +20,30 @@ internal static class ShotModifierTests
 		{
 			picks[definition.Id] = 1;
 		}
-		Near(ModifierCatalog.Bonus(GameModifier.AttackDamage, Stacks), 0.2f);
-		Near(ModifierCatalog.Bonus(GameModifier.MoveSpeed, Stacks), 0.1f);
-		Near(ModifierCatalog.Bonus(GameModifier.HealthPickupBonus, Stacks), 0.25f);
-		Near(ModifierCatalog.Bonus(GameModifier.ArmorPickupBonus, Stacks), 0.25f);
-		Near(ModifierCatalog.Bonus(GameModifier.HealthRegeneration, Stacks), 1f);
+		Near(ModifierCatalog.Bonus(GameModifier.AttackDamage, Stacks), 0.5f);
+		Near(ModifierCatalog.Bonus(GameModifier.MoveSpeed, Stacks), 0.15f);
+		Near(ModifierCatalog.Bonus(GameModifier.HealthPickupBonus, Stacks), 0.5f);
+		Near(ModifierCatalog.Bonus(GameModifier.ArmorPickupBonus, Stacks), 0.5f);
+		Near(ModifierCatalog.Bonus(GameModifier.HealthRegeneration, Stacks), 2f);
 		Check(ModifierCatalog.Get(GameModifier.SplashDamage).IsAvailable(Stacks), "Splash chance must unlock splash damage.");
 		Check(ModifierCatalog.Get(GameModifier.PierceTargets).IsAvailable(Stacks), "Pierce chance must unlock target count.");
 
 		foreach (var id in new[] { GameModifier.SplashChance, GameModifier.PierceChance, GameModifier.EmpoweredShots })
 		{
 			var definition = ModifierCatalog.Get(id);
-			Check(definition.MaxPicks == 10, "Chance and power interval upgrades must cap at ten picks.");
-			picks[id] = 10;
+			var expectedCap = id switch
+			{
+				GameModifier.SplashChance => 2,
+				GameModifier.PierceChance => 4,
+				_ => 5
+			};
+			Check(definition.MaxPicks == expectedCap, "Chance and power interval upgrades must cap when fully upgraded.");
+			picks[id] = expectedCap;
 			Check(!definition.IsAvailable(Stacks), "Capped picks must leave the offer pool.");
 		}
 		Check(!ModifierCatalog.Get(GameModifier.SlowingRounds).IsAvailable(Stacks), "Slow is a one-time unlock.");
 		picks[GameModifier.HealthRegeneration] = 5;
-		Near(ModifierCatalog.Bonus(GameModifier.HealthRegeneration, Stacks), 5f);
+		Near(ModifierCatalog.Bonus(GameModifier.HealthRegeneration, Stacks), 10f);
 	}
 
 	internal static void Bullets()
@@ -61,18 +67,19 @@ internal static class ShotModifierTests
 		picks[GameModifier.SlowingRounds] = 1;
 		var first = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(first.Splash && first.AdditionalTargets == 1 && rolls == 4, "Splash, pierce and critical chance each roll once independently.");
-		Near(first.SplashDamageMultiplier, 0.5f);
+		Near(first.SplashDamageMultiplier, 1f);
 		Near(first.SlowDuration, 2f);
 		Near(GameShotModifiers.SlowMultiplier, 0.5f);
-		Near(GameShotModifiers.SplashRadius, 60f);
+		Near(GameShotModifiers.SplashRadius, 120f);
 
 		picks[GameModifier.SplashDamage] = 2;
 		picks[GameModifier.PierceTargets] = 3;
 		var upgraded = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(upgraded.AdditionalTargets == 4, "Three target upgrades must allow four additional enemies.");
-		Near(upgraded.SplashDamageMultiplier, 1f);
-		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 0.5f, "In-flight settings must remain unchanged.");
-		var failures = GameShotModifiers.CaptureBullet(Stacks, () => 0.1f);
+		Near(upgraded.SplashDamageMultiplier, 2f);
+		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 1f, "In-flight settings must remain unchanged.");
+		var boundaryRolls = new Queue<float>(new[] { 0.5f, 0.25f, 1f });
+		var failures = GameShotModifiers.CaptureBullet(Stacks, () => boundaryRolls.Dequeue());
 		Check(!failures.Splash && failures.AdditionalTargets == 0, "The exact chance boundary must fail without retrying.");
 
 		int index = 0;
@@ -82,6 +89,28 @@ internal static class ShotModifierTests
 		picks[GameModifier.PierceChance] = 10;
 		var guaranteed = GameShotModifiers.CaptureBullet(Stacks, () => 1f);
 		Check(guaranteed.Splash && guaranteed.AdditionalTargets == 4, "100% chances include endpoint one.");
+	}
+
+	internal static void BulletFan()
+	{
+		Near(FanAngle(index: 0, bulletCount: 1), 0f);
+		Near(FanAngle(index: 0, bulletCount: 7), -24f);
+		Near(FanAngle(index: 3, bulletCount: 7), 0f);
+		Near(FanAngle(index: 6, bulletCount: 7), 24f);
+		Near(FanAngle(index: 0, bulletCount: 10), -36f);
+		Near(FanAngle(index: 9, bulletCount: 10), 36f);
+		Near(FanAngle(index: 0, bulletCount: 31), -60f);
+		Near(FanAngle(index: 30, bulletCount: 31), 60f);
+	}
+
+	private static float FanAngle(int index, int bulletCount)
+	{
+		return GameShotModifiers.BulletAngle(
+			index: index,
+			bulletCount: bulletCount,
+			baseBulletCount: 7,
+			spreadDegrees: 48f
+		);
 	}
 
 	internal static void Volleys()
@@ -103,10 +132,10 @@ internal static class ShotModifierTests
 			int before = rolls;
 			Check(GameShotModifiers.ExtraBulletCount(Stacks, Random) == rank, "Each rank adds a bonus bullet.");
 			Check(rolls == before + 1, "A volley rolls once, not once per bonus bullet.");
-			Near(GameShotModifiers.Chance(GameModifier.ExtraBullets, Stacks), MathF.Min(1f, rank * 0.1f));
+			Near(GameShotModifiers.Chance(GameModifier.ExtraBullets, Stacks), MathF.Min(1f, rank * 0.5f));
 		}
 		rank = 1;
-		Check(GameShotModifiers.ExtraBulletCount(Stacks, () => 0.1f) == 0, "Failed volleys must not add bullets.");
+		Check(GameShotModifiers.ExtraBulletCount(Stacks, () => 0.5f) == 0, "Failed volleys must not add bullets.");
 		rank = 12;
 		Check(GameShotModifiers.ExtraBulletCount(Stacks, () => 1f) == 12, "Bullet counts continue scaling after chance reaches 100%.");
 	}
@@ -130,26 +159,26 @@ internal static class ShotModifierTests
 				shotsSincePowerShot: ref counter
 			);
 		}
-		Near(Damage(), 1.4f);
+		Near(Damage(), 2f);
 		Check(counter == 0, "Shots before acquiring Power Shot must not count.");
-		for (rank = 1; rank <= 10; rank++)
+		for (rank = 1; rank <= 5; rank++)
 		{
 			counter = 0;
-			int interval = 11 - rank;
+			int interval = 6 - rank;
 			for (int cycle = 0; cycle < 3; cycle++)
 			{
 				for (int shot = 1; shot < interval; shot++)
 				{
-					Near(Damage(), 1.4f);
+					Near(Damage(), 2f);
 				}
-				Near(Damage(), 2.8f);
+				Near(Damage(), 4f);
 				Check(counter == 0, "Every eligible trigger pull must guarantee double damage and reset the counter.");
 			}
 		}
 		rank = 1;
-		counter = 8;
+		counter = 3;
 		rank = 3;
-		Near(Damage(), 2.8f);
+		Near(Damage(), 4f);
 		Check(counter == 0, "Reducing the interval must honor existing progress on the next shot.");
 	}
 
@@ -270,8 +299,8 @@ internal static class ShotModifierTests
 		);
 		var combined = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 0f);
 		var bulletDamage = 10f * weaponMultiplier * combined.CriticalDamageMultiplier;
-		Near(bulletDamage, 84f);
-		Near(bulletDamage * combined.SplashDamageMultiplier, 42f);
+		Near(bulletDamage, 120f);
+		Near(bulletDamage * combined.SplashDamageMultiplier, 120f);
 		Check(combined.AdditionalTargets == 1, "Critical damage must preserve piercing targets.");
 	}
 
@@ -282,14 +311,14 @@ internal static class ShotModifierTests
 			return id switch
 			{
 				GameModifier.FireRounds or GameModifier.FireSpread or GameModifier.ShockRounds => 1,
-				GameModifier.ShockChainChance => 8,
+				GameModifier.ShockChainChance => 2,
 				_ => 0
 			};
 		}
 		var fire = DamageEffectCatalog.Get(GameDamageType.Fire).Resolve(Stacks);
 		var criticalFire = fire.WithDamageMultiplier(multiplier: 2.5f);
-		Near(fire.DamagePerSecond, 5f);
-		Near(criticalFire.DamagePerSecond, 12.5f);
+		Near(fire.DamagePerSecond, 20f);
+		Near(criticalFire.DamagePerSecond, 50f);
 		Near(criticalFire.Duration, fire.Duration);
 		Near(criticalFire.ApplicationChance, fire.ApplicationChance);
 		Near(criticalFire.SpreadChance, fire.SpreadChance);
@@ -301,14 +330,14 @@ internal static class ShotModifierTests
 		effects.Apply(settings: criticalFire, source: "shooter", now: 0f);
 		float total = 0f;
 		effects.Advance(now: 1f, dealDamage: (stack, damage) => total += damage);
-		Near(total, 12.5f);
+		Near(total, 50f);
 		effects.Advance(now: 5f, dealDamage: (stack, damage) => total += damage);
-		Near(total, 62.5f);
+		Near(total, 250f);
 		var spread = new TimedDamageEffects<string>();
 		spread.Apply(settings: criticalFire, source: "shooter", now: 5f);
 		float spreadDamage = 0f;
 		spread.Advance(now: 6f, dealDamage: (stack, damage) => spreadDamage += damage);
-		Near(spreadDamage, 12.5f);
+		Near(spreadDamage, 50f);
 
 		var shock = DamageEffectCatalog.Get(GameDamageType.Electricity).Resolve(Stacks);
 		var criticalShock = shock.WithDamageMultiplier(multiplier: 2.5f);

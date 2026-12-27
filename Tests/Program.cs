@@ -20,6 +20,7 @@ var tests = new (string Name, Action Run)[]
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
+	("bonus bullets widen the fan up to a limit", ShotModifierTests.BulletFan),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
 	("cursor aim finds the bullet plane", PlayerAimTests.Points),
 	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),
@@ -58,6 +59,8 @@ var tests = new (string Name, Action Run)[]
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("enemy aggro expires without new hits", EnemyAggroTests.Expiry),
 	("enemies avoid swarmed players", EnemyAggroTests.CrowdedTarget),
+	("ranged enemies strafe away from crowded sides", RangedEnemySpacingTests.Spreading),
+	("ranged enemies strafe randomly when evenly spread", RangedEnemySpacingTests.Balanced),
 	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
 	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
 	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
@@ -378,8 +381,8 @@ static void Catalog()
 	Check(!ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Fire alone cannot unlock Wildfire.");
 	picks[GameModifier.FireSpread] = 1;
 	Check(ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Wildfire should unlock.");
-	picks[GameModifier.FireApplicationChance] = 8;
-	picks[GameModifier.FireSpreadChance] = 9;
+	picks[GameModifier.FireApplicationChance] = 2;
+	picks[GameModifier.FireSpreadChance] = 2;
 	Check(!ModifierCatalog.Get(GameModifier.FireApplicationChance).IsAvailable(Stacks), "Maxed chance must not be offered.");
 	Check(!ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Maxed spread must not be offered.");
 }
@@ -444,11 +447,11 @@ static void ExtraOptions()
 static void Vacuum()
 {
 	var vacuum = ModifierCatalog.Get(GameModifier.Vacuum);
-	Check(vacuum.MaxPicks == 5 && vacuum.Prerequisites.Count == 0, "Vacuum must have five ranks and no prerequisite.");
-	Check(vacuum.Name == "Vacuum" && vacuum.Description == "+20% base XP collection range per pick.", "Vacuum must describe its range increase.");
+	Check(vacuum.MaxPicks == 3 && vacuum.Prerequisites.Count == 0, "Vacuum must have three ranks and no prerequisite.");
+	Check(vacuum.Name == "Vacuum" && vacuum.Description == "+50% base XP collection range per pick.", "Vacuum must describe its range increase.");
 	Check(vacuum.Rarity == GameRarity.Common, "Vacuum must use the common bucket.");
-	Near(vacuum.Amount, 0.2f);
-	for (int rank = 0; rank <= 5; rank++)
+	Near(vacuum.Amount, 0.5f);
+	for (int rank = 0; rank <= 3; rank++)
 	{
 		int Stacks(GameModifier modifier)
 		{
@@ -460,12 +463,12 @@ static void Vacuum()
 		}
 
 		float multiplier = ModifierCatalog.ExperienceCollectionRangeMultiplier(Stacks);
-		Near(multiplier, 1f + rank * 0.2f);
-		Near(150f * multiplier, 150f + rank * 30f);
-		Check(vacuum.IsAvailable(Stacks) == (rank < 5), "Vacuum must stop appearing at rank five.");
+		Near(multiplier, 1f + rank * 0.5f);
+		Near(150f * multiplier, 150f + rank * 75f);
+		Check(vacuum.IsAvailable(Stacks) == (rank < 3), "Vacuum must stop appearing at rank three.");
 		var offer = ModifierCatalog.RollOffer(Stacks, () => 1f);
-		Check(offer.Contains(GameModifier.Vacuum) == (rank < 5), "Offers must include eligible Vacuum and exclude capped Vacuum.");
-		if (rank == 5)
+		Check(offer.Contains(GameModifier.Vacuum) == (rank < 3), "Offers must include eligible Vacuum and exclude capped Vacuum.");
+		if (rank == 3)
 		{
 			var rerolled = ModifierCatalog.RollOffer(
 				getModifierPickCount: Stacks,
@@ -476,7 +479,7 @@ static void Vacuum()
 		}
 	}
 
-	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(_ => 100), 2f);
+	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(_ => 100), 2.5f);
 	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(_ => -1), 1f);
 	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(modifier => modifier == GameModifier.AttackDamage ? 5 : 0), 1f);
 	var upgrades = GameStatCatalog.Sections.Single(section => section.Title == "Upgrades");
@@ -572,7 +575,7 @@ static void ExpandedRerolls()
 	var fullyUnlocked = ModifierCatalog.RollOffer(Stacks, () => 0f);
 	Check(fullyUnlocked.Count == 8, "Fully unlocked rank five must show eight choices.");
 	Check(ModifierCatalog.HasAlternativeOffer(Stacks, fullyUnlocked), "Vacuum must add an eligible reroll alternative.");
-	picks[GameModifier.Vacuum] = 5;
+	picks[GameModifier.Vacuum] = 3;
 	foreach (var modifier in ModifierCatalog.All.Where(modifier => modifier.EffectType == GameDamageType.Electricity))
 	{
 		picks[modifier.Id] = modifier.MaxPicks;
@@ -612,16 +615,16 @@ static void FireRolls()
 		var rolls = new Queue<float>(new[] { 0f, chance });
 		return DamageEffectCatalog.Roll(Stacks, () => rolls.Dequeue());
 	}
-	var fire = Roll(0.1999f) ?? throw new Exception("Below 20% must apply.");
-	Check(Roll(0.2f) == null && Roll(0.999f) == null, "Failed proc must stay physical.");
+	var fire = Roll(0.4999f) ?? throw new Exception("Below 50% must apply.");
+	Check(Roll(0.5f) == null && Roll(0.999f) == null, "Failed proc must stay physical.");
 	Near(fire.Duration, 5f);
-	Near(fire.DamagePerSecond, 5f);
-	Near(fire.ApplicationChance, 0.2f);
+	Near(fire.DamagePerSecond, 20f);
+	Near(fire.ApplicationChance, 0.5f);
 	Near(fire.SpreadChance, 0f);
 	Check(fire.MaxStacks == 1, "Default cap.");
 	picks[GameModifier.FireSpread] = 1;
-	picks[GameModifier.FireApplicationChance] = 8;
-	picks[GameModifier.FireSpreadChance] = 9;
+	picks[GameModifier.FireApplicationChance] = 2;
+	picks[GameModifier.FireSpreadChance] = 2;
 	picks[GameModifier.FireDuration] = 2;
 	picks[GameModifier.FireDamage] = 2;
 	picks[GameModifier.FireStacks] = 2;
@@ -629,7 +632,7 @@ static void FireRolls()
 	Near(upgraded.ApplicationChance, 1f);
 	Near(upgraded.SpreadChance, 1f);
 	Near(upgraded.Duration, 9f);
-	Near(upgraded.DamagePerSecond, 15f);
+	Near(upgraded.DamagePerSecond, 40f);
 	Check(upgraded.MaxStacks == 3, "Stack upgrade must raise cap.");
 	Near(fire.Duration, 5f);
 	Near(fire.SpreadChance, 0f);

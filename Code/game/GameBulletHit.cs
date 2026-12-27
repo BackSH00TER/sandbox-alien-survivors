@@ -29,11 +29,6 @@ internal static class GameBulletHit
 		var enemy = target as GameEnemy;
 		// Capture visibility and the hit hierarchy before a lethal hit creates a corpse.
 		var splashTargets = enemy.IsValid() && splashDamage > 0f ? FindSplashTargets(enemy) : null;
-		if (splashTargets != null)
-		{
-			shooter.ShowSplashImpact(target.WorldPosition);
-		}
-
 		if (enemy.IsValid())
 		{
 			enemy.SetAggroTarget(shooter);
@@ -53,6 +48,15 @@ internal static class GameBulletHit
 		if (effect != null && enemy.IsValid() && enemy.CanTakeDamage)
 		{
 			enemy.ApplyDamageEffect(effect, shooter);
+			if (effect.IsTimed)
+			{
+				// Enemies often die before the first tick, so a bullet deals one second of the effect on impact.
+				enemy.TakeDamage(
+					amount: effect.DamagePerSecond,
+					type: effect.Type,
+					attacker: shooter
+				);
+			}
 		}
 
 		if (splashTargets != null)

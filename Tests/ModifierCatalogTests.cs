@@ -195,7 +195,7 @@ internal static class ModifierCatalogTests
 		attackSpeed.ApplyTo(recipient);
 		Check(recipient.ModifierStacks(GameModifier.AttackSpeed) == 1, "Attack speed must add a stack.");
 		float attackRateMultiplier = ModifierCatalog.AttackRateMultiplier(recipient.ModifierStacks);
-		Near(attackRateMultiplier, 2f);
+		Near(attackRateMultiplier, 1.5f);
 		var vitality = ModifierCatalog.Get(GameModifier.Vitality);
 		vitality.ApplyTo(recipient);
 		Near(recipient.HealthGranted, 100f);
@@ -211,7 +211,7 @@ internal static class ModifierCatalogTests
 		}
 		Check(ModifierCatalog.OfferSize(recipient.ModifierStacks) == 4, "More Choices must affect the next offer.");
 		float collectionMultiplier = ModifierCatalog.ExperienceCollectionRangeMultiplier(recipient.ModifierStacks);
-		Near(collectionMultiplier, 1.2f);
+		Near(collectionMultiplier, 1.5f);
 		Near(recipient.HealthGranted, 100f);
 		var fireRounds = ModifierCatalog.Get(GameModifier.FireRounds);
 		Reject<InvalidOperationException>(() => fireRounds.ApplyTo(recipient));
