@@ -175,6 +175,11 @@ public abstract class GameEntity : Component
 		OnDamaged(hitDirection);
 		if (wasKill)
 		{
+			if (this is GameEnemy && IsDamageRoundInProgress)
+			{
+				SpreadDamageEffects(isDying: true);
+			}
+
 			ClearDamageEffects();
 			OnHealthDepleted();
 		}
@@ -346,7 +351,7 @@ public abstract class GameEntity : Component
 
 		if (allowSpread && this is GameEnemy && CanTakeDamage)
 		{
-			SpreadDamageEffects();
+			SpreadDamageEffects(isDying: false);
 		}
 	}
 
@@ -362,7 +367,7 @@ public abstract class GameEntity : Component
 		TakeDamage(amount, type: effectStack.Settings.Type, attacker: attacker);
 	}
 
-	private void SpreadDamageEffects()
+	private void SpreadDamageEffects(bool isDying)
 	{
 		var spreadEffectStacks = _damageEffects.Stacks
 			.Where(effectStack => effectStack.Settings.SpreadChance > 0f)
@@ -370,18 +375,18 @@ public abstract class GameEntity : Component
 			.Select(stacksByType => stacksByType.Last())
 			.ToArray();
 
-		// Each effect type gets one chance to spread per second, regardless of stack count.
+		// Each effect type gets one chance to spread per second and one on death, regardless of stack count.
 		// The newest spread-enabled application supplies the settings and original attacker.
 		foreach (var effectStack in spreadEffectStacks)
 		{
-			TrySpreadDamageEffect(effectStack);
+			TrySpreadDamageEffect(effectStack: effectStack, isDying: isDying);
 		}
 	}
 
-	private void TrySpreadDamageEffect(TimedDamageStack<GameEntity> effectStack)
+	private void TrySpreadDamageEffect(TimedDamageStack<GameEntity> effectStack, bool isDying)
 	{
 		var settings = effectStack.Settings;
-		if (Time.Now < _nextSpreadTimes[settings.Type])
+		if (!isDying && Time.Now < _nextSpreadTimes[settings.Type])
 		{
 			return;
 		}

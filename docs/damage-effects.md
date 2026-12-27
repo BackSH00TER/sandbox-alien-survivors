@@ -144,13 +144,15 @@ participate in bullet rolls. Other types are not implemented or offered yet.
 | Fire Rounds | None | Unlock fire bullets; one-time pick |
 | Ignition Chance | Fire Rounds | +25 percentage points bullet chance, up to 100% |
 | Lasting Flames | Fire Rounds | +2 seconds per application |
-| Hotter Flames | Fire Rounds | +10 damage/second per application |
+| Hotter Flames | Fire Rounds | +10 damage on impact and per second, per application |
 | Layered Flames | Fire Rounds | +1 simultaneous stack |
 | Spreading Flames | Fire Rounds | Unlock spread; one-time pick |
 | Wildfire | Spreading Flames | +25 percentage points spread chance, up to 100% |
 
 Initial fire: 50% bullet chance, 5 seconds, 20 damage/second, one stack.
-Spread starts at 25% per second within 120 world units (s&box units are inches).
+A fire bullet also deals one second of burn damage on impact, because enemies often
+die before the first tick. Spread starts at 50%, rolled each second and again when a
+burning enemy dies, within 120 world units (s&box units are inches).
 Defaults and bullet color live in `DamageEffectCatalog`; upgrade increments,
 pick caps, prerequisites, effects, presentation and rarity buckets live in `ModifierCatalog`.
 Upgrade factory calls use C# named arguments (`stat:`, `amount:`, `prerequisite:`)
@@ -390,7 +392,7 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
   each application's damage tick spends `FireArmorCost`, with partial protection
   controlled by `ArmorDamageOverflow`. Physical bullet impact spends physical armor
   separately; a surviving enemy can still ignite after armor blocks that impact.
-- Once per second, each burning enemy rolls spread once per effect type, using
+- Once per second and on death, each burning enemy rolls spread once per effect type, using
   its newest spread-enabled application's settings and original attacker. On
   success, one randomly selected living, damageable enemy within range and line of
   sight receives a fresh application. Already burning enemies qualify only below

@@ -53,6 +53,15 @@ internal static class GameBulletHit
 		if (effect != null && enemy.IsValid() && enemy.CanTakeDamage)
 		{
 			enemy.ApplyDamageEffect(effect, shooter);
+			if (effect.IsTimed)
+			{
+				// Enemies often die before the first tick, so a bullet deals one second of the effect on impact.
+				enemy.TakeDamage(
+					amount: effect.DamagePerSecond,
+					type: effect.Type,
+					attacker: shooter
+				);
+			}
 		}
 
 		if (splashTargets != null)

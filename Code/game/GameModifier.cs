@@ -132,7 +132,7 @@ public static class ModifierCatalog
 			Id = GameModifier.FireRounds,
 			Icon = "local_fire_department",
 			Name = "Fire Rounds",
-			Description = "50% of bullets burn for 20 damage/sec for 5 sec (1 stack initially).",
+			Description = "50% of bullets deal 20 fire damage, then burn for 20 damage/sec for 5 sec (1 stack initially).",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
 			Category = ModifierCategory.Fire,
@@ -157,7 +157,7 @@ public static class ModifierCatalog
 		FireUpgrade(
 			id: GameModifier.FireDamage,
 			name: "Hotter Flames",
-			description: "+10 burn damage/sec per stack.",
+			description: "+10 fire damage on hit and per second.",
 			stat: DamageEffectStat.DamagePerSecond,
 			amount: 10f
 		),
@@ -173,7 +173,7 @@ public static class ModifierCatalog
 			Id = GameModifier.FireSpread,
 			Icon = "local_fire_department",
 			Name = "Spreading Flames",
-			Description = "Burning enemies have a 25% chance/sec to spread fire within 120 units.",
+			Description = "Burning enemies have a 50% chance to spread fire within 120 units each second and on death.",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
 			Category = ModifierCategory.Fire,
@@ -187,7 +187,7 @@ public static class ModifierCatalog
 			description: "+25% fire spread chance (max 100%).",
 			stat: DamageEffectStat.SpreadChance,
 			amount: 0.25f,
-			maxPicks: 3,
+			maxPicks: 2,
 			prerequisite: GameModifier.FireSpread
 		),
 		new ModifierDefinition

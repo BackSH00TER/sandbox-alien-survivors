@@ -379,7 +379,7 @@ static void Catalog()
 	picks[GameModifier.FireSpread] = 1;
 	Check(ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Wildfire should unlock.");
 	picks[GameModifier.FireApplicationChance] = 2;
-	picks[GameModifier.FireSpreadChance] = 3;
+	picks[GameModifier.FireSpreadChance] = 2;
 	Check(!ModifierCatalog.Get(GameModifier.FireApplicationChance).IsAvailable(Stacks), "Maxed chance must not be offered.");
 	Check(!ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Maxed spread must not be offered.");
 }
@@ -621,7 +621,7 @@ static void FireRolls()
 	Check(fire.MaxStacks == 1, "Default cap.");
 	picks[GameModifier.FireSpread] = 1;
 	picks[GameModifier.FireApplicationChance] = 2;
-	picks[GameModifier.FireSpreadChance] = 3;
+	picks[GameModifier.FireSpreadChance] = 2;
 	picks[GameModifier.FireDuration] = 2;
 	picks[GameModifier.FireDamage] = 2;
 	picks[GameModifier.FireStacks] = 2;

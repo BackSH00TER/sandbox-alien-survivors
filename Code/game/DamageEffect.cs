@@ -118,7 +118,7 @@ public static class DamageEffectCatalog
 			ApplicationChance = 0.5f,
 			Duration = 5f,
 			DamagePerSecond = 20f,
-			SpreadChance = 0.25f,
+			SpreadChance = 0.5f,
 			SpreadRadius = 120f
 		},
 		new DamageEffectDefinition

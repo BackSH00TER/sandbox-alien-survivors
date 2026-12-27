@@ -163,12 +163,6 @@ public sealed class GameEnemySpawner : Component
 			var distanceRange = MaximumPlayerDistance - MinimumPlayerDistance;
 			var distance = MinimumPlayerDistance + distanceRange * (float)_random.NextDouble();
 			var candidate = target.WorldPosition + RandomDirection() * distance;
-			var isTooClose = players.Any(player => player.WorldPosition.Distance(candidate) < MinimumPlayerDistance);
-			if (isTooClose)
-			{
-				continue;
-			}
-
 			var path = Scene.NavMesh.CalculatePath(new Sandbox.Navigation.CalculatePathRequest
 			{
 				Start = candidate,
@@ -179,7 +173,15 @@ public sealed class GameEnemySpawner : Component
 				continue;
 			}
 
-			position = candidate;
+			// The path starts at the walkable point nearest the candidate, which may itself be inside a house.
+			var landingPosition = path.Points[0].Position;
+			var isTooClose = players.Any(player => player.WorldPosition.Distance(landingPosition) < MinimumPlayerDistance);
+			if (isTooClose)
+			{
+				continue;
+			}
+
+			position = landingPosition;
 			return true;
 		}
 
