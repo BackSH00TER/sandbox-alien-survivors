@@ -933,6 +933,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		Controller.Renderer.Set("holdtype", holdType);
 		Controller.Renderer.Set("b_attack", true);
+		GetComponent<CharacterLocomotion>()?.PlayRecoil();
 	}
 
 	protected override void OnPreRender()

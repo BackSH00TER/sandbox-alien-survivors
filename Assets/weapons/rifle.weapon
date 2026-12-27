@@ -7,6 +7,7 @@
   "Range": 800,
   "ProjectileSpeed": 650,
   "ProjectileRadius": 2,
+  "Recoil": 0.6,
   "HoldType": "Rifle",
   "FireSound": "sounds/weapon_rifle.sound",
   "WorldModel": {

@@ -7,6 +7,8 @@ public sealed class GamePlayerHeldWeaponModel : Component
 	private GameObject _model;
 	private ModelRenderer _authoredRenderer;
 	private Vector3 _muzzleOffset;
+	// Where the weapon points before recoil, so the kick never moves shots or the cursor aim.
+	private Transform _aimedTransform;
 	private bool _missingAttachmentLogged;
 	private bool _missingMuzzleLogged;
 	private LineRenderer _laser;
@@ -53,7 +55,9 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 		_laser.Enabled = true;
 		_laser.Width = _player.LaserWidth;
-		_laser.VectorPoints[0] = position;
+		// Start at the visibly recoiled muzzle while the rest of the laser stays steady.
+		var localMuzzle = _aimedTransform.PointToLocal(position);
+		_laser.VectorPoints[0] = _model.WorldTransform.PointToWorld(localMuzzle);
 		// Follow the visible bullet: down to its collision path at the reticle, then level to the end of its range.
 		var range = _player.EffectiveAttackRange;
 		var bendDistance = System.MathF.Min(aimDistance, range);
@@ -129,7 +133,9 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 		_model.Enabled = true;
 		transform.Scale = Vector3.One;
-		_model.WorldTransform = transform.ToWorld(_weapon.HoldOffset);
+		_aimedTransform = transform.ToWorld(_weapon.HoldOffset);
+		var recoiledHand = locomotion.ApplyHandRecoil(transform);
+		_model.WorldTransform = recoiledHand.ToWorld(_weapon.HoldOffset);
 		_missingAttachmentLogged = false;
 		return true;
 	}
@@ -299,11 +305,11 @@ public sealed class GamePlayerHeldWeaponModel : Component
 				return false;
 			}
 
-			position = _model.WorldTransform.PointToWorld(muzzle.Position);
+			position = _aimedTransform.PointToWorld(muzzle.Position);
 			return true;
 		}
 
-		position = _model.WorldTransform.PointToWorld(_muzzleOffset);
+		position = _aimedTransform.PointToWorld(_muzzleOffset);
 		return true;
 	}
 
