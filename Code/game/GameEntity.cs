@@ -575,6 +575,9 @@ public abstract class GameEntity : Component
 	{
 	}
 
+	/// <summary>Host only. True while a punch is dealing its damage, since the punch has its own impact sound.</summary>
+	protected bool IsTakingPunch { get; private set; }
+
 	protected void Punch<T>(PlayerController controller, float range, float damage) where T : GameEntity
 	{
 		T target = null;
@@ -615,7 +618,16 @@ public abstract class GameEntity : Component
 
 		if (target != null)
 		{
-			target.TakeDamage(damage, (target.WorldPosition - WorldPosition).Normal, GameDamageType.Physical, this);
+			GameSounds.Broadcast(path: GameSounds.EnemyPunch, position: target.WorldPosition);
+			var hitDirection = (target.WorldPosition - WorldPosition).Normal;
+			target.IsTakingPunch = true;
+			target.TakeDamage(
+				amount: damage,
+				hitDirection: hitDirection,
+				type: GameDamageType.Physical,
+				attacker: this
+			);
+			target.IsTakingPunch = false;
 		}
 	}
 

@@ -34,6 +34,7 @@ public sealed class GameBossEvent : Component, IGameEventAction
 
 		round.Boss = boss;
 		round.BossSpawned = true;
+		GameSounds.Broadcast(path: GameSounds.BossArrive, position: boss.WorldPosition);
 		return true;
 	}
 }

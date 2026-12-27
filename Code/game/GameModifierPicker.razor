@@ -18,7 +18,7 @@
 				RarityBucket rarity = ModifierCatalog.GetRarity(definition.Rarity);
 				int ownedPicks = player.ModifierStacks(option);
 				string maxPicks = definition.MaxPicks == int.MaxValue ? "∞" : definition.MaxPicks.ToString();
-				<button class="modifier-card rarity-@rarity.Id category-@definition.Category" @onclick="@(() => player.SelectModifier(offerId, option))">
+				<button class="modifier-card rarity-@rarity.Id category-@definition.Category" @onclick="@(() => Select(player, offerId, option))">
 					<div class="modifier-rarity">@rarity.Name</div>
 					<div class="modifier-count" tooltip="Owned / maximum">@ownedPicks / @maxPicks</div>
 					<div class="modifier-type">
@@ -37,7 +37,7 @@
 			}
 		</div>
 		<button class="reroll-button @(!player.CanRerollModifiers ? "unavailable" : "")"
-				disabled="@(!player.CanRerollModifiers)" @onclick="@(() => player.RerollModifiers(offerId))">
+				disabled="@(!player.CanRerollModifiers)" @onclick="@(() => Reroll(player, offerId))">
 			@($"R: Reroll (1 die) | {player.RerollDice} available")
 		</button>
 		@if (player.PendingModifierChoices > 1)
@@ -62,7 +62,7 @@
 
 		if (Input.Pressed("RerollModifiers") && _player.CanRerollModifiers)
 		{
-			_player.RerollModifiers(_player.ModifierOfferId);
+			Reroll(player: _player, offerId: _player.ModifierOfferId);
 			return;
 		}
 
@@ -73,9 +73,29 @@
 				continue;
 			}
 
-			_player.SelectModifier(_player.ModifierOfferId, _player.ModifierOptions[index]);
+			Select(
+				player: _player,
+				offerId: _player.ModifierOfferId,
+				modifier: _player.ModifierOptions[index]
+			);
 			break;
 		}
+	}
+
+	private static void Select(
+		GamePlayer player,
+		int offerId,
+		GameModifier modifier
+	)
+	{
+		GameSounds.Play(GameSounds.Click);
+		player.SelectModifier(offerId: offerId, modifier: modifier);
+	}
+
+	private static void Reroll(GamePlayer player, int offerId)
+	{
+		GameSounds.Play(GameSounds.Click);
+		player.RerollModifiers(offerId);
 	}
 
 	protected override int BuildHash()
