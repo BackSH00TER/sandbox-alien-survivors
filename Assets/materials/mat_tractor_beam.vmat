@@ -1,0 +1,8 @@
+
+Layer0
+{
+	shader "shaders/tractor_beam.shader"
+
+	g_vBeamColor "[0.050000 0.550000 1.000000 0.000000]"
+	g_vCoreColor "[0.250000 0.950000 1.000000 0.000000]"
+}
