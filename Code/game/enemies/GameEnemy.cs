@@ -485,6 +485,28 @@ public class GameEnemy : GameEntity
 		PlayHitReaction(hitDirection);
 	}
 
+	protected override void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
+		// Damage over time has no direction; only its killing tick sprays blood.
+		if (isKill || !hitDirection.IsNearZeroLength)
+		{
+			ShowBloodSplatter(hitDirection: hitDirection, isKill: isKill);
+		}
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly | NetFlags.Unreliable)]
+	private void ShowBloodSplatter(Vector3 hitDirection, bool isKill)
+	{
+		var bodyHeight = Controller.IsValid() ? Controller.BodyHeight : 72f;
+		var blood = Scene.GetSystem<GameBloodSplatterSystem>();
+		blood.Splatter(
+			position: WorldPosition + Vector3.Up * bodyHeight * 0.6f,
+			direction: hitDirection,
+			scale: (bodyHeight / 72f).Clamp(0.6f, 3f),
+			isKill: isKill
+		);
+	}
+
 	[Rpc.Broadcast(NetFlags.HostOnly)]
 	private void PlayHitReaction(Vector3 hitDirection)
 	{
