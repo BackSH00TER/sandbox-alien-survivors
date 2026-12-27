@@ -92,6 +92,7 @@ var tests = new (string Name, Action Run)[]
 	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
 	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
+	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),

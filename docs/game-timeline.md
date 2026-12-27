@@ -18,6 +18,11 @@ Events beyond the right edge appear as smaller pipeline icons. Their tiny
 the time until they occur. For example, a boss due at 5:00 starts in the
 pipeline with `4 min` and enters the view at 3:18.
 
+The round clock, schedule, recorded moments, and end state are synchronized by
+`GameRoundState`, a network-spawned child the host creates at round start. Do not
+add `[Sync]` properties to `GameManager`: the scene-authored manager is
+snapshot-only, so clients never receive later changes to them.
+
 `GameManager.TimelineEvents` reads all events, including the boss, from replicated
 world-event schedules. Events use their scheduled time until they
 successfully spawn, then their actual arrival time. Failed spawns retry once
