@@ -12,6 +12,7 @@ public sealed partial class GameWeaponDefinition : GameResource
 	[Property, Range(1f, 10000f)] public float Range { get; set; } = 600f;
 	[Property, Range(1f, 10000f)] public float ProjectileSpeed { get; set; } = 450f;
 	[Property, Range(0.1f, 16f)] public float ProjectileRadius { get; set; } = 2f;
+	[Property, Range(0f, 3f), Description("Strength of the visual kick on each shot. Does not affect accuracy.")] public float Recoil { get; set; } = 1f;
 	[Property] public Sandbox.Citizen.CitizenAnimationHelper.HoldTypes HoldType { get; set; }
 		= Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Pistol;
 	[Property, Description("Played for everyone each time the weapon fires.")] public SoundEvent FireSound { get; set; }
@@ -27,7 +28,8 @@ public sealed partial class GameWeaponDefinition : GameResource
 			|| !float.IsFinite(Damage) || Damage <= 0f
 			|| !float.IsFinite(Range) || Range <= 0f
 			|| !float.IsFinite(ProjectileSpeed) || ProjectileSpeed <= 0f
-			|| !float.IsFinite(ProjectileRadius) || ProjectileRadius <= 0f)
+			|| !float.IsFinite(ProjectileRadius) || ProjectileRadius <= 0f
+			|| !float.IsFinite(Recoil) || Recoil < 0f)
 		{
 			Log.Error($"Weapon '{ResourcePath}' has invalid firing stats.");
 			return false;

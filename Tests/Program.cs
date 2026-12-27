@@ -26,6 +26,8 @@ var tests = new (string Name, Action Run)[]
 	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),
 	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
 	("visible shots meet their collision path at the cursor", PlayerAimTests.VisualHeights),
+	("weapon recoil snaps back and recovers", WeaponRecoilTests.Cycle),
+	("rapid fire keeps recoil smooth and bounded", WeaponRecoilTests.RapidFire),
 	("projectile collision filters exclude player tags without scanning players", ProjectileCollisionTests.Filters),
 	("projectile player tags cover controller physics shapes at startup", ProjectileCollisionTests.PlayerCollisionTags),
 	("projectile muzzle clearance and travel share collision and damage rules", ProjectileCollisionTests.SharedSweeps),
