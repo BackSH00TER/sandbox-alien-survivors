@@ -108,11 +108,12 @@ public static class ModifierCatalog
 			Id = GameModifier.AttackSpeed,
 			Icon = "bolt",
 			Name = "Rapid Strikes",
-			Description = "+100% attack rate per pick.",
+			Description = "+50% base attack rate per pick.",
 			InventoryClass = "attackspeed",
 			Category = ModifierCategory.Base,
 			Rarity = GameRarity.Common,
-			Amount = 1f
+			Amount = 0.5f,
+			MaxPicks = 5
 		},
 		new ModifierDefinition
 		{
@@ -131,7 +132,7 @@ public static class ModifierCatalog
 			Id = GameModifier.FireRounds,
 			Icon = "local_fire_department",
 			Name = "Fire Rounds",
-			Description = "20% of bullets burn for 5 damage/sec for 5 sec (1 stack initially).",
+			Description = "50% of bullets burn for 10 damage/sec for 5 sec (1 stack initially).",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
 			Category = ModifierCategory.Fire,
@@ -141,10 +142,10 @@ public static class ModifierCatalog
 		FireUpgrade(
 			id: GameModifier.FireApplicationChance,
 			name: "Ignition Chance",
-			description: "+10% burn chance per bullet (max 100%).",
+			description: "+25% burn chance per bullet (max 100%).",
 			stat: DamageEffectStat.ApplicationChance,
-			amount: 0.1f,
-			maxPicks: 8
+			amount: 0.25f,
+			maxPicks: 2
 		),
 		FireUpgrade(
 			id: GameModifier.FireDuration,
@@ -156,9 +157,9 @@ public static class ModifierCatalog
 		FireUpgrade(
 			id: GameModifier.FireDamage,
 			name: "Hotter Flames",
-			description: "+5 burn damage/sec per stack.",
+			description: "+10 burn damage/sec per stack.",
 			stat: DamageEffectStat.DamagePerSecond,
-			amount: 5f
+			amount: 10f
 		),
 		FireUpgrade(
 			id: GameModifier.FireStacks,
@@ -204,17 +205,17 @@ public static class ModifierCatalog
 			Id = GameModifier.Vacuum,
 			Icon = "air",
 			Name = "Vacuum",
-			Description = "+20% base XP collection range per pick.",
+			Description = "+50% base XP collection range per pick.",
 			Rarity = GameRarity.Common,
-			Amount = 0.2f,
-			MaxPicks = 5
+			Amount = 0.5f,
+			MaxPicks = 3
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.ShockRounds,
 			Icon = "electric_bolt",
 			Name = "Shock Rounds",
-			Description = "20% of bullets shock for 10 damage. 20% chance to chain once within 180 units.",
+			Description = "50% of bullets shock for 10 damage. 50% chance to chain once within 180 units.",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
 			Category = ModifierCategory.Lightning,
@@ -224,25 +225,25 @@ public static class ModifierCatalog
 		ShockUpgrade(
 			id: GameModifier.ShockApplicationChance,
 			name: "Static Charge",
-			description: "+10% shock chance per bullet (max 100%).",
+			description: "+25% shock chance per bullet (max 100%).",
 			stat: DamageEffectStat.ApplicationChance,
-			amount: 0.1f,
-			maxPicks: 8
+			amount: 0.25f,
+			maxPicks: 2
 		),
 		ShockUpgrade(
 			id: GameModifier.ShockDamage,
 			name: "High Voltage",
-			description: "+5 base shock damage. Each hop loses 10% base damage (min 10%).",
+			description: "+10 base shock damage. Each hop loses 10% base damage (min 10%).",
 			stat: DamageEffectStat.InstantDamage,
-			amount: 5f
+			amount: 10f
 		),
 		ShockUpgrade(
 			id: GameModifier.ShockChainChance,
 			name: "Conductivity",
-			description: "+10% chain chance per hop (max 100%).",
+			description: "+25% chain chance per hop (max 100%).",
 			stat: DamageEffectStat.ChainChance,
-			amount: 0.1f,
-			maxPicks: 8
+			amount: 0.25f,
+			maxPicks: 2
 		),
 		ShockUpgrade(
 			id: GameModifier.ShockChains,
@@ -256,67 +257,67 @@ public static class ModifierCatalog
 			Id = GameModifier.AttackDamage,
 			Icon = "swords",
 			Name = "Heavy Rounds",
-			Description = "+20% base weapon damage per pick.",
+			Description = "+50% base weapon damage per pick.",
 			Category = ModifierCategory.Base,
 			Rarity = GameRarity.Common,
-			Amount = 0.2f
+			Amount = 0.5f
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.MoveSpeed,
 			Icon = "directions_run",
 			Name = "Fleet Footed",
-			Description = "+10% base movement speed per pick.",
+			Description = "+15% base movement speed per pick.",
 			Rarity = GameRarity.Common,
-			Amount = 0.1f
+			Amount = 0.15f
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.HealthPickupBonus,
 			Icon = "healing",
 			Name = "Better Medicine",
-			Description = "+25% base healing from health pickups.",
+			Description = "+50% base healing from health pickups.",
 			Category = ModifierCategory.Health,
 			Rarity = GameRarity.Common,
-			Amount = 0.25f
+			Amount = 0.5f
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.HealthRegeneration,
 			Icon = "health_and_safety",
 			Name = "Regeneration",
-			Description = "Restore 1 health/sec per pick while alive.",
+			Description = "Restore 2 health/sec per pick while alive.",
 			Category = ModifierCategory.Health,
 			Rarity = GameRarity.Common,
-			Amount = 1f
+			Amount = 2f
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.ArmorPickupBonus,
 			Icon = "shield",
 			Name = "Armor Salvager",
-			Description = "+25% base armor from pickups, rounded up.",
+			Description = "+50% base armor from pickups, rounded up.",
 			Rarity = GameRarity.Common,
-			Amount = 0.25f
+			Amount = 0.5f
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.SplashChance,
 			Icon = "blur_on",
 			Name = "Splash Rounds",
-			Description = "+10% splash chance per bullet (max 100%). Deals 50% bullet damage within 60 units; walls block.",
+			Description = "+25% splash chance per bullet (max 100%). Deals 50% bullet damage within 60 units; walls block.",
 			Rarity = GameRarity.Common,
-			Amount = 0.1f,
-			MaxPicks = 10
+			Amount = 0.25f,
+			MaxPicks = 4
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.SplashDamage,
 			Icon = "flare",
 			Name = "Bigger Splash",
-			Description = "+25% bullet damage as splash. Does not increase radius.",
+			Description = "+50% bullet damage as splash. Does not increase radius.",
 			Rarity = GameRarity.Common,
-			Amount = 0.25f,
+			Amount = 0.5f,
 			Prerequisites = Array.AsReadOnly(new[] { GameModifier.SplashChance })
 		},
 		new ModifierDefinition
@@ -324,10 +325,10 @@ public static class ModifierCatalog
 			Id = GameModifier.PierceChance,
 			Icon = "double_arrow",
 			Name = "Piercing Rounds",
-			Description = "+10% pierce chance per bullet (max 100%). Initially hits 1 extra enemy; walls and crates block.",
+			Description = "+25% pierce chance per bullet (max 100%). Initially hits 1 extra enemy; walls and crates block.",
 			Rarity = GameRarity.Common,
-			Amount = 0.1f,
-			MaxPicks = 10
+			Amount = 0.25f,
+			MaxPicks = 4
 		},
 		new ModifierDefinition
 		{
@@ -354,19 +355,19 @@ public static class ModifierCatalog
 			Id = GameModifier.ExtraBullets,
 			Icon = "filter_none",
 			Name = "Bonus Volley",
-			Description = "+10% chance and +1 bonus bullet per pick (max 100% chance).",
+			Description = "+50% chance and +1 bonus bullet per pick (max 100% chance).",
 			Rarity = GameRarity.Common,
-			Amount = 0.1f
+			Amount = 0.5f
 		},
 		new ModifierDefinition
 		{
 			Id = GameModifier.EmpoweredShots,
 			Icon = "crisis_alert",
 			Name = "Power Shot",
-			Description = "Every 10th trigger pull doubles bullet damage. Further picks shorten the interval by 1 (min 1).",
+			Description = "Every 5th trigger pull doubles bullet damage. Further picks shorten the interval by 1 (min 1).",
 			Rarity = GameRarity.Common,
 			Amount = 1f,
-			MaxPicks = 10
+			MaxPicks = 5
 		},
 		new ModifierDefinition
 		{

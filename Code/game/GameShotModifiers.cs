@@ -16,6 +16,8 @@ public static class GameShotModifiers
 	public const float SlowMultiplier = 0.5f;
 	public const float BaseCritChance = 0.05f;
 	public const float BaseCritDamage = 2f;
+	/// <summary>Trigger pulls between power shots before any upgrade; each Power Shot pick shortens it by one.</summary>
+	public const int BasePowerShotInterval = 6;
 
 	public static float CritChance(Func<GameModifier, int> stacks)
 	{
@@ -99,7 +101,7 @@ public static class GameShotModifiers
 		}
 
 		shotsSincePowerShot++;
-		if (shotsSincePowerShot >= 11 - ranks)
+		if (shotsSincePowerShot >= BasePowerShotInterval - ranks)
 		{
 			shotsSincePowerShot = 0;
 			multiplier *= 2f;

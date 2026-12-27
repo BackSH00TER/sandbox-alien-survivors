@@ -40,7 +40,7 @@ fire/shock selection probabilities, upgrade offers and projectile colors are unc
 
 ## Common combat and survival modifiers
 
-Existing Rapid Strikes (+100% attack rate) and
+Existing Rapid Strikes (+50% base attack rate, capped at 5 picks) and
 Vitality (+100 maximum health and healing) retain their behavior. New modifiers
 are all Common; no damage-type conversion modifiers were added.
 These combat and survival upgrades use explicit `ModifierDefinition` initializers
@@ -56,18 +56,18 @@ rarity weights or modifier eligibility.
 
 | Upgrade | Benefit per pick |
 | --- | --- |
-| Heavy Rounds | +20% base weapon damage |
-| Fleet Footed | +10% base player movement speed |
-| Better Medicine | +25% base health pickup healing |
-| Regeneration | +1 health/second while alive and the round is in progress |
-| Armor Salvager | +25% base armor pickup amount, rounded up |
-| Splash Rounds | +10 percentage points splash chance per bullet; capped at 10 picks |
-| Bigger Splash | Requires Splash Rounds; +25 percentage points splash damage |
-| Piercing Rounds | +10 percentage points piercing chance per bullet; capped at 10 picks |
+| Heavy Rounds | +50% base weapon damage |
+| Fleet Footed | +15% base player movement speed |
+| Better Medicine | +50% base health pickup healing |
+| Regeneration | +2 health/second while alive and the round is in progress |
+| Armor Salvager | +50% base armor pickup amount, rounded up |
+| Splash Rounds | +25 percentage points splash chance per bullet; capped at 4 picks |
+| Bigger Splash | Requires Splash Rounds; +50 percentage points splash damage |
+| Piercing Rounds | +25 percentage points piercing chance per bullet; capped at 4 picks |
 | Deep Penetration | Requires Piercing Rounds; +1 additional pierced enemy |
 | Slowing Rounds | One-time unlock; direct hits slow movement by 50% for 2 seconds |
-| Bonus Volley | +10 percentage points chance per trigger pull and +1 bonus bullet |
-| Power Shot | First pick guarantees double damage every 10th trigger pull; each further pick shortens the interval by 1, capped at 10 picks |
+| Bonus Volley | +50 percentage points chance per trigger pull and +1 bonus bullet |
+| Power Shot | First pick guarantees double damage every 5th trigger pull; each further pick shortens the interval by 1, capped at 5 picks |
 | Critical Chance | +20 percentage points critical chance per bullet; capped at 5 picks with chance clamped to 100% |
 | Critical Damage | +50 percentage points critical damage: 200% to 250%, then 300%, with no pick cap |
 
@@ -96,7 +96,7 @@ Player health text displays whole numbers, rounded down; fractional health and
 regeneration remain unchanged internally, and the health bar still fills smoothly.
 Better Medicine affects pickups only, not regeneration, Vitality, or revives.
 Armor eligibility and collection both use the boosted, rounded amount and reject
-integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 7.
+integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
 their settings for its lifetime. Splash deals 50% of that bullet's damage by
@@ -142,14 +142,14 @@ participate in bullet rolls. Other types are not implemented or offered yet.
 | Upgrade | Prerequisite | Benefit |
 | --- | --- | --- |
 | Fire Rounds | None | Unlock fire bullets; one-time pick |
-| Ignition Chance | Fire Rounds | +10 percentage points bullet chance, up to 100% |
+| Ignition Chance | Fire Rounds | +25 percentage points bullet chance, up to 100% |
 | Lasting Flames | Fire Rounds | +2 seconds per application |
-| Hotter Flames | Fire Rounds | +5 damage/second per application |
+| Hotter Flames | Fire Rounds | +10 damage/second per application |
 | Layered Flames | Fire Rounds | +1 simultaneous stack |
 | Spreading Flames | Fire Rounds | Unlock spread; one-time pick |
 | Wildfire | Spreading Flames | +10 percentage points spread chance, up to 100% |
 
-Initial fire: 20% bullet chance, 5 seconds, 5 damage/second, one stack.
+Initial fire: 50% bullet chance, 5 seconds, 10 damage/second, one stack.
 Spread starts at 10% per second within 120 world units (s&box units are inches).
 Defaults and bullet color live in `DamageEffectCatalog`; upgrade increments,
 pick caps, prerequisites, effects, presentation and rarity buckets live in `ModifierCatalog`.
@@ -165,15 +165,15 @@ by its pick count; these player picks are distinct from effect stacks on a targe
 | Upgrade | Prerequisite | Benefit |
 | --- | --- | --- |
 | Shock Rounds | None | Unlock shock bullets and one possible chain; one-time pick |
-| Static Charge | Shock Rounds | +10 percentage points shock bullet chance, up to 100% |
-| High Voltage | Shock Rounds | +5 base electric damage before chain falloff |
-| Conductivity | Shock Rounds | +10 percentage points chain chance per hop, up to 100% |
+| Static Charge | Shock Rounds | +25 percentage points shock bullet chance, up to 100% |
+| High Voltage | Shock Rounds | +10 base electric damage before chain falloff |
+| Conductivity | Shock Rounds | +25 percentage points chain chance per hop, up to 100% |
 | Chain Reaction | Shock Rounds | +1 additional enemy and +60 units chain range per hop |
 
-Initial shock: 20% bullet chance, 10 instant electric damage, and a 20% chance
+Initial shock: 50% bullet chance, 10 instant electric damage, and a 50% chance
 to chain to one additional enemy within 180 units. Chaining is included in the
 initial unlock, not gated behind a separate modifier. All shock modifiers are Common.
-Chance upgrades each stop appearing after eight picks; the other upgrades repeat.
+Chance upgrades each stop appearing after two picks; the other upgrades repeat.
 
 The shared bullet draw chooses one unlocked effect with equal default weight, then
 rolls only that effect's application chance. Owning both fire and shock therefore
@@ -278,7 +278,7 @@ the normal pickup range, line-of-sight and expiration rules.
 
 Health, armor, reroll dice and flare drops also use the XP magnet's 150-unit base
 attraction range and proximity-based movement speed. Vacuum upgrades increase this
-range by 20% per rank, up to 300 units at rank five, just like XP. Loot only moves
+range by 50% per rank, up to 375 units at rank three, just like XP. Loot only moves
 toward active, living players with line of sight; its existing contact collection
 rules still apply. Attraction and contact collection share eligibility checks:
 full-health players do not attract health, flares stay put while nobody is dead,
@@ -483,7 +483,7 @@ one enemy component: the base for melee, or the appropriate subclass for a varia
 Edit inherited health, movement, melee and XP settings on that component, alongside
 the subclass's projectile, explosion or stun settings. Edit the prefab hierarchy
 for models, clothing, colliders and scale; the boss prefab owns its 1.8 scale,
-1000 health, 25 punch damage and reduced hit-reaction strength.
+3000 health, 25 punch damage and reduced hit-reaction strength.
 
 The spawner selects a prefab using the existing exploder-first probability rules,
 then clones it disabled, applies deployment settings, enables it and network-spawns

@@ -157,7 +157,7 @@
             "prefab": "prefabs/game_enemy_exploding.prefab"
           },
           "MaxEnemies": 300,
-          "MinimumSpawnInterval": 0.6,
+          "MinimumSpawnInterval": 0.3,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
           "OnComponentEnabled": null,
@@ -171,7 +171,7 @@
           },
           "SpawnInterval": 1,
           "SpawnRadius": 400,
-          "SpawnRampDuration": 60
+          "SpawnRampDuration": 240
         }
       ],
       "Children": []

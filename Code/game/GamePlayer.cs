@@ -31,8 +31,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 	[Property, Group("Debug")] public bool ShowAttackDebug { get; set; } = true;
 
-	[Group("Experience")][Property, Range(1, 1000)] public int BaseExperienceToLevel { get; set; } = 5;
-	[Group("Experience")][Property, Range(0, 1000)] public int ExperienceGrowthPerLevel { get; set; } = 5;
+	[Group("Experience")][Property, Range(1, 1000)] public int BaseExperienceToLevel { get; set; } = 4;
+	[Group("Experience")][Property, Range(0, 1000)] public int ExperienceGrowthPerLevel { get; set; } = 3;
 
 	[Sync(SyncFlags.FromHost)] public int Level { get; private set; } = 1;
 	[Sync(SyncFlags.FromHost)]
@@ -114,7 +114,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	public float EffectiveAttackInterval => EquippedWeapon == null ? 0f
-		: System.MathF.Max(0.1f, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
+		: System.MathF.Max(MinimumAttackInterval, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
 	public float EffectiveAttackRange => EquippedWeapon?.Range ?? 0f;
 	public float CritChance => GameShotModifiers.CritChance(ModifierStacks);
 	public float CritDamage => GameShotModifiers.CritDamage(ModifierStacks);
@@ -181,6 +181,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		y: 0f,
 		z: 1200f
 	);
+	// Low enough that a fully upgraded rifle still benefits from every attack rate pick.
+	private const float MinimumAttackInterval = 0.05f;
 	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
 	private const float MinimumConvergeDistance = 40f;
 	private bool _missingCameraLogged;
