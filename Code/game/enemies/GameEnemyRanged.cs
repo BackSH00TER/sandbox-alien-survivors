@@ -16,8 +16,6 @@ public sealed class GameEnemyRanged : GameEnemy
 	private float _chargeEndTime;
 	private float _nextShotTime;
 	private Vector3 _wanderDirection;
-	protected override string AttackSound => GameSounds.EnemyShot;
-
 	protected override void UpdateCombat(PlayerController target, float distanceSquared)
 	{
 		if (!target.IsValid())

@@ -24,7 +24,7 @@ MAX_DISTANCE = 5000
 
 # These were replaced by recordings or removed. They are still synthesized, because skipping them would shift
 # the random sequence and change every other sound.
-NOT_WRITTEN = {"enemy_attack", "weapon_pistol", "weapon_rifle", "weapon_shotgun", "enemy_death"}
+NOT_WRITTEN = {"enemy_attack", "enemy_shot", "weapon_pistol", "weapon_rifle", "weapon_shotgun", "enemy_death"}
 
 
 
