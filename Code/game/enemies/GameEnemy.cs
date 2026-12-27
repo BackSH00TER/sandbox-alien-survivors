@@ -58,7 +58,7 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsDescending { get; set; } = true;
 	[Sync(SyncFlags.FromHost)] private Vector3 LandingPosition { get; set; }
 	[Sync(SyncFlags.FromHost)] private float DescentStartTime { get; set; }
-	private LineRenderer _spawnBeam;
+	private TractorBeamVisual _spawnBeam;
 	private GameEnemyFlail _flail;
 	private bool _descentVisualsActive;
 
@@ -71,6 +71,8 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private float MovementUnlockTime { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
+	private const float SpawnBeamDiameter = 130f;
+	private const float SpawnBeamExtraHeight = 80f;
 	private const float AggroSwitchCooldown = 5f;
 	private const float AggroDuration = 5f;
 	private const float TargetSelectionInterval = 1f;
@@ -157,32 +159,26 @@ public class GameEnemy : GameEntity
 		{
 			if (!_spawnBeam.IsValid())
 			{
-				_spawnBeam = GameObject.AddComponent<LineRenderer>();
-				_spawnBeam.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
-				_spawnBeam.UseVectorPoints = true;
-				_spawnBeam.VectorPoints = new List<Vector3> { Vector3.Zero, Vector3.Zero };
-				_spawnBeam.Width = 80f;
-				_spawnBeam.Face = SceneLineObject.FaceMode.Cylinder;
-				_spawnBeam.CylinderSegments = 24;
-				_spawnBeam.Color = new Color(0.2f, 0.85f, 1f, 0.2f);
-				_spawnBeam.Opaque = false;
-				_spawnBeam.Additive = true;
-				_spawnBeam.CastShadows = false;
-				_spawnBeam.Lighting = false;
+				_spawnBeam = TractorBeamVisual.Create(
+					scene: Scene,
+					height: SpawnHeight + SpawnBeamExtraHeight,
+					diameter: SpawnBeamDiameter * WorldScale.x
+				);
 			}
 
-			_spawnBeam.VectorPoints[0] = LandingPosition + Vector3.Up * 4f;
-			_spawnBeam.VectorPoints[1] = LandingPosition + Vector3.Up * (SpawnHeight + 150f);
 			SetFlailing(true);
 			var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
 			_flail.Weight = EnemyFlailMotion.Weight(progress);
+			// Clients can receive the landing position after the beam appears, so it is applied every frame.
+			_spawnBeam.Refresh(groundPosition: LandingPosition, progress: progress);
 		}
 		else if (_descentVisualsActive)
 		{
 			_descentVisualsActive = false;
 			if (_spawnBeam.IsValid())
 			{
-				_spawnBeam.Destroy();
+				_spawnBeam.Depart();
+				_spawnBeam = null;
 			}
 
 			Controller.Body.MotionEnabled = true;
@@ -826,7 +822,7 @@ public class GameEnemy : GameEntity
 
 		if (_spawnBeam.IsValid())
 		{
-			_spawnBeam.Destroy();
+			_spawnBeam.GameObject.Destroy();
 		}
 
 		if (Networking.IsHost && !IsProxy && Controller.IsValid())

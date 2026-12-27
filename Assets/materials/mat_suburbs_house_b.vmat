@@ -1,11 +1,11 @@
 
 Layer0
 {
-	shader "shaders/complex.shader_c"
+	shader "shaders/suburbs_surface.shader"
 
 	TextureColor "textures/suburbs/variation-b.png"
-	TextureAmbientOcclusion "materials/default/default_ao.tga"
-	TextureNormal "materials/default/default_normal.tga"
-	TextureRoughness "materials/default/default_rough.tga"
-
+	g_flWearStrength "0.160"
+	g_flWearSize "70.000"
+	g_flGrainStrength "0.100"
+	g_flGrainSize "3.000"
 }
