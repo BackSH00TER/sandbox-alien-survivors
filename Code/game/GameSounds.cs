@@ -5,7 +5,6 @@ public static class GameSounds
 {
 	public const string EnemyHit = "sounds/enemy_hit.sound";
 	public const string EnemyDeath = "sounds/enemy_death.sound";
-	public const string EnemyAttack = "sounds/enemy_attack.sound";
 	public const string EnemyPunch = "sounds/enemy_punch.sound";
 	public const string EnemyShot = "sounds/enemy_shot.sound";
 	public const string BossArrive = "sounds/boss_arrive.sound";

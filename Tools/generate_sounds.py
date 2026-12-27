@@ -22,9 +22,9 @@ OUTPUT = Path(__file__).resolve().parent.parent / "Assets" / "sounds"
 FULL_VOLUME_DISTANCE = 1400
 MAX_DISTANCE = 5000
 
-# These now use recordings. They are still synthesized, because skipping them would shift
+# These were replaced by recordings or removed. They are still synthesized, because skipping them would shift
 # the random sequence and change every other sound.
-RECORDED = {"weapon_pistol", "weapon_rifle", "weapon_shotgun", "enemy_death"}
+NOT_WRITTEN = {"enemy_attack", "weapon_pistol", "weapon_rifle", "weapon_shotgun", "enemy_death"}
 
 
 
@@ -205,7 +205,7 @@ def write_event(name, volume, pitch, is_2d):
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name, (samples, volume, pitch, is_2d) in build(random.Random(149)).items():
-        if name in RECORDED:
+        if name in NOT_WRITTEN:
             continue
         write_wave(OUTPUT / f"{name}.wav", samples)
         write_event(name, volume, pitch, is_2d)

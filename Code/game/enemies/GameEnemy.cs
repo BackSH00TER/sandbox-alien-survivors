@@ -787,12 +787,17 @@ public class GameEnemy : GameEntity
 	{
 	}
 
-	protected virtual string AttackSound => GameSounds.EnemyAttack;
+	/// <summary>Played as an attack starts. Punches are silent until they land.</summary>
+	protected virtual string AttackSound => null;
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]
 	protected void PlayAttackAnimation()
 	{
-		GameSounds.Play(path: AttackSound, position: WorldPosition);
+		if (AttackSound != null)
+		{
+			GameSounds.Play(path: AttackSound, position: WorldPosition);
+		}
+
 		var locomotion = GetComponent<CharacterLocomotion>();
 		if (!locomotion.IsValid())
 		{
