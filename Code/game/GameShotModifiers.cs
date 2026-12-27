@@ -12,8 +12,8 @@ public sealed class GameBulletModifiers
 /// <summary>Shot rules rolled by the shooter and shared by gameplay and deterministic tests.</summary>
 public static class GameShotModifiers
 {
-	private const float BaseSplashDamageMultiplier = 0.75f;
-	public const float SplashRadius = 100f;
+	private const float BaseSplashDamageMultiplier = 1f;
+	public const float SplashRadius = 120f;
 	public const float SlowMultiplier = 0.5f;
 	public const float BaseCritChance = 0.05f;
 	public const float BaseCritDamage = 2f;

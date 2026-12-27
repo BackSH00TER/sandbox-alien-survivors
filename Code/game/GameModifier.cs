@@ -305,7 +305,7 @@ public static class ModifierCatalog
 			Id = GameModifier.SplashChance,
 			Icon = "blur_on",
 			Name = "Splash Rounds",
-			Description = "+50% splash chance per bullet (max 100%). Deals 75% bullet damage within 100 units; walls block.",
+			Description = "+50% splash chance per bullet (max 100%). Deals 100% bullet damage within 120 units; walls block.",
 			Rarity = GameRarity.Common,
 			Amount = 0.5f,
 			MaxPicks = 2

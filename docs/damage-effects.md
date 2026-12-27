@@ -99,13 +99,13 @@ Armor eligibility and collection both use the boosted, rounded amount and reject
 integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
-their settings for its lifetime. Splash deals 75% of that bullet's damage by
-default to **other enemies** within 100 units of each direct enemy hit, using
+their settings for its lifetime. Splash deals 100% of that bullet's damage by
+default to **other enemies** within 120 units of each direct enemy hit, using
 Explosive damage and respecting walls. It does not trigger effects, slowing,
 additional splash, or additional bullets. Heavy Rounds and Power Shots
 increase bullet damage and therefore splash damage, not fire/shock effect damage.
 
-Every successful splash impact flashes a thick white ring at the full 100-unit
+Every successful splash impact flashes a thick white ring at the full 120-unit
 radius for 0.6 seconds. It appears even when there are no nearby secondary
 targets and survives lethal hits. The host broadcasts the impact through the
 shooter; each client creates its own temporary, non-networked visual, independent

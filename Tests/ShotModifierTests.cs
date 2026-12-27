@@ -67,17 +67,17 @@ internal static class ShotModifierTests
 		picks[GameModifier.SlowingRounds] = 1;
 		var first = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(first.Splash && first.AdditionalTargets == 1 && rolls == 4, "Splash, pierce and critical chance each roll once independently.");
-		Near(first.SplashDamageMultiplier, 0.75f);
+		Near(first.SplashDamageMultiplier, 1f);
 		Near(first.SlowDuration, 2f);
 		Near(GameShotModifiers.SlowMultiplier, 0.5f);
-		Near(GameShotModifiers.SplashRadius, 100f);
+		Near(GameShotModifiers.SplashRadius, 120f);
 
 		picks[GameModifier.SplashDamage] = 2;
 		picks[GameModifier.PierceTargets] = 3;
 		var upgraded = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(upgraded.AdditionalTargets == 4, "Three target upgrades must allow four additional enemies.");
-		Near(upgraded.SplashDamageMultiplier, 1.75f);
-		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 0.75f, "In-flight settings must remain unchanged.");
+		Near(upgraded.SplashDamageMultiplier, 2f);
+		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 1f, "In-flight settings must remain unchanged.");
 		var boundaryRolls = new Queue<float>(new[] { 0.5f, 0.25f, 1f });
 		var failures = GameShotModifiers.CaptureBullet(Stacks, () => boundaryRolls.Dequeue());
 		Check(!failures.Splash && failures.AdditionalTargets == 0, "The exact chance boundary must fail without retrying.");
@@ -278,7 +278,7 @@ internal static class ShotModifierTests
 		var combined = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 0f);
 		var bulletDamage = 10f * weaponMultiplier * combined.CriticalDamageMultiplier;
 		Near(bulletDamage, 120f);
-		Near(bulletDamage * combined.SplashDamageMultiplier, 90f);
+		Near(bulletDamage * combined.SplashDamageMultiplier, 120f);
 		Check(combined.AdditionalTargets == 1, "Critical damage must preserve piercing targets.");
 	}
 
