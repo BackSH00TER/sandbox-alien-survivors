@@ -12,6 +12,7 @@ public sealed class GameBulletModifiers
 /// <summary>Shot rules rolled by the shooter and shared by gameplay and deterministic tests.</summary>
 public static class GameShotModifiers
 {
+	public const float MaximumFanDegrees = 120f;
 	private const float BaseSplashDamageMultiplier = 1f;
 	public const float SplashRadius = 120f;
 	public const float SlowMultiplier = 0.5f;
@@ -57,6 +58,29 @@ public static class GameShotModifiers
 	{
 		var bonus = ModifierCatalog.Bonus(modifier, stacks);
 		return MathF.Min(1f, bonus);
+	}
+
+	/// <summary>
+	/// Yaw offset of one bullet in an evenly spaced fan. Bonus bullets widen the fan instead of packing it tighter,
+	/// up to <see cref="MaximumFanDegrees"/>.
+	/// </summary>
+	public static float BulletAngle(
+		int index,
+		int bulletCount,
+		int baseBulletCount,
+		float spreadDegrees
+	)
+	{
+		if (bulletCount <= 1)
+		{
+			return 0f;
+		}
+
+		var baseGapCount = Math.Max(1, baseBulletCount - 1);
+		var widenedDegrees = spreadDegrees * (bulletCount - 1) / baseGapCount;
+		var maximumDegrees = MathF.Max(spreadDegrees, MaximumFanDegrees);
+		var fanDegrees = MathF.Min(widenedDegrees, maximumDegrees);
+		return fanDegrees * ((float)index / (bulletCount - 1) - 0.5f);
 	}
 
 	public static int ExtraBulletCount(Func<GameModifier, int> stacks, Func<float> random)

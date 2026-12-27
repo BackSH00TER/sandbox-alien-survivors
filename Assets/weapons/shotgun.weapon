@@ -1,8 +1,8 @@
 {
   "DisplayName": "Shotgun",
   "FireRate": 0.8,
-  "BulletsPerShot": 6,
-  "SpreadDegrees": 28,
+  "BulletsPerShot": 7,
+  "SpreadDegrees": 50,
   "Damage": 8,
   "Range": 450,
   "ProjectileSpeed": 400,

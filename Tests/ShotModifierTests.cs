@@ -91,6 +91,28 @@ internal static class ShotModifierTests
 		Check(guaranteed.Splash && guaranteed.AdditionalTargets == 4, "100% chances include endpoint one.");
 	}
 
+	internal static void BulletFan()
+	{
+		Near(FanAngle(index: 0, bulletCount: 1), 0f);
+		Near(FanAngle(index: 0, bulletCount: 7), -24f);
+		Near(FanAngle(index: 3, bulletCount: 7), 0f);
+		Near(FanAngle(index: 6, bulletCount: 7), 24f);
+		Near(FanAngle(index: 0, bulletCount: 10), -36f);
+		Near(FanAngle(index: 9, bulletCount: 10), 36f);
+		Near(FanAngle(index: 0, bulletCount: 31), -60f);
+		Near(FanAngle(index: 30, bulletCount: 31), 60f);
+	}
+
+	private static float FanAngle(int index, int bulletCount)
+	{
+		return GameShotModifiers.BulletAngle(
+			index: index,
+			bulletCount: bulletCount,
+			baseBulletCount: 7,
+			spreadDegrees: 48f
+		);
+	}
+
 	internal static void Volleys()
 	{
 		int rank = 0;

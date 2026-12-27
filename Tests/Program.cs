@@ -20,6 +20,7 @@ var tests = new (string Name, Action Run)[]
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
+	("bonus bullets widen the fan up to a limit", ShotModifierTests.BulletFan),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
 	("cursor aim finds the bullet plane", PlayerAimTests.Points),
 	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),

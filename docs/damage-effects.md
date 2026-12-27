@@ -120,7 +120,9 @@ duration on surviving direct-hit enemies, affects pursuit and ranged wandering,
 and does not stop attacks or stack movement reductions.
 
 Bonus Volley rolls once per successful trigger pull, adding its current rank in
-bullets to the weapon's normal pellet count on success, using the weapon's spread.
+bullets to the weapon's normal pellet count on success. Extra bullets keep the weapon's spacing, so they widen
+its fan (up to 120 degrees) instead of packing it tighter. The shotgun fires 7 pellets
+across 50 degrees; weapons with no spread fire bonus bullets along the same line.
 Its chance caps at 100%, but bullet count continues growing.
 Power Shot always doubles all bullet damage in an eligible trigger pull,
 then resets the interval. It does not roll a random chance. Only actual trigger

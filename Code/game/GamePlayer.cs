@@ -732,8 +732,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		);
 		for (var i = 0; i < bulletCount; i++)
 		{
-			var angle = bulletCount == 1 ? 0f
-				: -EquippedWeapon.SpreadDegrees * 0.5f + EquippedWeapon.SpreadDegrees * i / (bulletCount - 1);
+			var angle = GameShotModifiers.BulletAngle(
+				index: i,
+				bulletCount: bulletCount,
+				baseBulletCount: EquippedWeapon.BulletsPerShot,
+				spreadDegrees: EquippedWeapon.SpreadDegrees
+			);
 			var direction = Rotation.FromYaw(angle) * forward;
 			GameWeaponProjectile.Spawn(
 				shooter: this,
