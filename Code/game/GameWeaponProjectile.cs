@@ -139,15 +139,20 @@ public sealed class GameWeaponProjectile : Component
 		var visual = new GameObject(GameObject, true, "Bullet Visual");
 		visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 		var renderer = visual.AddComponent<ModelRenderer>();
-		renderer.Model = Model.Load("models/dev/sphere.vmdl");
-		// Exaggerate the visible bullet without enlarging its collision radius.
-		visual.LocalScale = new Vector3(20f, 7f, 7f) / renderer.Model.Bounds.Size.x;
-		renderer.Tint = IsEnemyProjectile ? new Color(1f, 0.15f, 0.8f)
-			: EffectType != GameDamageType.Physical ? DamageEffectCatalog.Get(EffectType).BulletColor
-			: new Color(1f, 0.8f, 0.2f);
 		if (IsEnemyProjectile)
 		{
+			// Enemy shots stay round and true to their collision size, so players can read and dodge them.
+			renderer.Model = Model.Load("models/dev/sphere.vmdl");
+			renderer.Tint = new Color(1f, 0.15f, 0.8f);
 			visual.LocalScale = Vector3.One * (Radius * 2f / renderer.Model.Bounds.Size.x);
+		}
+		else
+		{
+			// The model is deliberately larger than the collision radius. The tint only colors its tip.
+			renderer.Model = Model.Load("models/weapons/mod_bullet.vmdl");
+			renderer.Tint = EffectType != GameDamageType.Physical
+				? DamageEffectCatalog.Get(EffectType).BulletColor
+				: new Color(1f, 0.8f, 0.2f);
 		}
 
 		renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
