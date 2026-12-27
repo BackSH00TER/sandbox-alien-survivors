@@ -223,7 +223,7 @@
 						anchor_origin = [ -0.14798, 42.80851, -20.23847 ]
 						anchor_angles = [ -42.12998, -25.24124, -54.90070 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 25.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -238,7 +238,7 @@
 						anchor_origin = [ 0.00001, 72.75427, 12.29489 ]
 						anchor_angles = [ -44.89259, -4.95839, -82.99216 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 30.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -253,7 +253,7 @@
 						anchor_origin = [ 36.58580, 43.81076, -0.40888 ]
 						anchor_angles = [ -44.98693, 88.26929, 91.91194 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 65.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -268,7 +268,7 @@
 						anchor_origin = [ -0.00000, 83.89010, 0.00001 ]
 						anchor_angles = [ -44.82108, -6.39684, -85.21376 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 55.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -283,7 +283,7 @@
 						anchor_origin = [ 33.95238, 0.11797, -15.16146 ]
 						anchor_angles = [ 44.94771, -176.53930, -86.81536 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 45.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -298,7 +298,7 @@
 						anchor_origin = [ -0.00000, 42.26912, 0.00000 ]
 						anchor_angles = [ -44.56107, -10.00428, -74.46220 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 45.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -313,7 +313,7 @@
 						anchor_origin = [ 0.13258, 51.05011, 0.00357 ]
 						anchor_angles = [ -6.05524, -135.00000, -173.97719 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 25.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -328,7 +328,7 @@
 						anchor_origin = [ -36.45809, 43.81071, -0.40882 ]
 						anchor_angles = [ 44.98693, -88.26935, 91.91182 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 65.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -343,7 +343,7 @@
 						anchor_origin = [ -0.00000, 83.89009, 0.00000 ]
 						anchor_angles = [ -44.99937, -0.37983, -85.19877 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 55.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -358,7 +358,7 @@
 						anchor_origin = [ -34.12067, 0.11797, -15.16150 ]
 						anchor_angles = [ 44.99523, -178.95503, -86.81274 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 45.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -373,7 +373,7 @@
 						anchor_origin = [ 0.00000, 42.26913, -0.00000 ]
 						anchor_angles = [ -44.36724, -11.99859, -74.51502 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 45.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
@@ -388,7 +388,7 @@
 						anchor_origin = [ -0.13254, 51.05010, 0.00355 ]
 						anchor_angles = [ -6.05638, -135.00000, -173.97833 ]
 						collision_enabled = false
-						friction = 2.0
+						friction = 0.00002
 						enable_swing_limit = true
 						swing_limit = 25.0
 						swing_offset_angle = [ 0.0, 0.0, 0.0 ]

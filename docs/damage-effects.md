@@ -407,7 +407,9 @@ animated body with its own un-networked ragdoll, launched by the synchronized
 `DeathVelocity` and removed with the enemy after four seconds. Ragdolls collide with
 the world but not with characters or each other. Enemy models therefore need a
 `PhysicsShapeList` and `PhysicsJointList` in their `.vmdl`; re-exporting a model with
-renamed bones or a different scale means updating both lists. Variants override
+renamed bones or a different scale means updating both lists. Joint friction torque is
+baked at the authored model size, so models exported at a large scale (the boss and
+exploding enemies) need a far smaller `friction` or their joints lock. Variants override
 `UpdateCombat`, `CancelAttack`, `ConfigureCorpse` or `OnHealthDepleted` as needed.
 Ranged enemies own their projectile charge and wandering; exploders attach the
 shared explosion effect to their corpse; bosses add their stun attack and end
