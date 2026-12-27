@@ -11,6 +11,15 @@ GameModifierPicker
 	font-weight: 600;
 	color: #fff;
 
+	.modifier-type
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 6px;
+		margin-top: 12px;
+		margin-bottom: 8px;
+	}
+
 	.modifier-icon
 	{
 		font-family: Material Icons;
@@ -34,9 +43,8 @@ GameModifierPicker
 	.modifier-options
 	{
 		flex-direction: row;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		justify-content: center;
-		max-width: 1060px;
 		width: 95%;
 		gap: 12px;
 	}
@@ -45,7 +53,8 @@ GameModifierPicker
 	{
 		position: relative;
 		width: 250px;
-		flex-shrink: 0;
+		min-width: 0;
+		flex-shrink: 1;
 		min-height: 110px;
 		padding: 18px;
 		flex-direction: column;
@@ -64,7 +73,7 @@ GameModifierPicker
 		{
 			border-color: #c4cbd4;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #c4cbd4;
 			}
@@ -79,7 +88,7 @@ GameModifierPicker
 		{
 			border-color: #4dff8c;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #4dff8c;
 			}
@@ -99,7 +108,7 @@ GameModifierPicker
 		{
 			border-color: #4080ff;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #4080ff;
 			}
@@ -119,7 +128,7 @@ GameModifierPicker
 		{
 			border-color: #bf4dff;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #bf4dff;
 			}
@@ -139,7 +148,7 @@ GameModifierPicker
 		{
 			border-color: #ffd933;
 
-			.modifier-icon, .modifier-name, .modifier-rarity
+			.modifier-rarity
 			{
 				color: #ffd933;
 			}
@@ -154,9 +163,49 @@ GameModifierPicker
 				background-color: #4b4226;
 			}
 		}
+
+		&.category-Health
+		{
+			.modifier-icon, .modifier-category
+			{
+				color: #b0f5c5;
+			}
+		}
+
+		&.category-Fire
+		{
+			.modifier-icon, .modifier-category
+			{
+				color: #ff9a42;
+			}
+		}
+
+		&.category-Lightning
+		{
+			.modifier-icon, .modifier-category
+			{
+				color: #9ce8ff;
+			}
+		}
+
+		&.category-Critical
+		{
+			.modifier-icon, .modifier-category
+			{
+				color: #fff4a8;
+			}
+		}
+
+		&.category-Base
+		{
+			.modifier-icon, .modifier-category
+			{
+				color: #a8a8a8;
+			}
+		}
 	}
 
-	.modifier-rarity
+	.modifier-rarity, .modifier-category
 	{
 		font-size: 11px;
 		letter-spacing: 1px;
@@ -164,11 +213,25 @@ GameModifierPicker
 		margin: 4px 0;
 	}
 
+	.modifier-category
+	{
+		color: #c4cbd4;
+	}
+
+	.modifier-rarity
+	{
+		position: absolute;
+		top: 8px;
+		left: 10px;
+		margin: 0;
+	}
+
 	.modifier-name
 	{
-		font-size: 18px;
+		font-size: 20px;
 		letter-spacing: 1px;
-		margin-bottom: 10px;
+		margin-bottom: 14px;
+		color: #fff;
 	}
 
 	.reroll-button
@@ -198,19 +261,35 @@ GameModifierPicker
 		}
 	}
 
-	.modifier-key
+	.modifier-count
 	{
 		position: absolute;
 		top: 8px;
-		right: 8px;
-		width: 24px;
-		height: 24px;
+		right: 10px;
+		font-size: 13px;
+		color: #fff;
+	}
+
+	.modifier-footer
+	{
+		flex-grow: 1;
+		align-items: flex-end;
+		justify-content: center;
+		padding-top: 12px;
+		margin: 0 -18px -18px;
+	}
+
+	.modifier-key
+	{
+		width: 100%;
+		height: 38px;
+		flex-shrink: 0;
 		align-items: center;
 		justify-content: center;
 		background-color: #101218;
-		border: 1px solid #c4cbd4;
-		border-radius: 4px;
-		font-size: 15px;
+		border-top: 1px solid #c4cbd4;
+		border-radius: 0 0 6px 6px;
+		font-size: 19.5px;
 		color: #fff;
 	}
 
