@@ -128,6 +128,9 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		playerObject.NetworkMode = NetworkMode.Object;
 		playerObject.SetParent(GameObject);
 
+		LobbyPlayerPose pose = playerObject.GetOrAddComponent<LobbyPlayerPose>();
+		pose.Slot = _spawnIndexByConnection[connection.SteamId];
+
 		// Created before NetworkSpawn so it replicates with the player to every client.
 		SpawnNameplateForPlayer(playerObject, connection);
 
@@ -151,6 +154,10 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		worldPanel.PanelSize = new Vector2(920f, 260f);
 		worldPanel.VerticalAlign = WorldPanel.VAlignment.Bottom;
 		worldPanel.LookAtCamera = true;
+
+		// Drawn after post-processing so the lobby camera's depth of field never blurs the name.
+		worldPanel.RenderOptions.Game = false;
+		worldPanel.RenderOptions.Overlay = true;
 
 		nameplateObject.Components.Create<LobbyPlayerNameplate>();
 	}

@@ -56,6 +56,8 @@ var tests = new (string Name, Action Run)[]
 	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
 	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
 	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
+	("each lobby slot has its own pose", LobbyPoseTests.UniquePerSlot),
+	("lobby pose arms stay outside the body", LobbyPoseTests.UpperArmsStayOutsideBody),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
