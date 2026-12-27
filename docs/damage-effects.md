@@ -20,9 +20,9 @@ A zero-duration fuse detonates on the first fixed update after the minimum
 `GameExplosionEffect.Apply` attaches the reusable effect to an origin object.
 The exploding enemy captures its existing prefab-tunable fuse, radius and damage
 into these shared settings immediately on death, then attaches the effect to its
-corpse. The fuse runs independently of the death animation; it never waits for
-the animation or corpse hold time before detonating.
-The warning follows the corpse, and the corpse is removed 0.4 seconds after the
+corpse. The fuse runs independently of the ragdoll; it never waits for the body to
+settle or the corpse hold time before detonating.
+The warning stays where the enemy died, and the corpse is removed 0.4 seconds after the
 blast (or immediately on round end), preserving the existing behavior.
 Other callers can leave the origin alive; only the effect and its visual are
 removed. `GameEnemy.ApplyDamageEffect` also dispatches explosion settings through
@@ -402,7 +402,14 @@ object has one enemy component, not a base component plus variant components.
 Existing `GameEnemy` prefab references remain valid.
 
 The base owns descent, target selection, aggro, slowing, hit reactions, crowd
-spacing, melee combat and ordinary XP/animated death. Variants override
+spacing, melee combat and ordinary XP/ragdoll death. On death every peer replaces the
+animated body with its own un-networked ragdoll, launched by the synchronized
+`DeathVelocity` and removed with the enemy after four seconds. Ragdolls collide with
+the world but not with characters or each other. Enemy models therefore need a
+`PhysicsShapeList` and `PhysicsJointList` in their `.vmdl`; re-exporting a model with
+renamed bones or a different scale means updating both lists. Joint friction torque is
+baked at the authored model size, so models exported at a large scale (the boss and
+exploding enemies) need a far smaller `friction` or their joints lock. Variants override
 `UpdateCombat`, `CancelAttack`, `ConfigureCorpse` or `OnHealthDepleted` as needed.
 Ranged enemies own their projectile charge and wandering; exploders attach the
 shared explosion effect to their corpse; bosses add their stun attack and end
@@ -418,13 +425,12 @@ punch, and exploding enemies bite, when their melee lunge starts; ranged enemies
 headbutt when releasing a projectile, and bosses also punch at stun impact.
 Existing damage, projectile,
 charge and recovery timings are unchanged. Stagger/cancel interrupts attack poses.
-Dead enemies immediately stop moving and colliding, play their full-body death
-sequence, and remain in its final pose for one second before removal. Exploding
-enemies instead remain until their existing fuse and blast visual finish; their
-fuse timing is unchanged even if it is shorter than the death animation. The
-host owns cleanup and damage, while each client starts the death sequence from
-the synchronized health state. Bosses end the round immediately and play their
-death sequence without dropping XP. Player shooting, player death and character
+Dead enemies immediately stop moving and colliding, collapse into a ragdoll, and
+are removed after four seconds. Exploding enemies instead remain until their
+existing fuse and blast visual finish, and are not launched, so the body stays near
+the blast. The host owns cleanup and damage, while each client starts its own
+ragdoll from the synchronized health state. Bosses end the round immediately and
+ragdoll without dropping XP. Player shooting, player death and character
 hit-reaction animations are not yet connected.
 Gameplay blends the eight directional movement clips continuously using smoothed
 velocity relative to cursor-facing; cursor aim and firing remain immediate.
@@ -558,7 +564,7 @@ maxed, the base shock must hit at most two enemies; each Chain Reaction pick add
 one target and 60 units of range per hop. Check walls, range, armor, lethal hops, round end, original-player electric
 damage credit, and that shocks never leave timed stacks or lingering arc objects.
 Kill an exploding enemy to verify its 1.5-second corpse warning and single blast,
-including while its death animation is still playing:
+including while its ragdoll is still moving:
 nearby enemies and players take 40 explosive damage, targets beyond 100 units
 or behind walls remain unharmed, and five armor blocks the hit. Check that the
 corpse disappears after the 0.4-second blast visual and that round end cancels
