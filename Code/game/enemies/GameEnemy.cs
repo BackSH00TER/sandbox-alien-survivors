@@ -59,6 +59,7 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private Vector3 LandingPosition { get; set; }
 	[Sync(SyncFlags.FromHost)] private float DescentStartTime { get; set; }
 	private LineRenderer _spawnBeam;
+	private GameEnemyFlail _flail;
 	private bool _descentVisualsActive;
 
 	[Sync(SyncFlags.FromHost)] private float NextPunchTime { get; set; }
@@ -71,13 +72,16 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
 	private const float AggroSwitchCooldown = 5f;
-	private const float CorpseHoldDuration = 1f;
-	private const float DeathModelWaitDuration = 5f;
+	private const float CorpseDuration = 4f;
+	private const float DeathLaunchSpeed = 140f;
+	private const float DeathLiftSpeed = 90f;
+	[Sync(SyncFlags.FromHost)] private Vector3 DeathVelocity { get; set; }
 	private readonly EnemyAggro<GamePlayer> _aggro = new(AggroSwitchCooldown, IsEligibleAggroTarget);
 	private Vector3 _pursuitVelocity;
 	private NavMeshAgent _navigation;
 	private bool _deathPrepared;
-	private bool _deathAnimationStarted;
+	private bool _ragdollAttempted;
+	private GameObject _ragdoll;
 	private float _corpseRemoveTime;
 	protected virtual bool CorpseDestroyedByEffect => false;
 
@@ -161,15 +165,9 @@ public class GameEnemy : GameEntity
 
 			_spawnBeam.VectorPoints[0] = LandingPosition + Vector3.Up * 4f;
 			_spawnBeam.VectorPoints[1] = LandingPosition + Vector3.Up * (SpawnHeight + 150f);
-			if (Controller.Renderer.IsValid())
-			{
-				var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
-				var fallSpeed = -SpawnHeight * 6f * progress * (1f - progress) / System.MathF.Max(0.1f, SpawnDuration);
-				Controller.Renderer.Set("b_grounded", false);
-				Controller.Renderer.Set("move_z", fallSpeed);
-				Controller.Renderer.Set("move_groundspeed", 0f);
-				Controller.Renderer.Set("wish_groundspeed", 0f);
-			}
+			SetFlailing(true);
+			var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
+			_flail.Weight = EnemyFlailMotion.Weight(progress);
 		}
 		else if (_descentVisualsActive)
 		{
@@ -181,11 +179,26 @@ public class GameEnemy : GameEntity
 
 			Controller.Body.MotionEnabled = true;
 			Controller.Enabled = true;
-			if (Controller.Renderer.IsValid())
-			{
-				Controller.Renderer.Set("b_grounded", true);
-				Controller.Renderer.Set("move_z", 0f);
-			}
+			SetFlailing(false);
+		}
+	}
+
+	private void SetFlailing(bool isFlailing)
+	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid())
+		{
+			locomotion.IsFalling = isFlailing;
+		}
+
+		if (isFlailing && !_flail.IsValid())
+		{
+			_flail = GameObject.AddComponent<GameEnemyFlail>();
+			_flail.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		}
+		else if (!isFlailing && _flail.IsValid())
+		{
+			_flail.Destroy();
 		}
 	}
 
@@ -530,7 +543,19 @@ public class GameEnemy : GameEntity
 
 	protected override void OnDamaged(Vector3 hitDirection)
 	{
-		if (Health <= 0f || IsDescending)
+		if (Health <= 0f)
+		{
+			// A corpse with an area effect must stay near the effect's fixed origin.
+			if (!CorpseDestroyedByEffect)
+			{
+				var push = hitDirection.WithZ(0f).Normal * DeathLaunchSpeed;
+				DeathVelocity = Controller.Velocity.WithZ(0f) + push + Vector3.Up * DeathLiftSpeed;
+			}
+
+			return;
+		}
+
+		if (IsDescending)
 		{
 			return;
 		}
@@ -544,6 +569,28 @@ public class GameEnemy : GameEntity
 		}
 
 		PlayHitReaction(hitDirection);
+	}
+
+	protected override void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
+		// Damage over time has no direction; only its killing tick sprays blood.
+		if (isKill || !hitDirection.IsNearZeroLength)
+		{
+			ShowBloodSplatter(hitDirection: hitDirection, isKill: isKill);
+		}
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly | NetFlags.Unreliable)]
+	private void ShowBloodSplatter(Vector3 hitDirection, bool isKill)
+	{
+		var bodyHeight = Controller.IsValid() ? Controller.BodyHeight : 72f;
+		var blood = Scene.GetSystem<GameBloodSplatterSystem>();
+		blood.Splatter(
+			position: WorldPosition + Vector3.Up * bodyHeight * 0.6f,
+			direction: hitDirection,
+			scale: (bodyHeight / 72f).Clamp(0.6f, 3f),
+			isKill: isKill
+		);
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]
@@ -573,7 +620,7 @@ public class GameEnemy : GameEntity
 	protected void BeginDeath(bool dropExperience)
 	{
 		CancelAttack();
-		_corpseRemoveTime = Time.Now + DeathModelWaitDuration;
+		_corpseRemoveTime = Time.Now + CorpseDuration;
 		if (dropExperience && ExperienceDrop > 0)
 		{
 			GameExperienceOrb.Spawn(
@@ -623,64 +670,71 @@ public class GameEnemy : GameEntity
 	private void UpdateDeath()
 	{
 		PrepareDeath();
-		if (!_deathAnimationStarted)
+		if (!_ragdollAttempted)
 		{
-			var renderer = Controller?.Renderer;
-			if (!renderer.IsValid())
-			{
-				Log.Error("Enemy death requires an animated renderer.");
-				_deathAnimationStarted = true;
-				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
-				{
-					GameObject.Destroy();
-				}
-
-				return;
-			}
-
-			if (!renderer.SceneModel.IsValid())
-			{
-				if (Networking.IsHost && !IsProxy && Time.Now >= _corpseRemoveTime)
-				{
-					Log.Error("Enemy death could not start because its scene model is unavailable.");
-					_deathAnimationStarted = true;
-					if (!CorpseDestroyedByEffect)
-					{
-						GameObject.Destroy();
-					}
-				}
-
-				return;
-			}
-
-			if (!renderer.Sequence.SequenceNames.Contains("death"))
-			{
-				Log.Error($"Enemy model '{renderer.Model?.ResourcePath}' is missing its death sequence.");
-				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
-				{
-					GameObject.Destroy();
-				}
-
-				_deathAnimationStarted = true;
-				return;
-			}
-
-			renderer.UseAnimGraph = false;
-			renderer.Sequence.Blending = true;
-			renderer.Sequence.Name = "death";
-			renderer.Sequence.Looping = false;
-			renderer.Sequence.Time = 0f;
-			_deathAnimationStarted = true;
-			if (Networking.IsHost && !IsProxy)
-			{
-				_corpseRemoveTime = Time.Now + renderer.Sequence.Duration + CorpseHoldDuration;
-			}
+			TryCreateRagdoll();
 		}
 
 		if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect && Time.Now >= _corpseRemoveTime)
 		{
 			GameObject.Destroy();
 		}
+	}
+
+	/// <summary>
+	/// Replaces the animated body with a ragdoll owned by this peer. Rigidbodies on a proxy are not
+	/// simulated, so the ragdoll is a separate local object rather than part of the networked enemy.
+	/// </summary>
+	private void TryCreateRagdoll()
+	{
+		var renderer = Controller?.Renderer;
+		if (!renderer.IsValid())
+		{
+			_ragdollAttempted = true;
+			Log.Error("Enemy death requires an animated renderer.");
+			return;
+		}
+
+		// The pose is unavailable until the scene model exists, so retry on the next frame.
+		if (!renderer.SceneModel.IsValid())
+		{
+			return;
+		}
+
+		_ragdollAttempted = true;
+		_ragdoll = Scene.CreateObject();
+		_ragdoll.Name = "Enemy Ragdoll";
+		_ragdoll.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		_ragdoll.WorldTransform = renderer.WorldTransform;
+
+		var ragdollRenderer = _ragdoll.AddComponent<SkinnedModelRenderer>();
+		ragdollRenderer.Model = renderer.Model;
+		ragdollRenderer.MaterialGroup = renderer.MaterialGroup;
+		ragdollRenderer.BodyGroups = renderer.BodyGroups;
+		ragdollRenderer.Tint = renderer.Tint;
+		ragdollRenderer.UseAnimGraph = false;
+
+		var modelPhysics = _ragdoll.AddComponent<ModelPhysics>(startEnabled: false);
+		modelPhysics.Model = renderer.Model;
+		modelPhysics.Renderer = ragdollRenderer;
+		modelPhysics.Enabled = true;
+		modelPhysics.CopyBonesFrom(renderer, true);
+
+		var ragdollCollision = _ragdoll.AddComponent<GameEnemyRagdollCollision>();
+		if (!ragdollCollision.ApplyCollisionTags())
+		{
+			_ragdoll.Destroy();
+			Log.Error($"Enemy model '{renderer.Model?.ResourcePath}' cannot ragdoll without physics shapes.");
+			return;
+		}
+
+		foreach (var body in modelPhysics.Bodies)
+		{
+			body.Component.Velocity = DeathVelocity;
+		}
+
+		_ragdoll.AddComponent<GameBloodiedModel>().Amount = 1f;
+		renderer.Enabled = false;
 	}
 
 	protected virtual void ConfigureCorpse(GameObject corpse)
@@ -716,6 +770,11 @@ public class GameEnemy : GameEntity
 	protected override void OnDisabled()
 	{
 		base.OnDisabled();
+		if (_ragdoll.IsValid())
+		{
+			_ragdoll.Destroy();
+		}
+
 		if (_spawnBeam.IsValid())
 		{
 			_spawnBeam.Destroy();

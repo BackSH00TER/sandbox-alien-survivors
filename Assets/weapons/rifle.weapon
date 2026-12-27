@@ -12,6 +12,11 @@
     "Id": "daeaebc3-2a80-42e7-a2d5-407645fbdb19",
     "Path": "models/weapons/mod_weapon_rifle.vmdl"
   },
+  "HoldOffset": {
+    "Position": "7.6,0,3.3",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1"
+  },
   "__references": [],
   "__version": 0
 }

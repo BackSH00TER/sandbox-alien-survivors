@@ -8,7 +8,9 @@ rolls. Poison and ice remain reserved and are not implemented or offered yet.
 ## Explosion behavior
 
 Explosion uses the existing `Explosive` damage type for armor and statistics.
-Its catalog defaults are a 3-second fuse, 100-unit radius and 40 blast damage.
+Its catalog defaults and shipped exploding-enemy prefab use a 1.5-second fuse,
+100-unit radius and 40 blast damage. The warning ring and pulsing light provide
+a short escape window without the former 3-second wait.
 `Duration` is the actual fuse, `InstantDamage` is the damage at detonation, and
 `BlastRadius` distinguishes area explosions from instant chains and timed stacks.
 Explosions never tick damage, spread fire-style stacks, or chain shock-style hops.
@@ -17,8 +19,10 @@ A zero-duration fuse detonates on the first fixed update after the minimum
 
 `GameExplosionEffect.Apply` attaches the reusable effect to an origin object.
 The exploding enemy captures its existing prefab-tunable fuse, radius and damage
-into these shared settings on death, then attaches the effect to its ragdoll.
-The warning follows the corpse, and the corpse is removed 0.4 seconds after the
+into these shared settings immediately on death, then attaches the effect to its
+corpse. The fuse runs independently of the ragdoll; it never waits for the body to
+settle or the corpse hold time before detonating.
+The warning stays where the enemy died, and the corpse is removed 0.4 seconds after the
 blast (or immediately on round end), preserving the existing behavior.
 Other callers can leave the origin alive; only the effect and its visual are
 removed. `GameEnemy.ApplyDamageEffect` also dispatches explosion settings through
@@ -69,11 +73,20 @@ rarity weights or modifier eligibility.
 
 Every player starts with `CritChance` of 5% and `CritDamage` of 200% (double
 normal damage), without needing an unlock. Each bullet, including weapon pellets
-and Bonus Volley bullets, rolls independently once on the host when spawned.
+and Bonus Volley bullets, rolls independently once on the shooter's client when spawned.
 Critical damage multiplies its direct and splash damage, and its fire or shock
 effect damage. Pierced hits, all fire ticks and spreading flames, and shock chain
 hops retain the original bullet's critical multiplier without rerolling.
-Settings stay captured even if the player later picks another upgrade.
+Damage, splash, pierce and critical settings stay captured even if the player later
+picks another upgrade. Fire and shock settings use the picks owned when the bullet hits.
+
+Player bullets are aimed, simulated and hit-tested by the player who fired them, so
+aiming has no network delay. Each hit is reported to the host, which applies all
+damage and effects. The host trusts the reported damage. Enemy bullets stay on the host.
+The laser and visible bullet run from the muzzle to the reticle, then level along the
+bullet's collision path, 36 units above the shooter's feet.
+While the reticle is over a living enemy, aim snaps to that enemy's center, so pointing
+at its head or feet still hits.
 Critical hits do not change effect application/spread/chain chances, duration,
 stack limits, range, or damage types. Enemy attacks do not roll critical chance.
 Heavy Rounds and Power Shot stack multiplicatively with critical bullet damage;
@@ -342,6 +355,12 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
 
 ## Bullet and effect behavior
 
+- Player bullets exclude the shared player physics-shape tag during both muzzle
+  clearance and travel, without scanning players for each shot or sweep. Each player
+  tags its controller shapes at startup, including child colliders and late joiners.
+  Teammates do not take damage or consume
+  piercing targets. World geometry, enemies, supply crates and dropships still block
+  player shots normally. Enemy bullets still pass through enemies and hit players.
 - The host chooses one unlocked effect type by its `DrawWeight`, then rolls that
   type's application chance. Failure remains a physical bullet; no other effect
   gets a second chance. With fire alone, this is exactly the displayed fire chance.
@@ -392,7 +411,14 @@ object has one enemy component, not a base component plus variant components.
 Existing `GameEnemy` prefab references remain valid.
 
 The base owns descent, target selection, aggro, slowing, hit reactions, crowd
-spacing, melee combat and ordinary XP/animated death. Variants override
+spacing, melee combat and ordinary XP/ragdoll death. On death every peer replaces the
+animated body with its own un-networked ragdoll, launched by the synchronized
+`DeathVelocity` and removed with the enemy after four seconds. Ragdolls collide with
+the world but not with characters or each other. Enemy models therefore need a
+`PhysicsShapeList` and `PhysicsJointList` in their `.vmdl`; re-exporting a model with
+renamed bones or a different scale means updating both lists. Joint friction torque is
+baked at the authored model size, so models exported at a large scale (the boss and
+exploding enemies) need a far smaller `friction` or their joints lock. Variants override
 `UpdateCombat`, `CancelAttack`, `ConfigureCorpse` or `OnHealthDepleted` as needed.
 Ranged enemies own their projectile charge and wandering; exploders attach the
 shared explosion effect to their corpse; bosses add their stun attack and end
@@ -408,13 +434,12 @@ punch, and exploding enemies bite, when their melee lunge starts; ranged enemies
 headbutt when releasing a projectile, and bosses also punch at stun impact.
 Existing damage, projectile,
 charge and recovery timings are unchanged. Stagger/cancel interrupts attack poses.
-Dead enemies immediately stop moving and colliding, play their full-body death
-sequence, and remain in its final pose for one second before removal. Exploding
-enemies instead remain until their existing fuse and blast visual finish; their
-fuse timing is unchanged even if it is shorter than the death animation. The
-host owns cleanup and damage, while each client starts the death sequence from
-the synchronized health state. Bosses end the round immediately and play their
-death sequence without dropping XP. Player shooting, player death and character
+Dead enemies immediately stop moving and colliding, collapse into a ragdoll, and
+are removed after four seconds. Exploding enemies instead remain until their
+existing fuse and blast visual finish, and are not launched, so the body stays near
+the blast. The host owns cleanup and damage, while each client starts its own
+ragdoll from the synchronized health state. Bosses end the round immediately and
+ragdoll without dropping XP. Player shooting, player death and character
 hit-reaction animations are not yet connected.
 Gameplay blends the eight directional movement clips continuously using smoothed
 velocity relative to cursor-facing; cursor aim and firing remain immediate.
@@ -514,6 +539,12 @@ NuGet packages:
 dotnet run --project .\Tests\DamageFramework.Tests.csproj -p:EngineDirectory="$env:FACEPUNCH_ENGINE"
 ```
 
+To run only the projectile collision regressions, append `-- --filter projectile`.
+The case-insensitive name filter runs matching tests and rejects an empty selection.
+These source-contract checks cover the shared muzzle/travel trace, player physics-shape
+tag assignment and filtering without player enumeration, unchanged enemy-shot filtering,
+blocking targets and piercing rules. They do not execute native physics.
+
 If the shell does not have the engine variable, use
 `[Environment]::GetEnvironmentVariable('FACEPUNCH_ENGINE', 'User')` or pass your install
 directory explicitly. Tests cover prerequisite gating, exact rarity boundaries and
@@ -524,8 +555,12 @@ and caps, small eligible pools, rare-modifier offer frequency,
 proc thresholds, mixed fire/shock draws without retries, shock progression, per-hop
 chance thresholds, unique targets, exact chain limits, post-hit eligibility,
 independent expiries, exact damage, stack replacement, spread capacity, source
-attribution and cleanup, explosion defaults, bullet-pool exclusion, and rejection
-of mixed explosion/stack/chain settings.
+attribution and cleanup, explosion defaults, serialized enemy warning timing,
+bullet-pool exclusion, and rejection of mixed explosion/stack/chain settings.
+Explosion source-contract checks also protect immediate death arming,
+host-only/single-blast guards, round-end cancellation ordering and corpse cleanup.
+These structural checks do not replace live network/rendering verification.
+Use `-- --filter explosion` after the test runner command to run these checks alone.
 Enemy prefab checks also verify one correctly typed enemy component per prefab,
 local controller references, health/XP/scale tuning and all four gameplay spawner
 references.
@@ -537,7 +572,8 @@ Pick Shock Rounds to check blue bullets and brief cyan arcs. With Conductivity
 maxed, the base shock must hit at most two enemies; each Chain Reaction pick adds
 one target and 60 units of range per hop. Check walls, range, armor, lethal hops, round end, original-player electric
 damage credit, and that shocks never leave timed stacks or lingering arc objects.
-Kill an exploding enemy to verify its 3-second corpse warning and single blast:
+Kill an exploding enemy to verify its 1.5-second corpse warning and single blast,
+including while its ragdoll is still moving:
 nearby enemies and players take 40 explosive damage, targets beyond 100 units
 or behind walls remain unharmed, and five armor blocks the hit. Check that the
 corpse disappears after the 0.4-second blast visual and that round end cancels
@@ -549,3 +585,10 @@ Pick More Choices through all five ranks: future offers should grow from three t
 eight cards when enough upgrades are unlocked. Verify keys 4-8, mouse selection,
 wrapped card rows, queued picks, and a remote player's synchronized offer. With fire
 locked, verify the picker shows fewer cards rather than duplicates.
+
+With two players, fire through a teammate (including their child colliders) toward
+an enemy, crate, dropship and wall. Repeat with the teammate overlapping the muzzle,
+entering an in-flight shot's path, dead or invulnerable, and with piercing enabled.
+Player shots should pass through without damage or spending a pierce, then hit the
+normal blocking target. Check that enemy shots still pass through enemies and hit
+players, and that walls stop them.

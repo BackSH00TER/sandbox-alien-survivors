@@ -17,10 +17,23 @@ public readonly record struct GameStatMoment(
 
 public readonly record struct GameStatPoint(float Seconds, float Value);
 
-/// <summary>Host-local, sparse bucket deltas. Combat events are never retained individually.</summary>
+/// <summary>A departed player's stats, kept so they can continue after rejoining the round.</summary>
+public sealed class GameStatRecord
+{
+	public Dictionary<string, float> Totals { get; init; } = new();
+	public List<GameStatBucket> Buckets { get; init; } = new();
+	public List<GameStatMoment> Moments { get; init; } = new();
+	public List<GameStatPoint> Levels { get; init; } = new();
+	public float Duration { get; init; }
+	public bool IsRoundOver { get; init; }
+}
+
+/// <summary>Sparse bucket deltas kept by the host. Combat events are never retained individually.</summary>
 public sealed class GameStatHistory
 {
 	public const int BucketSeconds = 15;
+	// Ignores rounding differences between summed buckets and the running total.
+	private const float RestoreTolerance = 0.01f;
 	private readonly Dictionary<(int Index, string Key), float> _buckets = new();
 
 	public int Count => _buckets.Count;
@@ -42,6 +55,37 @@ public sealed class GameStatHistory
 		var bucketKey = (index, key);
 		_buckets.TryGetValue(bucketKey, out var previous);
 		_buckets[bucketKey] = previous + amount;
+	}
+
+	/// <summary>
+	/// Continue a previous host's history. Amounts it counted in the totals but had not published yet are added at
+	/// the current time, so the graph still ends on the same totals.
+	/// </summary>
+	public void Restore(
+		IEnumerable<GameStatBucket> buckets,
+		IEnumerable<KeyValuePair<string, float>> totals,
+		float seconds
+	)
+	{
+		var restored = new Dictionary<string, float>();
+		foreach (var bucket in buckets)
+		{
+			_buckets[(bucket.Index, bucket.Key)] = bucket.Amount;
+			restored[bucket.Key] = restored.GetValueOrDefault(bucket.Key) + bucket.Amount;
+		}
+
+		foreach (var total in totals)
+		{
+			var missing = total.Value - restored.GetValueOrDefault(total.Key);
+			if (missing > RestoreTolerance)
+			{
+				Add(
+					key: total.Key,
+					amount: missing,
+					seconds: seconds
+				);
+			}
+		}
 	}
 
 	public List<GameStatBucket> Snapshot()

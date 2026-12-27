@@ -116,16 +116,13 @@ internal static class EventCatalogTests
 		);
 		var json = System.IO.File.ReadAllText(path);
 		using var document = System.Text.Json.JsonDocument.Parse(json);
-		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray().ToArray();
-		var manager = objects
-			.Where(obj => obj.TryGetProperty("Components", out _))
-			.Single(obj => obj.GetProperty("Components").EnumerateArray()
+		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray()
+			.Where(obj => obj.TryGetProperty("Components", out _)).ToArray();
+		var manager = objects.Single(obj => obj.GetProperty("Components").EnumerateArray()
 			.Any(component => component.GetProperty("__type").GetString() == "GameManager"));
 		var controller = manager.GetProperty("Components").EnumerateArray()
 			.Single(component => component.GetProperty("__type").GetString() == "GameFog");
-		var components = objects.SelectMany(obj => obj.TryGetProperty("Components", out var values)
-			? values.EnumerateArray()
-			: Enumerable.Empty<System.Text.Json.JsonElement>()).ToArray();
+		var components = objects.SelectMany(obj => obj.GetProperty("Components").EnumerateArray()).ToArray();
 		var fogs = components.Where(component => component.GetProperty("__type").GetString() == "Sandbox.Fog").ToArray();
 		Check(fogs.Length == 1, "The scene must author one native fog component, not procedural banks or layers.");
 		Check(!components.Any(component => component.GetProperty("__type").GetString() == "Sandbox.VolumetricFogVolume"),
@@ -372,6 +369,35 @@ internal static class EventCatalogTests
 		var events = rareSlot.Advance(elapsedSeconds: 0f, random: () => 0f);
 		Check(events.Count == 1 && events[0].Kind == GameEventKind.Dropship,
 			"The scheduler must use the same empty-bucket redistribution as catalog draws.");
+	}
+
+	internal static void Resume()
+	{
+		var original = new GameEventSchedule();
+		var openingRolls = new Queue<float>(new[] { 1f, 0f, 0f });
+		var opening = original.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
+		Check(opening.Count(item => item.IsFixed) == 1, "The original host must schedule the boss.");
+
+		var resumed = new GameEventSchedule();
+		resumed.Resume(slotRollSeconds: original.SlotRollSeconds);
+		var beforeRoll = original.NextRollSeconds - 0.01f;
+		Check(resumed.Advance(elapsedSeconds: beforeRoll, random: UnexpectedRoll).Count == 0,
+			"A new host must not schedule a second boss or reroll consumed slots.");
+		Check(resumed.IsReserved(300f), "A new host must keep the boss reservation.");
+
+		var nextRolls = new[] { 1f, 0f, 0.5f };
+		var originalRolls = new Queue<float>(nextRolls);
+		var resumedRolls = new Queue<float>(nextRolls);
+		var expected = original.Advance(elapsedSeconds: original.NextRollSeconds, random: () => originalRolls.Dequeue());
+		var actual = resumed.Advance(elapsedSeconds: resumed.NextRollSeconds, random: () => resumedRolls.Dequeue());
+		Check(expected.Count == 1 && actual.SequenceEqual(expected) && resumed.NextRollSeconds == original.NextRollSeconds,
+			"A new host must continue exactly where the previous host left off.");
+
+		Throws<ArgumentNullException>(() => new GameEventSchedule().Resume(slotRollSeconds: null));
+		foreach (var rolls in new[] { Array.Empty<float>(), new[] { 1f, 2f }, new[] { -1f }, new[] { float.NaN } })
+		{
+			Throws<ArgumentException>(() => new GameEventSchedule().Resume(slotRollSeconds: rolls));
+		}
 	}
 
 	internal static void Invalid()

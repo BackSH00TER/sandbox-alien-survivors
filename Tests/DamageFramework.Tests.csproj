@@ -14,16 +14,29 @@
     <None Include="..\Assets\models\enemies\*.vmdl.meta" Link="EnemyModels\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\prefabs\*player.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game.scene" Link="EnemyPrefabs\game.scene" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameWeaponProjectile.cs" Link="ProjectileSources\GameWeaponProjectile.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GamePlayer.cs" Link="ProjectileSources\GamePlayer.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameEntity.cs" Link="ProjectileSources\GameEntity.cs" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
+    <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
+    <Compile Include="..\Code\game\BloodSplatterRules.cs" Link="BloodSplatterRules.cs" />
+    <None Include="..\Code\game\GameExplosionEffect.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\enemies\GameEnemyExploding.cs" Link="ExplosionSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\enemies\EnemyAggro.cs" Link="EnemyAggro.cs" />
+    <Compile Include="..\Code\game\enemies\EnemyFlailMotion.cs" Link="EnemyFlailMotion.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
+    <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
+    <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
     <Compile Include="..\Code\game\WeightedDraw.cs" Link="WeightedDraw.cs" />
     <Compile Include="..\Code\game\GameRarity.cs" Link="GameRarity.cs" />
     <Compile Include="..\Code\game\GameModifier.cs" Link="GameModifier.cs" />
     <Compile Include="..\Code\game\GameShotModifiers.cs" Link="GameShotModifiers.cs" />
     <Compile Include="..\Code\game\GameTimelineEvent.cs" Link="GameTimelineEvent.cs" />
+    <None Include="..\Code\game\events\GameFog.cs" Link="FogSources\GameFog.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\events\GameFogState.cs" Link="FogSources\GameFogState.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameManager.cs;..\Code\game\GameRoundState.cs;..\Code\game\GamePlayerRecord.cs" Link="RoundSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\Code\game\events\GameFogEnvelope.cs" Link="GameFogEnvelope.cs" />
     <Compile Include="..\Code\game\events\GameEventCatalog.cs" Link="GameEventCatalog.cs" />
     <Compile Include="..\Code\game\GameLootDrop.cs" Link="GameLootDrop.cs" />
     <Compile Include="..\Code\game\GameLootCatalog.cs" Link="GameLootCatalog.cs" />
@@ -33,6 +46,7 @@
     <Compile Include="..\Code\game\stats\GameStatCatalog.cs" Link="GameStatCatalog.cs" />
     <Compile Include="..\Code\game\stats\GameStatHistory.cs" Link="GameStatHistory.cs" />
     <Compile Include="..\Code\shared\PlayerModelOrientation.cs" Link="PlayerModelOrientation.cs" />
+    <Compile Include="..\Code\lobby\LobbyPose.cs" Link="LobbyPose.cs" />
     <Compile Include="..\Code\shared\PlayerMovementBlend.cs" Link="PlayerMovementBlend.cs" />
     <Reference Include="$(EngineDirectory)\bin\managed\Sandbox.System.dll" />
   </ItemGroup>

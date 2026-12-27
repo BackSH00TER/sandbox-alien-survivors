@@ -18,6 +18,29 @@ Events beyond the right edge appear as smaller pipeline icons. Their tiny
 the time until they occur. For example, a boss due at 5:00 starts in the
 pipeline with `4 min` and enters the view at 3:18.
 
+The round clock, schedule, recorded moments, and end state are synchronized by
+`GameRoundState`, a network-spawned child the host creates at round start. Do not
+add `[Sync]` properties to `GameManager`: the scene-authored manager is
+snapshot-only, so clients never receive later changes to them.
+
+When the host leaves cleanly, the engine makes a client the new host. Its
+`GameManager` rebuilds the host-only schedule and event actions, then resumes from
+`GameRoundState.SlotRollSeconds`, so past events and consumed rolls do not repeat.
+The boss passes to the new host; regular enemies are destroyed and respawn at the
+normal rate. If the host crashes, the engine ends the session for everyone.
+
+`GamePlayerStats` syncs graph history during the round so a new host can continue
+it. Moments and levels sync as they happen; combat buckets sync once per second,
+and the new host fills any unpublished remainder from the synced totals. The other
+clients rejoin the new host with new players, so each peer keeps departed players in
+`GameRoundState.DepartedPlayers` and `DepartedStats`, and the host restores them by
+Steam ID. The same applies to anyone who drops and rejoins during the round. Level,
+upgrades, weapon, health, armor and stats come back, and dead players stay dead.
+Position and active effects such as burning or stun do not. A player who left alive
+counts as alive for 15 seconds, so the round does not end while they reconnect to a
+new host whose own player is dead. When adding synced state to `GamePlayer`, add it
+to `GamePlayerRecord` too.
+
 `GameManager.TimelineEvents` reads all events, including the boss, from replicated
 world-event schedules. Events use their scheduled time until they
 successfully spawn, then their actual arrival time. Failed spawns retry once
@@ -38,8 +61,8 @@ are registered by `GameEventActions`, not hard-coded into the manager.
 `GameDropshipEvent` owns the dropship configuration and spawn logic, while
 `GameDropship` handles the ship's lifecycle. `GameWeaponAirdropEvent` owns weapon
 delivery placement and starts `GameWeaponAirdrop` through the same action registry.
-`GameBossEvent` spawns the match boss using the existing enemy spawner and owns
-its replicated identity. The manager has no event-specific schedule, spawn
+`GameBossEvent` spawns the match boss using the existing enemy spawner and records
+its replicated identity on `GameRoundState`. The manager has no event-specific schedule, spawn
 branch, or retry clock. Defeating that registered boss still ends the match.
 `GameFog` starts weather through that same registry and synchronizes its clock
 while ramping the scene's native height fog above its persistent baseline.

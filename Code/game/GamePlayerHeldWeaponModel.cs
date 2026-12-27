@@ -19,8 +19,16 @@ public sealed class GamePlayerHeldWeaponModel : Component
 	protected override void OnPreRender()
 	{
 		UpdateModel();
+		var position = Vector3.Zero;
+		var forward = Vector3.Zero;
+		var aimDistance = 0f;
 		if (!_player.IsValid() || _player.IsProxy || _player.IsDead || _player.IsRoundOver
-			|| _player.EquippedWeapon == null || !_player.TryGetShotTransform(out var position, out var forward))
+			|| _player.EquippedWeapon == null
+			|| !_player.TryGetShotTransform(
+				origin: out position,
+				forward: out forward,
+				aimDistance: out aimDistance
+			))
 		{
 			if (_laser.IsValid())
 			{
@@ -35,7 +43,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 			_laser = GameObject.AddComponent<LineRenderer>();
 			_laser.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
 			_laser.UseVectorPoints = true;
-			_laser.VectorPoints = new List<Vector3> { Vector3.Zero, Vector3.Zero };
+			_laser.VectorPoints = new List<Vector3> { Vector3.Zero, Vector3.Zero, Vector3.Zero };
 			_laser.Color = Color.Red;
 			_laser.Opaque = false;
 			_laser.Additive = true;
@@ -46,7 +54,23 @@ public sealed class GamePlayerHeldWeaponModel : Component
 		_laser.Enabled = true;
 		_laser.Width = _player.LaserWidth;
 		_laser.VectorPoints[0] = position;
-		_laser.VectorPoints[1] = position + forward * _player.EffectiveAttackRange;
+		// Follow the visible bullet: down to its collision path at the reticle, then level to the end of its range.
+		var range = _player.EffectiveAttackRange;
+		var bendDistance = System.MathF.Min(aimDistance, range);
+		_laser.VectorPoints[1] = LaserPoint(bendDistance);
+		_laser.VectorPoints[2] = LaserPoint(range);
+
+		Vector3 LaserPoint(float distance)
+		{
+			var collisionHeight = _player.WorldPosition.z + GameWeaponProjectile.CollisionHeight;
+			var visualHeight = PlayerAim.VisualHeight(
+				muzzleHeight: position.z - collisionHeight,
+				distance: distance,
+				convergeDistance: aimDistance
+			);
+			var point = position + forward * distance;
+			return point.WithZ(collisionHeight + visualHeight);
+		}
 	}
 
 	private bool UpdateModel()
@@ -105,8 +129,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 		_model.Enabled = true;
 		transform.Scale = Vector3.One;
-		transform.Rotation = PlayerModelOrientation.ToHeldWeaponRotation(transform.Rotation);
-		_model.WorldTransform = transform;
+		_model.WorldTransform = transform.ToWorld(_weapon.HoldOffset);
 		_missingAttachmentLogged = false;
 		return true;
 	}
