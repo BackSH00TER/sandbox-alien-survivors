@@ -1,0 +1,11 @@
+
+Layer0
+{
+	shader "shaders/suburbs_surface.shader"
+
+	TextureColor "textures/suburbs/tex_props.png"
+	g_flWearStrength "0.100"
+	g_flWearSize "40.000"
+	g_flGrainStrength "0.050"
+	g_flGrainSize "2.000"
+}
