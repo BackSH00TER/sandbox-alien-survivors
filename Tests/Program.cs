@@ -147,16 +147,23 @@ static void PlayerModelFacing()
 
 static void HeldWeaponAiming()
 {
-	foreach (var handYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+	foreach (var weaponYaw in new[] { -179f, -90f, 0f, 90f, 179f })
 	{
-		foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+		foreach (var weaponPitch in new[] { -30f, 0f, 30f })
 		{
-			var hand = Rotation.FromYaw(handYaw);
-			var aim = Rotation.FromYaw(aimYaw);
-			var correction = PlayerModelOrientation.HeldWeaponAimCorrection(hand, aim);
-			var aimedHand = correction * hand;
-			var aimedWeapon = PlayerModelOrientation.ToHeldWeaponRotation(aimedHand);
-			Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The animated weapon must face the aim direction.");
+			foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+			{
+				var weapon = Rotation.From(
+					pitch: weaponPitch,
+					yaw: weaponYaw,
+					roll: 5f
+				);
+				var aim = Rotation.FromYaw(aimYaw);
+				var correction = PlayerModelOrientation.HeldWeaponAimCorrection(weapon, aim);
+				var aimedWeapon = correction * weapon;
+				Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The held weapon must point along the aim direction.");
+				Check(aimedWeapon.Up.z > 0.99f, "The held weapon must stay upright while aiming.");
+			}
 		}
 	}
 }

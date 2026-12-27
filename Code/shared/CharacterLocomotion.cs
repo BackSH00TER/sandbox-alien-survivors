@@ -233,7 +233,8 @@ public sealed class CharacterLocomotion : Component
 			}
 
 			_missingAimAttachmentLogged = false;
-			torsoRotation = PlayerModelOrientation.HeldWeaponAimCorrection(hand.Rotation, aimRotation);
+			var weaponRotation = hand.Rotation * _player.EquippedWeapon.HoldOffset.Rotation;
+			torsoRotation = PlayerModelOrientation.HeldWeaponAimCorrection(weaponRotation, aimRotation);
 			return true;
 		}
 

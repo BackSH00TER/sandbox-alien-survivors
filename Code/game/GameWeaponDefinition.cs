@@ -14,7 +14,8 @@ public sealed partial class GameWeaponDefinition : GameResource
 	[Property, Range(0.1f, 16f)] public float ProjectileRadius { get; set; } = 2f;
 	[Property] public Sandbox.Citizen.CitizenAnimationHelper.HoldTypes HoldType { get; set; }
 		= Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Pistol;
-	[Property, Description("Optional model aligned to the character's hold_R attachment, with a muzzle attachment for bullet and laser origin. Aim direction is independent of model animation. Leave empty for a prototype model matching the hold type.")] public Model WorldModel { get; set; }
+	[Property, Description("Optional model facing +X, with a muzzle attachment for bullet and laser origin. Aim direction is independent of model animation. Leave empty for a prototype model matching the hold type.")] public Model WorldModel { get; set; }
+	[Property, Description("Weapon transform relative to the character's hold_R palm anchor, where +X points down the barrel and +Z is up. Offset the model so its grip sits on the anchor.")] public Transform HoldOffset { get; set; } = Transform.Zero;
 
 	public bool Validate()
 	{
