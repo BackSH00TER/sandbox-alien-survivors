@@ -15,8 +15,9 @@ public sealed class GameRoundState : Component
 	[Sync(SyncFlags.FromHost)] public bool BossSpawned { get; set; }
 
 	/// <summary>
-	/// Stats of players who left, by Steam ID. Not synced: when the host changes, the other clients rejoin with new
-	/// players, and the new host gives them back the stats it already had.
+	/// Players who left, by Steam ID. Not synced: when the host changes, the other clients rejoin with new players,
+	/// and the new host gives them back the progress and stats it already had.
 	/// </summary>
+	public Dictionary<ulong, GamePlayerRecord> DepartedPlayers { get; } = new();
 	public Dictionary<ulong, GameStatRecord> DepartedStats { get; } = new();
 }

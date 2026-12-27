@@ -37,7 +37,7 @@ public abstract class GameEntity : Component
 	private readonly Dictionary<GameDamageType, float> _nextSpreadTimes = new();
 	private GameManager _roundManager;
 
-	private GameManager RoundManager
+	protected GameManager RoundManager
 	{
 		get
 		{
@@ -542,6 +542,18 @@ public abstract class GameEntity : Component
 
 		Health = System.MathF.Min(MaxHealth, health);
 		return true;
+	}
+
+	/// <summary>Host only. Restores saved health and armor, including zero health for a dead entity.</summary>
+	protected void RestoreVitals(
+		float maxHealth,
+		float health,
+		int armor
+	)
+	{
+		MaxHealth = maxHealth;
+		Health = health.Clamp(0f, maxHealth);
+		Armor = armor;
 	}
 
 	protected void IncreaseMaxHealth(float amount)

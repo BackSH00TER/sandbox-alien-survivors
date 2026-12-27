@@ -18,6 +18,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	public bool TimelineReady => Round.IsValid();
 	public IReadOnlyList<GameStatMoment> RoundMoments => Round.IsValid() ? Round.RoundMoments : [];
 	public IReadOnlyList<GameScheduledEvent> ScheduledEvents => Round.IsValid() ? Round.ScheduledEvents : [];
+	private const float RejoinGraceSeconds = 15f;
 	private GameRoundState _round;
 	private bool _isChangingScene;
 	private GameEventSchedule _eventSchedule;
@@ -243,7 +244,13 @@ public sealed class GameManager : Component, IGameEventWorld
 	private bool AreAllPlayersDead()
 	{
 		List<GamePlayer> players = Scene.GetAllComponents<GamePlayer>().ToList();
-		return players.Count > 0 && players.All(x => x.IsDead);
+		return players.Count > 0 && players.All(x => x.IsDead) && !IsLivingPlayerRejoining();
+	}
+
+	/// <summary>The other clients are briefly missing after the host changes, so do not end the round without them.</summary>
+	private bool IsLivingPlayerRejoining()
+	{
+		return Round.DepartedPlayers.Values.Any(record => record.Health > 0f && record.SinceLeft < RejoinGraceSeconds);
 	}
 
 	private void EndGame()

@@ -32,10 +32,14 @@ normal rate. If the host crashes, the engine ends the session for everyone.
 `GamePlayerStats` syncs graph history during the round so a new host can continue
 it. Moments and levels sync as they happen; combat buckets sync once per second,
 and the new host fills any unpublished remainder from the synced totals. The other
-clients rejoin the new host with new players, so each peer keeps departed players'
-stats in `GameRoundState.DepartedStats` and the host restores them by Steam ID. Only
-stats are restored: a rejoining player starts again at level 1, and their level
-graph stays at the highest level reached until they pass it.
+clients rejoin the new host with new players, so each peer keeps departed players in
+`GameRoundState.DepartedPlayers` and `DepartedStats`, and the host restores them by
+Steam ID. The same applies to anyone who drops and rejoins during the round. Level,
+upgrades, weapon, health, armor and stats come back, and dead players stay dead.
+Position and active effects such as burning or stun do not. A player who left alive
+counts as alive for 15 seconds, so the round does not end while they reconnect to a
+new host whose own player is dead. When adding synced state to `GamePlayer`, add it
+to `GamePlayerRecord` too.
 
 `GameManager.TimelineEvents` reads all events, including the boss, from replicated
 world-event schedules. Events use their scheduled time until they
