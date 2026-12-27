@@ -128,6 +128,9 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		playerObject.NetworkMode = NetworkMode.Object;
 		playerObject.SetParent(GameObject);
 
+		LobbyPlayerPose pose = playerObject.GetOrAddComponent<LobbyPlayerPose>();
+		pose.Slot = _spawnIndexByConnection[connection.SteamId];
+
 		// Created before NetworkSpawn so it replicates with the player to every client.
 		SpawnNameplateForPlayer(playerObject, connection);
 

@@ -101,6 +101,9 @@ public sealed class LobbyPlayerMouseLook : Component
 
 		// The controller also updates the renderer rotation, so correct it before rendering.
 		Controller.Renderer.WorldRotation = PlayerModelOrientation.ToModelRotation(WorldRotation);
+
+		var pose = GetComponent<LobbyPlayerPose>();
+		pose?.Apply(renderer: Controller.Renderer);
 	}
 
 	protected override void OnDisabled()
