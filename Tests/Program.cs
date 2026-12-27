@@ -51,6 +51,7 @@ var tests = new (string Name, Action Run)[]
 	("weapon crates drop only weapons with valid boundaries", LootCatalogTests.WeaponDrops),
 	("loot catalog preserves prototype visuals", LootCatalogTests.Visuals),
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
+	("repeated sounds are limited per sound", SoundTests.Throttle),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("enemy aggro expires without new hits", EnemyAggroTests.Expiry),

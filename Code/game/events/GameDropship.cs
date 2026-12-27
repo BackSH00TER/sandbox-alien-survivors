@@ -289,6 +289,7 @@ public sealed class GameDropship : GameEntity
 		}
 
 		_destroyed = true;
+		GameSounds.Broadcast(path: GameSounds.Explosion, position: WorldPosition);
 		_manager?.RecordRoundMoment("Alien dropship destroyed");
 		var orbAmounts = ExperienceOrbRules.SplitReward(ExperienceReward);
 		for (var i = 0; i < orbAmounts.Length; i++)

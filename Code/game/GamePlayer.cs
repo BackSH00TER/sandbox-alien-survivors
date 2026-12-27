@@ -188,6 +188,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private const float AimSnapTraceDistance = 10000f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
+	private int _heardLevel;
+	private int _heardExperience;
 	private float _invulnerableUntil; // host clock, only the host checks it
 	private float _baseWalkSpeed;
 	private int _shotsSincePowerShot;
@@ -217,6 +219,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Controller.AltMoveButton = "";
 		Controller.RunSpeed = Controller.WalkSpeed;
 		_baseWalkSpeed = Controller.WalkSpeed;
+		_heardLevel = Level;
+		_heardExperience = Experience;
 
 		if (Networking.IsHost && !TryRestoreProgress())
 		{
@@ -305,6 +309,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
+		PlayProgressSounds();
 		Mouse.Visibility = MouseVisibility.Visible;
 		Mouse.CursorType = IsRoundOver ? "default" : "none";
 		_hasAim = false;
@@ -513,6 +518,22 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			Controller.Body.Velocity = new Vector3(0f, 0f, velocity.z);
 		}
 	}
+	// The owner hears their own progress as the synced values change.
+	private void PlayProgressSounds()
+	{
+		if (Level > _heardLevel)
+		{
+			GameSounds.Play(GameSounds.LevelUp);
+		}
+		else if (Experience > _heardExperience)
+		{
+			GameSounds.Play(GameSounds.ExperiencePickup);
+		}
+
+		_heardLevel = Level;
+		_heardExperience = Experience;
+	}
+
 	// Runs on every client so everyone hides the dead player's body and the owner takes off as a UAV.
 	private void UpdateDeadState()
 	{
@@ -523,6 +544,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		_wasDead = isDead;
+		GameSounds.Play(path: isDead ? GameSounds.PlayerDeath : GameSounds.PlayerRevive, position: WorldPosition);
 		Controller.Enabled = !isDead;
 		if (Controller.Body.IsValid())
 		{
@@ -629,6 +651,14 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		GameDebugTools.GrantModifier(this, modifier);
+	}
+
+	protected override void OnDamaged(Vector3 hitDirection)
+	{
+		if (!IsDead)
+		{
+			GameSounds.Broadcast(path: GameSounds.PlayerHurt, position: WorldPosition);
+		}
 	}
 
 	protected override void OnHealthDepleted()
@@ -918,6 +948,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	[Rpc.Broadcast(NetFlags.OwnerOnly)]
 	private void PlayFire(int holdType)
 	{
+		var fireSound = EquippedWeapon?.FireSound;
+		if (fireSound != null)
+		{
+			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+		}
+
 		if (!Controller.Renderer.IsValid())
 		{
 			Log.Error("GamePlayer requires an animated renderer to fire.");

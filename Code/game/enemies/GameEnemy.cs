@@ -628,6 +628,7 @@ public class GameEnemy : GameEntity
 	[Rpc.Broadcast(NetFlags.HostOnly | NetFlags.Unreliable)]
 	private void ShowBloodSplatter(Vector3 hitDirection, bool isKill)
 	{
+		GameSounds.Play(path: isKill ? GameSounds.EnemyDeath : GameSounds.EnemyHit, position: WorldPosition);
 		var bodyHeight = Controller.IsValid() ? Controller.BodyHeight : 72f;
 		var blood = Scene.GetSystem<GameBloodSplatterSystem>();
 		blood.Splatter(
@@ -786,9 +787,12 @@ public class GameEnemy : GameEntity
 	{
 	}
 
+	protected virtual string AttackSound => GameSounds.EnemyAttack;
+
 	[Rpc.Broadcast(NetFlags.HostOnly)]
 	protected void PlayAttackAnimation()
 	{
+		GameSounds.Play(path: AttackSound, position: WorldPosition);
 		var locomotion = GetComponent<CharacterLocomotion>();
 		if (!locomotion.IsValid())
 		{

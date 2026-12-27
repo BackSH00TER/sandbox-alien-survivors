@@ -1,0 +1,42 @@
+using Sandbox;
+
+/// <summary>Plays sound effects on this peer, limiting repeats so a large horde stays readable.</summary>
+public static class GameSounds
+{
+	public const string EnemyHit = "sounds/enemy_hit.sound";
+	public const string EnemyDeath = "sounds/enemy_death.sound";
+	public const string EnemyAttack = "sounds/enemy_attack.sound";
+	public const string EnemyShot = "sounds/enemy_shot.sound";
+	public const string BossArrive = "sounds/boss_arrive.sound";
+	public const string BossSlam = "sounds/boss_slam.sound";
+	public const string PlayerHurt = "sounds/player_hurt.sound";
+	public const string PlayerDeath = "sounds/player_death.sound";
+	public const string PlayerRevive = "sounds/player_revive.sound";
+	public const string Explosion = "sounds/explosion.sound";
+	public const string CrateBreak = "sounds/crate_break.sound";
+	public const string LootPickup = "sounds/loot_pickup.sound";
+	public const string ExperiencePickup = "sounds/xp_pickup.sound";
+	public const string LevelUp = "sounds/level_up.sound";
+	public const string RoundWon = "sounds/round_won.sound";
+	public const string RoundLost = "sounds/round_lost.sound";
+	public const string Click = "sounds/ui_click.sound";
+
+	private const float MinimumRepeatSeconds = 0.05f;
+	private static readonly SoundThrottle Throttle = new(MinimumRepeatSeconds);
+
+	/// <summary>Play a sound on this peer only. Sounds authored as UI ignore the position.</summary>
+	public static void Play(string path, Vector3 position = default)
+	{
+		if (Throttle.TryPlay(path, RealTime.Now))
+		{
+			Sound.Play(path, position);
+		}
+	}
+
+	/// <summary>Host only. Play a sound for everyone, for moments the clients cannot see happen themselves.</summary>
+	[Rpc.Broadcast(NetFlags.HostOnly)]
+	public static void Broadcast(string path, Vector3 position)
+	{
+		Play(path: path, position: position);
+	}
+}

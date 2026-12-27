@@ -136,6 +136,7 @@ public sealed class GameManager : Component, IGameEventWorld
 
 		if (ShouldEndWhenAllDead && AreAllPlayersDead())
 		{
+			GameSounds.Broadcast(path: GameSounds.RoundLost, position: WorldPosition);
 			EndGame();
 			return;
 		}
@@ -238,6 +239,7 @@ public sealed class GameManager : Component, IGameEventWorld
 		}
 
 		RecordRoundMoment("Boss defeated");
+		GameSounds.Broadcast(path: GameSounds.RoundWon, position: WorldPosition);
 		EndGame();
 	}
 

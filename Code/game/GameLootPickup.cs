@@ -196,6 +196,7 @@ public sealed class GameLootPickup : Component
 			}
 
 			Claimed = true;
+			GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
 			GameObject.Destroy();
 			return;
 		}
@@ -231,6 +232,7 @@ public sealed class GameLootPickup : Component
 
 		Claimed = true;
 		player.EquipWeapon(Weapon);
+		GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
 		GameObject.Destroy();
 		return true;
 	}
