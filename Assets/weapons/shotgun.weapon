@@ -3,7 +3,7 @@
   "FireRate": 0.8,
   "BulletsPerShot": 7,
   "SpreadDegrees": 50,
-  "Damage": 8,
+  "Damage": 6,
   "Range": 450,
   "ProjectileSpeed": 400,
   "ProjectileRadius": 2,
