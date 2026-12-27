@@ -223,11 +223,82 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Controller.RunSpeed = Controller.WalkSpeed;
 		_baseWalkSpeed = Controller.WalkSpeed;
 
-		if (Networking.IsHost)
+		if (Networking.IsHost && !TryRestoreProgress())
 		{
 			EquipWeapon(StartingWeapon ?? ResourceLibrary.Get<GameWeaponDefinition>("weapons/pistol.weapon"));
 			QueueModifierChoice();
 		}
+	}
+
+	/// <summary>Every peer keeps the record, since a client only learns it is the next host around when this runs.</summary>
+	protected override void OnDestroy()
+	{
+		base.OnDestroy();
+		var steamId = Stats?.OwnerSteamId ?? 0;
+		if (steamId == 0 || !RoundManager.IsValid() || !RoundManager.TimelineReady)
+		{
+			return;
+		}
+
+		RoundManager.Round.DepartedPlayers[steamId] = new GamePlayerRecord
+		{
+			Weapon = EquippedWeapon,
+			MaxHealth = MaxHealth,
+			Health = Health,
+			Armor = Armor,
+			BloodOffset = BloodOffset,
+			Level = Level,
+			Experience = Experience,
+			RerollDice = RerollDice,
+			PendingModifierChoices = PendingModifierChoices,
+			ModifierOptions = ModifierOptions.ToList(),
+			AttackSpeedStacks = AttackSpeedStacks,
+			VitalityStacks = VitalityStacks,
+			EffectModifierStacks = EffectModifierStacks.ToDictionary(pair => pair.Key, pair => pair.Value)
+		};
+	}
+
+	/// <summary>Host only. Gives a player who rejoins the round what they had when they left.</summary>
+	private bool TryRestoreProgress()
+	{
+		var owner = GameObject.Network.Owner;
+		if (owner == null || !RoundManager.IsValid() || !RoundManager.TimelineReady)
+		{
+			return false;
+		}
+
+		// A record without a weapon was taken before the host had set the player up, so start them normally.
+		if (!RoundManager.Round.DepartedPlayers.Remove(owner.SteamId, out var record) || record.Weapon == null)
+		{
+			return false;
+		}
+
+		AttackSpeedStacks = record.AttackSpeedStacks;
+		VitalityStacks = record.VitalityStacks;
+		foreach (var stacks in record.EffectModifierStacks)
+		{
+			EffectModifierStacks[stacks.Key] = stacks.Value;
+		}
+
+		Level = record.Level;
+		Experience = record.Experience;
+		RerollDice = record.RerollDice;
+		PendingModifierChoices = record.PendingModifierChoices;
+		ModifierOptions.AddRange(record.ModifierOptions);
+		ModifierOfferId++;
+		RestoreVitals(
+			maxHealth: record.MaxHealth,
+			health: record.Health,
+			armor: record.Armor
+		);
+		BloodOffset = record.BloodOffset;
+		if (IsDead)
+		{
+			DeathTime = Time.Now;
+		}
+
+		EquipWeapon(record.Weapon);
+		return true;
 	}
 
 	protected override void OnUpdate()

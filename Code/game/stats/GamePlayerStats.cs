@@ -16,7 +16,9 @@ public sealed class GamePlayerStats : Component
 	private bool _isHistoryLoaded;
 	private TimeSince _sincePublish;
 	private GameManager _manager;
-	private ulong _ownerSteamId;
+
+	/// <summary>Remembered because the owner's connection is already gone when their player is destroyed.</summary>
+	public ulong OwnerSteamId { get; private set; }
 
 	private GameManager Manager
 	{
@@ -49,11 +51,10 @@ public sealed class GamePlayerStats : Component
 
 	protected override void OnUpdate()
 	{
-		// The owner's connection is already gone when their player is destroyed, so remember who it was.
 		var owner = GameObject.Network.Owner;
 		if (owner != null)
 		{
-			_ownerSteamId = owner.SteamId;
+			OwnerSteamId = owner.SteamId;
 		}
 
 		if (!Networking.IsHost || IsRoundOver || _sincePublish < PublishSeconds)
@@ -73,12 +74,12 @@ public sealed class GamePlayerStats : Component
 	/// <summary>Every peer keeps the record, since a client only learns it is the next host around when this runs.</summary>
 	protected override void OnDestroy()
 	{
-		if (_ownerSteamId == 0 || !Manager.IsValid() || !Manager.TimelineReady)
+		if (OwnerSteamId == 0 || !Manager.IsValid() || !Manager.TimelineReady)
 		{
 			return;
 		}
 
-		Manager.Round.DepartedStats[_ownerSteamId] = new GameStatRecord
+		Manager.Round.DepartedStats[OwnerSteamId] = new GameStatRecord
 		{
 			Totals = Values.ToDictionary(pair => pair.Key, pair => pair.Value),
 			Buckets = HistoryBuckets.ToList(),
@@ -205,10 +206,10 @@ public sealed class GamePlayerStats : Component
 		}
 
 		LoadHistory(seconds);
-		// A rejoining player starts again at level 1, so the graph keeps the highest level they had reached.
 		var previousLevel = HistoryLevels.Count > 0 ? HistoryLevels[^1].Value : 1f;
 		if (level <= previousLevel)
 		{
+			Log.Error("Recorded player levels must increase.");
 			return;
 		}
 

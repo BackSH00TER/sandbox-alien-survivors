@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 internal static class RoundStateTests
 {
@@ -34,6 +36,31 @@ internal static class RoundStateTests
 		Check(managerSource.Contains("roundObject.NetworkMode = NetworkMode.Object") && managerSource.Contains("AlwaysTransmit = true"),
 			"Round state must be a network object that is sent regardless of visibility.");
 		Check(clockStarted >= 0 && spawned > clockStarted, "The round clock must be set before clients receive the state.");
+	}
+
+	/// <summary>Fails when synced player state is added without deciding whether a rejoining player keeps it.</summary>
+	internal static void PlayerRecord()
+	{
+		var notKept = new[] { "ModifierOfferId", "GodMode", "NextAttackTime", "StunEndTime" };
+		var renamed = new Dictionary<string, string> { ["EquippedWeapon"] = "Weapon" };
+		var playerPath = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "ProjectileSources",
+			path3: "GamePlayer.cs"
+		);
+		var playerSource = File.ReadAllText(playerPath);
+		var recordSource = ReadSource(fileName: "GamePlayerRecord.cs");
+		var synced = Regex.Matches(playerSource, @"\[Sync\(SyncFlags\.FromHost\)\]\s+(?:public|private)\s+[\w<>, ]+?\s+(\w+)\s*\{")
+			.Select(match => match.Groups[1].Value)
+			.ToList();
+		Check(synced.Contains("Level") && synced.Contains("EffectModifierStacks"), "Synced player properties must be found in the source.");
+		foreach (var property in synced.Except(notKept).Concat(new[] { "Health", "MaxHealth", "Armor" }))
+		{
+			var recordName = renamed.GetValueOrDefault(property, property);
+			Check(recordSource.Contains($" {recordName} {{ get; init; }}"), $"Player record must hold {property}.");
+			Check(playerSource.Contains($"{recordName} = {property}"), $"A departing player's {property} must be recorded.");
+			Check(playerSource.Contains($"record.{recordName}"), $"A rejoining player's {property} must be restored.");
+		}
 	}
 
 	private static bool HasGameManager(JsonElement gameObject)
