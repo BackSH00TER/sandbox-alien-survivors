@@ -65,7 +65,7 @@ float3 g_vCoreColor < UiType( Color ); Default3( 0.25, 0.95, 1.0 ); UiGroup( "Be
 		// Fading where the surface turns edge-on hides the cone's outline.
 		float3 view = normalize( -i.vPositionWithOffsetWs.xyz );
 		float facing = abs( dot( normalize( i.vNormalWs.xyz ), view ) );
-		float topFade = 1.0 - smoothstep( 0.82, 1.0, along );
+		float topFade = 1.0 - smoothstep( 0.95, 1.0, along );
 		float isCore = step( 0.3, part );
 		float gradient = lerp( lerp( 0.14, 0.50, along ), 0.8 * along * along, isCore );
 		color = lerp( g_vBeamColor, g_vCoreColor, isCore );

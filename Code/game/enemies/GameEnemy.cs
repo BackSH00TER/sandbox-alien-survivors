@@ -72,7 +72,7 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
 	private const float SpawnBeamDiameter = 130f;
-	private const float SpawnBeamExtraHeight = 150f;
+	private const float SpawnBeamExtraHeight = 80f;
 	private const float AggroSwitchCooldown = 5f;
 	private const float CorpseDuration = 4f;
 	private const float DeathLaunchSpeed = 140f;
@@ -158,7 +158,8 @@ public class GameEnemy : GameEntity
 			_descentVisualsActive = false;
 			if (_spawnBeam.IsValid())
 			{
-				_spawnBeam.GameObject.Destroy();
+				_spawnBeam.Depart();
+				_spawnBeam = null;
 			}
 
 			Controller.Body.MotionEnabled = true;
