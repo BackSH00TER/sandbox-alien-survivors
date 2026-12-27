@@ -53,6 +53,8 @@ var tests = new (string Name, Action Run)[]
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
+	("enemy aggro expires without new hits", EnemyAggroTests.Expiry),
+	("enemies avoid swarmed players", EnemyAggroTests.CrowdedTarget),
 	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
 	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
 	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
