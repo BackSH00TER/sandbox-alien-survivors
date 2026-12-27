@@ -40,7 +40,6 @@ public interface IModifierRecipient
 {
 	int ModifierStacks(GameModifier modifier);
 	void AddModifierStack(GameModifier modifier);
-	void RefreshAttackCooldown();
 	void IncreaseMaxHealth(float amount);
 }
 
@@ -98,8 +97,7 @@ public static class ModifierCatalog
 			Description = "+100% attack rate per stack.",
 			InventoryClass = "attackspeed",
 			Rarity = GameRarity.Common,
-			Amount = 1f,
-			OnPicked = (recipient, amount) => recipient.RefreshAttackCooldown()
+			Amount = 1f
 		},
 		new ModifierDefinition
 		{

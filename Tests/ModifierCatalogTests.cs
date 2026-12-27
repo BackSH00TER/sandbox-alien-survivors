@@ -165,8 +165,7 @@ internal static class ModifierCatalogTests
 		var recipient = new TestRecipient();
 		var attackSpeed = ModifierCatalog.Get(GameModifier.AttackSpeed);
 		attackSpeed.ApplyTo(recipient);
-		Check(recipient.ModifierStacks(GameModifier.AttackSpeed) == 1 && recipient.Refreshes == 1,
-			"Attack speed must add a stack and refresh the pending attack.");
+		Check(recipient.ModifierStacks(GameModifier.AttackSpeed) == 1, "Attack speed must add a stack.");
 		float attackRateMultiplier = ModifierCatalog.AttackRateMultiplier(recipient.ModifierStacks);
 		Near(attackRateMultiplier, 2f);
 		var vitality = ModifierCatalog.Get(GameModifier.Vitality);
@@ -185,7 +184,6 @@ internal static class ModifierCatalogTests
 		Check(ModifierCatalog.OfferSize(recipient.ModifierStacks) == 4, "More Choices must affect the next offer.");
 		float collectionMultiplier = ModifierCatalog.ExperienceCollectionRangeMultiplier(recipient.ModifierStacks);
 		Near(collectionMultiplier, 1.2f);
-		Check(recipient.Refreshes == 1, "Passive upgrades must not alter cooldown.");
 		Near(recipient.HealthGranted, 100f);
 		var fireRounds = ModifierCatalog.Get(GameModifier.FireRounds);
 		Reject<InvalidOperationException>(() => fireRounds.ApplyTo(recipient));
@@ -256,7 +254,6 @@ internal static class ModifierCatalogTests
 	private sealed class TestRecipient : IModifierRecipient
 	{
 		private readonly Dictionary<GameModifier, int> _stacks = new();
-		public int Refreshes { get; private set; }
 		public float HealthGranted { get; private set; }
 
 		public int ModifierStacks(GameModifier modifier)
@@ -267,12 +264,6 @@ internal static class ModifierCatalogTests
 		public void AddModifierStack(GameModifier modifier)
 		{
 			_stacks[modifier] = ModifierStacks(modifier) + 1;
-		}
-
-		public void RefreshAttackCooldown()
-		{
-			Check(ModifierStacks(GameModifier.AttackSpeed) == 1, "Refresh must see the newly added stack.");
-			Refreshes++;
 		}
 
 		public void IncreaseMaxHealth(float amount)

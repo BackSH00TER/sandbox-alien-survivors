@@ -73,11 +73,18 @@ rarity weights or modifier eligibility.
 
 Every player starts with `CritChance` of 5% and `CritDamage` of 200% (double
 normal damage), without needing an unlock. Each bullet, including weapon pellets
-and Bonus Volley bullets, rolls independently once on the host when spawned.
+and Bonus Volley bullets, rolls independently once on the shooter's client when spawned.
 Critical damage multiplies its direct and splash damage, and its fire or shock
 effect damage. Pierced hits, all fire ticks and spreading flames, and shock chain
 hops retain the original bullet's critical multiplier without rerolling.
-Settings stay captured even if the player later picks another upgrade.
+Damage, splash, pierce and critical settings stay captured even if the player later
+picks another upgrade. Fire and shock settings use the picks owned when the bullet hits.
+
+Player bullets are aimed, simulated and hit-tested by the player who fired them, so
+aiming has no network delay. Each hit is reported to the host, which applies all
+damage and effects. The host trusts the reported damage. Enemy bullets stay on the host.
+The laser and visible bullet run from the muzzle to the reticle, then level along the
+bullet's collision path, 36 units above the shooter's feet.
 Critical hits do not change effect application/spread/chain chances, duration,
 stack limits, range, or damage types. Enemy attacks do not roll critical chance.
 Heavy Rounds and Power Shot stack multiplicatively with critical bullet damage;
