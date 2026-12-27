@@ -46,6 +46,7 @@ var tests = new (string Name, Action Run)[]
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
+	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
 	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),

@@ -152,6 +152,8 @@ public class GameEnemy : GameEntity
 			_spawnBeam.VectorPoints[0] = LandingPosition + Vector3.Up * 4f;
 			_spawnBeam.VectorPoints[1] = LandingPosition + Vector3.Up * (SpawnHeight + 150f);
 			SetFlailing(true);
+			var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
+			_flail.Weight = EnemyFlailMotion.Weight(progress);
 		}
 		else if (_descentVisualsActive)
 		{

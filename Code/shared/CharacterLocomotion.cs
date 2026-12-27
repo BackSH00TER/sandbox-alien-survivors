@@ -18,7 +18,8 @@ public sealed class CharacterLocomotion : Component
 	private bool _missingAimAttachmentLogged;
 	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
 
-	private const float FallPlaybackRate = 1.8f;
+	// Slow motion, as if the UFO beam is holding the character up.
+	private const float FallPlaybackRate = 0.4f;
 
 	private static readonly (string Name, Vector2 Position)[] PlayerSequences =
 	{

@@ -6,6 +6,9 @@ using Sandbox;
 /// </summary>
 public sealed class GameEnemyFlail : Component
 {
+	/// <summary>0 keeps the animated arm pose and 1 flails fully.</summary>
+	public float Weight { get; set; } = 1f;
+
 	private readonly List<Arm> _arms = new();
 	private Model _model;
 	private float _phase;
@@ -98,7 +101,12 @@ public sealed class GameEnemyFlail : Component
 			isLeft: arm.IsLeft
 		);
 		var restingDirection = (elbow.Position - shoulder.Position).Normal;
-		var upperRotation = Rotation.FromToRotation(restingDirection, direction);
+		var fullRotation = Rotation.FromToRotation(restingDirection, direction);
+		var upperRotation = Rotation.Slerp(
+			a: Rotation.Identity,
+			b: fullRotation,
+			amount: Weight
+		);
 		var elbowPosition = shoulder.Position + upperRotation * (elbow.Position - shoulder.Position);
 		var forearmDegrees = EnemyFlailMotion.ForearmDegrees(
 			time: Time.Now,
@@ -106,7 +114,7 @@ public sealed class GameEnemyFlail : Component
 			isLeft: arm.IsLeft
 		);
 		var forearmAxis = Vector3.Cross(direction, Vector3.Up).Normal;
-		var forearmRotation = Rotation.FromAxis(forearmAxis, forearmDegrees);
+		var forearmRotation = Rotation.FromAxis(forearmAxis, forearmDegrees * Weight);
 		foreach (var bone in arm.UpperBones)
 		{
 			var current = bone;

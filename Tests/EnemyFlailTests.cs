@@ -27,6 +27,15 @@ internal static class EnemyFlailTests
 		}
 	}
 
+	public static void LandingBlend()
+	{
+		Check(EnemyFlailMotion.Weight(0f) == 1f && EnemyFlailMotion.Weight(0.75f) == 1f,
+			"Enemies must flail fully for most of the descent.");
+		Check(EnemyFlailMotion.Weight(1f) == 0f, "Arms must return to the animated pose by touchdown.");
+		var nearLanding = EnemyFlailMotion.Weight(0.9f);
+		Check(nearLanding > 0f && nearLanding < 1f, "Arms must ease out instead of snapping at touchdown.");
+	}
+
 	public static void ArmsAreIndependent()
 	{
 		var largestDifference = 0f;

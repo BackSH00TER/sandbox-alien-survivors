@@ -1,8 +1,21 @@
 /// <summary>Engine-independent arm motion for enemies flailing in the UFO beam.</summary>
 public static class EnemyFlailMotion
 {
-	public const float SwingSpeed = 13f;
+	// Slow motion, as if the UFO beam is holding the enemy up.
+	public const float SwingSpeed = 4f;
 	public const float ForearmSwingDegrees = 50f;
+	private const float LandingBlendFraction = 0.2f;
+
+	/// <summary>Full flailing for most of the descent, easing back to the animated pose before landing.</summary>
+	public static float Weight(float descentProgress)
+	{
+		var remaining = System.Math.Clamp(
+			value: (1f - descentProgress) / LandingBlendFraction,
+			min: 0f,
+			max: 1f
+		);
+		return remaining * remaining * (3f - 2f * remaining);
+	}
 
 	/// <summary>
 	/// Windmilling direction for one arm. Outward points from the body to the shoulder, and opposite arms
