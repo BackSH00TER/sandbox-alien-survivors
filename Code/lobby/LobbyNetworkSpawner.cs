@@ -152,6 +152,10 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		worldPanel.VerticalAlign = WorldPanel.VAlignment.Bottom;
 		worldPanel.LookAtCamera = true;
 
+		// Drawn after post-processing so the lobby camera's depth of field never blurs the name.
+		worldPanel.RenderOptions.Game = false;
+		worldPanel.RenderOptions.Overlay = true;
+
 		nameplateObject.Components.Create<LobbyPlayerNameplate>();
 	}
 
