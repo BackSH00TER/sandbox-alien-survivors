@@ -31,7 +31,7 @@
 						_class = "Attachment"
 						name = "muzzle"
 						parent_bone = ""
-						relative_origin = [ 8.0, 0.0, 1.5 ]
+						relative_origin = [ 13.0, 0.0, 0.65 ]
 						relative_angles = [ 0.0, 0.0, 0.0 ]
 						weight = 1.0
 						ignore_rotation = false
@@ -47,7 +47,7 @@
 						name = "pistol"
 						filename = "models/weapons/mod_weapon_pistol.fbx"
 						import_translation = [ 0.0, 0.0, 0.0 ]
-						import_rotation = [ 0.0, 0.0, 0.0 ]
+						import_rotation = [ 0.0, 180.0, 0.0 ]
 						import_scale = 0.5
 						align_origin_x_type = "None"
 						align_origin_y_type = "None"

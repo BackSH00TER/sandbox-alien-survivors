@@ -6,20 +6,12 @@ internal static class PlayerModelOrientation
 	private static readonly Rotation ModelForwardOffset = Rotation.FromYaw(180f);
 	// AnimGraph2 clips have a different root orientation from ModelDoc sequences.
 	private static readonly Rotation GraphForwardOffset = Rotation.FromYaw(90f);
-	// The imported hold_R attachment points sideways relative to the weapon.
-	private static readonly Rotation HandForwardOffset = Rotation.FromYaw(90f);
 
-	public static Rotation ToHeldWeaponRotation(Rotation handRotation)
+	/// <summary>World rotation that points the barrel along the aim, so running lean does not tip the held weapon.</summary>
+	public static Rotation HeldWeaponAimCorrection(Rotation weaponRotation, Rotation aimFacing)
 	{
-		return HandForwardOffset * handRotation;
-	}
-
-	public static Rotation HeldWeaponAimCorrection(Rotation handRotation, Rotation aimFacing)
-	{
-		var weaponRotation = ToHeldWeaponRotation(handRotation);
-		var weaponFacing = Rotation.FromYaw(weaponRotation.Angles().yaw);
-		var correctionYaw = (aimFacing * weaponFacing.Inverse).Angles().yaw;
-		return Rotation.FromYaw(correctionYaw);
+		var weaponFacing = Rotation.LookAt(weaponRotation.Forward, Vector3.Up);
+		return aimFacing * weaponFacing.Inverse;
 	}
 
 	public static Rotation ToModelRotation(Rotation facing)
