@@ -1,28 +1,27 @@
 using Sandbox;
 
+/// <summary>
+/// A bullet simulated by whoever fired it: the owning client for players, the host for enemies.
+/// The object travels along its collision path; only the visual starts at the muzzle.
+/// </summary>
 public sealed class GameWeaponProjectile : Component
 {
 	public const float CollisionHeight = 36f;
-	[Sync(SyncFlags.FromHost)]
-	public GameEntity Shooter { get; private set; }
-	[Sync(SyncFlags.FromHost)] private bool IsEnemyProjectile { get; set; }
-	[Sync(SyncFlags.FromHost)]
-	public Vector3 Direction { get; private set; }
-	[Sync(SyncFlags.FromHost)]
-	public float Speed { get; private set; }
-	[Sync(SyncFlags.FromHost)]
-	public float Radius { get; private set; }
-	[Sync(SyncFlags.FromHost)]
-	public bool ShowHitbox { get; private set; }
-	[Sync(SyncFlags.FromHost)]
-	public Vector3 CollisionOffset { get; private set; }
-	[Sync(SyncFlags.FromHost)] public GameDamageType EffectType { get; private set; } = GameDamageType.Physical;
-	public Vector3 CollisionPosition => WorldPosition + CollisionOffset;
+	[Sync] public GameEntity Shooter { get; private set; }
+	[Sync] private bool IsEnemyProjectile { get; set; }
+	[Sync] public Vector3 Direction { get; private set; }
+	[Sync] public float Speed { get; private set; }
+	[Sync] public float Radius { get; private set; }
+	[Sync] public bool ShowHitbox { get; private set; }
+	[Sync] private Vector3 SpawnPosition { get; set; }
+	[Sync] private float MuzzleHeight { get; set; }
+	[Sync] private float ConvergeDistance { get; set; }
+	[Sync] public GameDamageType EffectType { get; private set; } = GameDamageType.Physical;
 
 	private float _damage;
 	private float _remainingRange;
 	private bool _finished;
-	private DamageEffectSettings _effect;
+	private GameObject _visual;
 	private GameBulletModifiers _modifiers = new();
 	private int _remainingPierces;
 	private bool _piercing;
@@ -34,6 +33,7 @@ public sealed class GameWeaponProjectile : Component
 		Vector3 position,
 		Vector3 direction,
 		float range,
+		float convergeDistance,
 		float damageMultiplier = 1f
 	)
 	{
@@ -44,7 +44,8 @@ public sealed class GameWeaponProjectile : Component
 			damage: weapon.Damage * damageMultiplier,
 			speed: weapon.ProjectileSpeed,
 			radius: weapon.ProjectileRadius,
-			range: range
+			range: range,
+			convergeDistance: convergeDistance
 		);
 	}
 
@@ -65,7 +66,8 @@ public sealed class GameWeaponProjectile : Component
 			damage: damage,
 			speed: speed,
 			radius: radius,
-			range: range
+			range: range,
+			convergeDistance: 0f
 		);
 	}
 
@@ -76,28 +78,29 @@ public sealed class GameWeaponProjectile : Component
 		float damage,
 		float speed,
 		float radius,
-		float range
+		float range,
+		float convergeDistance
 	)
 	{
-		if (!Networking.IsHost)
+		if (shooter.IsProxy)
 		{
-			Log.Error("Weapon projectiles must be spawned on the host.");
+			Log.Error("Weapon projectiles must be spawned by the shooter's owner.");
 			return;
 		}
 
 		var bullet = new GameObject(true, "Weapon Projectile");
-		bullet.WorldPosition = position;
+		var collisionOrigin = position.WithZ(shooter.WorldPosition.z + CollisionHeight);
+		bullet.WorldPosition = collisionOrigin;
 		bullet.WorldRotation = Rotation.LookAt(direction);
 		var projectile = bullet.AddComponent<GameWeaponProjectile>();
 		projectile.Shooter = shooter;
 		projectile.IsEnemyProjectile = shooter is GameEnemy;
 		if (shooter is GamePlayer player)
 		{
-			projectile._effect = DamageEffectCatalog.Roll(player.ModifierStacks, () => Game.Random.Float());
-			projectile.EffectType = projectile._effect?.Type ?? GameDamageType.Physical;
+			var effect = DamageEffectCatalog.Roll(player.ModifierStacks, () => Game.Random.Float());
+			projectile.EffectType = effect?.Type ?? GameDamageType.Physical;
 			projectile._modifiers = GameShotModifiers.CaptureBullet(player.ModifierStacks, () => Game.Random.Float());
 			damage *= projectile._modifiers.CriticalDamageMultiplier;
-			projectile._effect = projectile._effect?.WithDamageMultiplier(projectile._modifiers.CriticalDamageMultiplier);
 			projectile._remainingPierces = projectile._modifiers.AdditionalTargets;
 			projectile._piercing = projectile._remainingPierces > 0;
 		}
@@ -105,9 +108,8 @@ public sealed class GameWeaponProjectile : Component
 		projectile.Speed = speed;
 		projectile.Radius = radius;
 		projectile.ShowHitbox = shooter.ShowAttackHitboxes;
-		// Keep the visible shot at the muzzle while gameplay collision travels at waist height.
-		projectile.CollisionOffset = Vector3.Up * (shooter.WorldPosition.z + CollisionHeight - position.z);
-		var collisionOrigin = position + projectile.CollisionOffset;
+		projectile.MuzzleHeight = position.z - collisionOrigin.z;
+		projectile.ConvergeDistance = convergeDistance;
 		var clearanceOrigin = shooter.WorldPosition + Vector3.Up * CollisionHeight;
 		var clearance = projectile.CreateCollisionTrace()
 			.Sphere(
@@ -118,8 +120,10 @@ public sealed class GameWeaponProjectile : Component
 			.Run();
 		if (clearance.Hit || clearance.StartedSolid)
 		{
-			bullet.WorldPosition = clearance.EndPosition - projectile.CollisionOffset;
+			bullet.WorldPosition = clearance.EndPosition;
 		}
+
+		projectile.SpawnPosition = bullet.WorldPosition;
 
 		projectile._damage = damage;
 		projectile._remainingRange = range;
@@ -147,15 +151,34 @@ public sealed class GameWeaponProjectile : Component
 		}
 
 		renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
+		_visual = visual;
+		UpdateVisualHeight();
+	}
+
+	private void UpdateVisualHeight()
+	{
+		if (!_visual.IsValid())
+		{
+			return;
+		}
+
+		var distance = WorldPosition.Distance(SpawnPosition);
+		var height = PlayerAim.VisualHeight(
+			muzzleHeight: MuzzleHeight,
+			distance: distance,
+			convergeDistance: ConvergeDistance
+		);
+		_visual.LocalPosition = Vector3.Up * height;
 	}
 
 	protected override void OnUpdate()
 	{
+		UpdateVisualHeight();
 		if (ShowHitbox)
 		{
 			GameDebugTools.DrawProjectileHitbox(
 				projectile: this,
-				position: CollisionPosition,
+				position: WorldPosition,
 				radius: Radius
 			);
 		}
@@ -163,7 +186,7 @@ public sealed class GameWeaponProjectile : Component
 
 	protected override void OnFixedUpdate()
 	{
-		if (!Networking.IsHost || IsProxy || _finished)
+		if (IsProxy || _finished)
 		{
 			return;
 		}
@@ -176,7 +199,7 @@ public sealed class GameWeaponProjectile : Component
 		}
 
 		var distance = System.MathF.Min(Speed * Time.Delta, _remainingRange);
-		var start = CollisionPosition;
+		var start = WorldPosition;
 		var end = start + Direction * distance;
 		while (true)
 		{
@@ -208,39 +231,12 @@ public sealed class GameWeaponProjectile : Component
 			var canPierce = hitEnemy && _remainingPierces > 0;
 			if (canDamage)
 			{
-				// Capture visibility and the hit hierarchy before a lethal hit creates a corpse.
-				var splashTargets = hitEnemy && _modifiers.Splash ? FindSplashTargets((GameEnemy)target) : null;
-				if (splashTargets != null && Shooter is GamePlayer splashShooter)
-				{
-					splashShooter.ShowSplashImpact(target.WorldPosition);
-				}
 				if (canPierce)
 				{
 					_hitObjects.Add(target.GameObject);
 				}
-				if (target is GameEnemy aggroEnemy && Shooter is GamePlayer playerShooter)
-				{
-					aggroEnemy.SetAggroTarget(playerShooter);
-				}
 
-				target.TakeDamage(
-					amount: _damage,
-					hitDirection: Direction,
-					type: GameDamageType.Physical,
-					attacker: Shooter
-				);
-				if (_modifiers.SlowDuration > 0f && target.IsValid() && target is GameEnemy slowedEnemy && slowedEnemy.CanTakeDamage)
-				{
-					slowedEnemy.ApplySlow(_modifiers.SlowDuration);
-				}
-				if (_effect != null && target.IsValid() && target is GameEnemy enemy && enemy.CanTakeDamage && enemy.Health > 0f)
-				{
-					enemy.ApplyDamageEffect(_effect, Shooter);
-				}
-				if (splashTargets != null)
-				{
-					ApplySplash(splashTargets, gameManager);
-				}
+				ApplyHit(target);
 			}
 
 			if (!canPierce)
@@ -253,7 +249,7 @@ public sealed class GameWeaponProjectile : Component
 			start = trace.EndPosition;
 		}
 
-		WorldPosition = end - CollisionOffset;
+		WorldPosition = end;
 		_remainingRange -= distance;
 		if (ShowHitbox)
 		{
@@ -300,55 +296,29 @@ public sealed class GameWeaponProjectile : Component
 		return trace;
 	}
 
-	private List<GameEnemy> FindSplashTargets(GameEnemy initialTarget)
+	private void ApplyHit(GameEntity target)
 	{
-		var targets = new List<GameEnemy>();
-		foreach (var enemy in Scene.GetAllComponents<GameEnemy>())
+		if (Shooter is GamePlayer player)
 		{
-			if (enemy == initialTarget || !enemy.Active || !enemy.CanTakeDamage
-				|| (enemy.WorldPosition - initialTarget.WorldPosition).LengthSquared > GameShotModifiers.SplashRadius * GameShotModifiers.SplashRadius)
-			{
-				continue;
-			}
-
-			var visible = GameEntity.HasEffectLineOfSight(
-				scene: Scene,
-				originPosition: initialTarget.WorldPosition,
-				originObject: initialTarget.GameObject,
-				enemy: enemy
+			var splashDamage = _modifiers.Splash ? _damage * _modifiers.SplashDamageMultiplier : 0f;
+			player.ReportBulletHit(
+				target: target,
+				direction: Direction,
+				damage: _damage,
+				splashDamage: splashDamage,
+				slowDuration: _modifiers.SlowDuration,
+				criticalDamageMultiplier: _modifiers.CriticalDamageMultiplier,
+				effectType: EffectType
 			);
-			if (visible)
-			{
-				targets.Add(enemy);
-			}
+			return;
 		}
-		return targets;
-	}
 
-	private void ApplySplash(List<GameEnemy> targets, GameManager gameManager)
-	{
-		foreach (var enemy in targets)
-		{
-			if (!Shooter.IsValid() || (gameManager.IsValid() && gameManager.State != GameState.InProgress))
-			{
-				return;
-			}
-			if (!enemy.IsValid() || !enemy.Active || !enemy.CanTakeDamage)
-			{
-				continue;
-			}
-
-			if (Shooter is GamePlayer player)
-			{
-				enemy.SetAggroTarget(player);
-			}
-			enemy.TakeDamage(
-				amount: _damage * _modifiers.SplashDamageMultiplier,
-				hitDirection: Direction,
-				type: GameDamageType.Explosive,
-				attacker: Shooter
-			);
-		}
+		target.TakeDamage(
+			amount: _damage,
+			hitDirection: Direction,
+			type: GameDamageType.Physical,
+			attacker: Shooter
+		);
 	}
 
 	private void Finish()
@@ -357,7 +327,7 @@ public sealed class GameWeaponProjectile : Component
 		GameObject.Destroy();
 	}
 
-	[Rpc.Broadcast(NetFlags.HostOnly)]
+	[Rpc.Broadcast(NetFlags.OwnerOnly)]
 	private void DrawTravel(
 		Vector3 start,
 		Vector3 end,
