@@ -17,6 +17,13 @@ public sealed class CharacterLocomotion : Component
 	private Vector2 _playerMovement;
 	private bool _missingAimAttachmentLogged;
 	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
+	private readonly HashSet<int> _armBones = new();
+	private WeaponRecoil _recoil;
+
+	// Kick at full recoil for a weapon with a strength of 1.
+	private const float RecoilTorsoLean = 4f;
+	private const float RecoilArmLift = 4f;
+	private const float RecoilArmPush = 4f;
 
 	// Slow motion, as if the UFO beam is holding the character up.
 	private const float FallPlaybackRate = 0.4f;
@@ -164,10 +171,67 @@ public sealed class CharacterLocomotion : Component
 				spineTransform: spineTransform,
 				torsoRotation: torsoRotation
 			);
+			var isArm = _armBones.Contains(upperBodyBone.Index);
+			rotatedTransform = ApplyRecoil(
+				transform: rotatedTransform,
+				spinePosition: spineTransform.Position,
+				isArm: isArm
+			);
 			renderer.SceneModel.SetBoneWorldTransform(upperBodyBone.Index, rotatedTransform);
 		}
 	}
 
+	/// <summary>Kicks the upper body back for a shot. Aiming ignores it, so accuracy is unaffected.</summary>
+	public void PlayRecoil()
+	{
+		_recoil.Fire(Time.Now);
+	}
+
+	/// <summary>Moves an aimed hand transform to where the current recoil visibly puts it.</summary>
+	public Transform ApplyHandRecoil(Transform transform)
+	{
+		if (!TryGetUpperBodyAim(out var spineTransform, out _))
+		{
+			return transform;
+		}
+
+		return ApplyRecoil(
+			transform: transform,
+			spinePosition: spineTransform.Position,
+			isArm: true
+		);
+	}
+
+	private Transform ApplyRecoil(
+		Transform transform,
+		Vector3 spinePosition,
+		bool isArm
+	)
+	{
+		var amount = _recoil.Amount(Time.Now) * (_player.EquippedWeapon?.Recoil ?? 0f);
+		if (amount <= 0f)
+		{
+			return transform;
+		}
+
+		var aimRotation = Rotation.FromYaw(Controller.EyeAngles.yaw);
+		var lean = isArm ? RecoilTorsoLean + RecoilArmLift : RecoilTorsoLean;
+		var kick = aimRotation * Rotation.FromPitch(-lean * amount) * aimRotation.Inverse;
+		var pivot = new Transform(spinePosition);
+		var kicked = RotateUpperBodyTransform(
+			transform: transform,
+			spineTransform: pivot,
+			torsoRotation: kick
+		);
+		if (isArm)
+		{
+			kicked.Position -= aimRotation.Forward * RecoilArmPush * amount;
+		}
+
+		return kicked;
+	}
+
+	/// <summary>The attachment in the steady aiming pose, without recoil.</summary>
 	public Transform? GetAimedAttachment(string name)
 	{
 		if (!Controller.IsValid() || !Controller.Renderer.IsValid())
@@ -390,6 +454,7 @@ public sealed class CharacterLocomotion : Component
 	private void CacheUpperBodyBones(BoneCollection bones)
 	{
 		_upperBodyBones.Clear();
+		_armBones.Clear();
 		if (bones == null)
 		{
 			Log.Error("Player animation requires a bone collection for independent upper-body aiming.");
@@ -408,6 +473,10 @@ public sealed class CharacterLocomotion : Component
 		{
 			var bone = _upperBodyBones[index];
 			_upperBodyBones.AddRange(bone.Children);
+			if (bone.Name is "clavicle_l" or "clavicle_r" || (bone.Parent is { } parent && _armBones.Contains(parent.Index)))
+			{
+				_armBones.Add(bone.Index);
+			}
 		}
 	}
 
@@ -434,6 +503,8 @@ public sealed class CharacterLocomotion : Component
 		_renderer = null;
 		_playerMovement = Vector2.Zero;
 		_upperBodyBones.Clear();
+		_armBones.Clear();
+		_recoil = default;
 	}
 
 	private static string DirectionalSequence(Vector3 velocity)

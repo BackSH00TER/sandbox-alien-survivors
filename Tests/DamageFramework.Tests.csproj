@@ -27,6 +27,7 @@
     <Compile Include="..\Code\game\enemies\EnemyFlailMotion.cs" Link="EnemyFlailMotion.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
+    <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />
     <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
     <Compile Include="..\Code\game\SoundThrottle.cs" Link="SoundThrottle.cs" />
