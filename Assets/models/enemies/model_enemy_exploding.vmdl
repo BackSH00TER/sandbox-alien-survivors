@@ -173,6 +173,99 @@
 				default_root_bone_name = ""
 			},
 			{
+				_class = "PhysicsShapeList"
+				children =
+				[
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Body"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 17.46656
+						point0 = [ -5.58340, 1.61207, 15.92279 ]
+						point1 = [ 6.23017, 3.27691, -16.08861 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Head"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 73.09986
+						point0 = [ -2.35344, 23.51572, 35.44401 ]
+						point1 = [ 12.06740, 23.51601, -23.40616 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Head2"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 53.42182
+						point0 = [ 23.76959, 52.00105, 4.72459 ]
+						point1 = [ -13.43435, 54.08343, 3.79089 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Head3"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 16.96105
+						point0 = [ 0.00029, 34.42898, -0.18060 ]
+						point1 = [ -0.00029, 34.44132, 0.51158 ]
+					},
+				]
+			},
+			{
+				_class = "PhysicsJointList"
+				children =
+				[
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Body"
+						child_body = "Head"
+						anchor_origin = [ 0.00000, 47.28718, 0.00000 ]
+						anchor_angles = [ -45.00000, -0.00000, -90.00000 ]
+						collision_enabled = false
+						friction = 2.0
+						enable_swing_limit = true
+						swing_limit = 15.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Head"
+						child_body = "Head2"
+						anchor_origin = [ 0.00000, 51.65857, 0.00000 ]
+						anchor_angles = [ -45.00000, -0.00000, -90.00000 ]
+						collision_enabled = false
+						friction = 2.0
+						enable_swing_limit = true
+						swing_limit = 20.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Head2"
+						child_body = "Head3"
+						anchor_origin = [ 0.00000, 39.00750, 0.00000 ]
+						anchor_angles = [ -45.00000, -0.00000, -90.00000 ]
+						collision_enabled = false
+						friction = 2.0
+						enable_swing_limit = true
+						swing_limit = 20.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
+				]
+			},
+			{
 				_class = "RenderMeshList"
 				children = 
 				[
