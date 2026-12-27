@@ -74,12 +74,21 @@ public class GameEnemy : GameEntity
 	private const float SpawnBeamDiameter = 130f;
 	private const float SpawnBeamExtraHeight = 80f;
 	private const float AggroSwitchCooldown = 5f;
+	private const float AggroDuration = 5f;
+	private const float TargetSelectionInterval = 1f;
 	private const float CorpseDuration = 4f;
 	private const float DeathLaunchSpeed = 140f;
 	private const float DeathLiftSpeed = 90f;
 	[Sync(SyncFlags.FromHost)] private Vector3 DeathVelocity { get; set; }
-	private readonly EnemyAggro<GamePlayer> _aggro = new(AggroSwitchCooldown, IsEligibleAggroTarget);
+	private readonly EnemyAggro<GamePlayer> _aggro = new(
+		switchCooldown: AggroSwitchCooldown,
+		duration: AggroDuration,
+		isEligible: IsEligibleAggroTarget
+	);
+	private PlayerController _pursuitTarget;
+	private float _nextTargetSelectionTime;
 	private Vector3 _pursuitVelocity;
+	private NavMeshAgent _navigation;
 	private bool _deathPrepared;
 	private bool _ragdollAttempted;
 	private GameObject _ragdoll;
@@ -125,6 +134,16 @@ public class GameEnemy : GameEntity
 		DescentStartTime = Time.Now;
 		IsDescending = DescendOnSpawn;
 		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
+		_navigation = GameObject.AddComponent<NavMeshAgent>();
+		_navigation.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		_navigation.Height = Controller.BodyHeight;
+		_navigation.Radius = Controller.BodyRadius;
+		_navigation.MaxSpeed = System.MathF.Max(MoveSpeed, RangedMoveSpeed);
+		_navigation.Acceleration = PursuitAcceleration;
+		_navigation.UpdatePosition = false;
+		_navigation.UpdateRotation = false;
+		_navigation.Separation = 0f;
+		_navigation.Stop();
 	}
 
 	protected override void OnUpdate()
@@ -229,38 +248,79 @@ public class GameEnemy : GameEntity
 			return;
 		}
 
-		PlayerController target = null;
-		var nearestDistanceSquared = float.PositiveInfinity;
+		UpdatePursuitTarget();
+		var distanceSquared = _pursuitTarget.IsValid()
+			? (_pursuitTarget.WorldPosition - WorldPosition).LengthSquared
+			: float.PositiveInfinity;
+		UpdateCombat(target: _pursuitTarget, distanceSquared: distanceSquared);
+	}
 
+	/// <summary>Follows aggro first, otherwise periodically picks a nearby player who isn't already swarmed.</summary>
+	private void UpdatePursuitTarget()
+	{
+		if (_aggro.Target.IsValid())
+		{
+			_pursuitTarget = _aggro.Target.Controller;
+			// Choose again as soon as aggro ends.
+			_nextTargetSelectionTime = 0f;
+			return;
+		}
+
+		if (IsEligiblePursuitTarget(_pursuitTarget) && Time.Now < _nextTargetSelectionTime)
+		{
+			return;
+		}
+
+		_nextTargetSelectionTime = Time.Now + TargetSelectionInterval;
+		_pursuitTarget = SelectPursuitTarget();
+	}
+
+	private PlayerController SelectPursuitTarget()
+	{
+		var pursuerCounts = new Dictionary<PlayerController, int>();
+		foreach (var enemy in Scene.GetAllComponents<GameEnemy>())
+		{
+			if (enemy == this || enemy.Health <= 0f || !enemy._pursuitTarget.IsValid())
+			{
+				continue;
+			}
+
+			var count = pursuerCounts.GetValueOrDefault(enemy._pursuitTarget);
+			pursuerCounts[enemy._pursuitTarget] = count + 1;
+		}
+
+		PlayerController bestTarget = null;
+		var bestScore = float.PositiveInfinity;
 		foreach (var controller in Scene.GetAllComponents<PlayerController>())
 		{
-			if (!controller.Active || controller.GameObject.GetComponent<GameEnemy>() != null)
+			if (!IsEligiblePursuitTarget(controller))
 			{
 				continue;
 			}
 
-			GamePlayer player = controller.GameObject.GetComponent<GamePlayer>();
-			if (player != null && player.IsDead)
+			var distance = (controller.WorldPosition - WorldPosition).Length;
+			var otherPursuers = pursuerCounts.GetValueOrDefault(controller);
+			var score = EnemyTargetScore.Calculate(distance: distance, otherPursuers: otherPursuers);
+			if (score < bestScore)
 			{
-				continue;
-			}
-
-			var distanceSquared = (controller.WorldPosition - WorldPosition).LengthSquared;
-			if (_aggro.Target.IsValid() && player == _aggro.Target)
-			{
-				target = controller;
-				nearestDistanceSquared = distanceSquared;
-				break;
-			}
-
-			if (distanceSquared < nearestDistanceSquared)
-			{
-				target = controller;
-				nearestDistanceSquared = distanceSquared;
+				bestTarget = controller;
+				bestScore = score;
 			}
 		}
 
-		UpdateCombat(target: target, distanceSquared: nearestDistanceSquared);
+		return bestTarget;
+	}
+
+	private static bool IsEligiblePursuitTarget(PlayerController controller)
+	{
+		if (!controller.IsValid() || !controller.Active
+			|| controller.GameObject.GetComponent<GameEnemy>() != null)
+		{
+			return false;
+		}
+
+		var player = controller.GameObject.GetComponent<GamePlayer>();
+		return player == null || !player.IsDead;
 	}
 
 	protected virtual void UpdateCombat(PlayerController target, float distanceSquared)
@@ -342,8 +402,19 @@ public class GameEnemy : GameEntity
 			return;
 		}
 
-		var forward = Controller.EyeAngles.ToRotation().Forward.WithZ(0f).Normal;
-		SetPursuitMovement(velocity: forward * MoveSpeed, maximumSpeed: MoveSpeed);
+		var pursuitVelocity = GetPursuitVelocity(
+			target: target,
+			maximumSpeed: MoveSpeed
+		);
+		if (pursuitVelocity.LengthSquared > 0.001f)
+		{
+			UpdatePursuitFacing(direction: pursuitVelocity);
+			SetPursuitMovement(velocity: pursuitVelocity, maximumSpeed: MoveSpeed);
+		}
+		else
+		{
+			StopAttackMovement();
+		}
 	}
 
 	internal void SetAggroTarget(GamePlayer player)
@@ -403,6 +474,36 @@ public class GameEnemy : GameEntity
 		Controller.WishVelocity = _pursuitVelocity * MovementMultiplier;
 	}
 
+	protected Vector3 GetPursuitVelocity(PlayerController target, float maximumSpeed)
+	{
+		var offset = (target.WorldPosition - WorldPosition).WithZ(0f);
+		var speedLimit = System.MathF.Max(0f, maximumSpeed);
+		var fallback = offset.LengthSquared > 0.001f
+			? offset.Normal * speedLimit
+			: Vector3.Zero;
+		if (!_navigation.IsValid() || !Scene.NavMesh.IsEnabled)
+		{
+			return fallback;
+		}
+
+		_navigation.MaxSpeed = speedLimit;
+		_navigation.Acceleration = System.MathF.Max(1f, PursuitAcceleration);
+		_navigation.SetAgentPosition(WorldPosition);
+		_navigation.Velocity = Controller.Body.IsValid()
+			? Controller.Body.Velocity.WithZ(0f)
+			: Vector3.Zero;
+		_navigation.MoveTo(target.WorldPosition);
+		var navigationVelocity = _navigation.WishVelocity.WithZ(0f);
+		if (navigationVelocity.LengthSquared > speedLimit * speedLimit)
+		{
+			navigationVelocity = navigationVelocity.Normal * speedLimit;
+		}
+
+		return navigationVelocity.LengthSquared > 0.001f
+			? navigationVelocity
+			: fallback;
+	}
+
 	private Vector3 GetSeparationVelocity()
 	{
 		var separation = Vector3.Zero;
@@ -453,12 +554,21 @@ public class GameEnemy : GameEntity
 
 	protected void StopAttackMovement()
 	{
+		StopPursuitNavigation();
 		_pursuitVelocity = Vector3.Zero;
 		Controller.WishVelocity = Vector3.Zero;
 		if (Controller.Body.IsValid())
 		{
 			var velocity = Controller.Body.Velocity;
 			Controller.Body.Velocity = new Vector3(0f, 0f, velocity.z);
+		}
+	}
+
+	protected void StopPursuitNavigation()
+	{
+		if (_navigation.IsValid())
+		{
+			_navigation.Stop();
 		}
 	}
 
