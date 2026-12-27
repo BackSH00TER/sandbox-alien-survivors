@@ -72,11 +72,19 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
 	private const float AggroSwitchCooldown = 5f;
+	private const float AggroDuration = 5f;
+	private const float TargetSelectionInterval = 1f;
 	private const float CorpseDuration = 4f;
 	private const float DeathLaunchSpeed = 140f;
 	private const float DeathLiftSpeed = 90f;
 	[Sync(SyncFlags.FromHost)] private Vector3 DeathVelocity { get; set; }
-	private readonly EnemyAggro<GamePlayer> _aggro = new(AggroSwitchCooldown, IsEligibleAggroTarget);
+	private readonly EnemyAggro<GamePlayer> _aggro = new(
+		switchCooldown: AggroSwitchCooldown,
+		duration: AggroDuration,
+		isEligible: IsEligibleAggroTarget
+	);
+	private PlayerController _pursuitTarget;
+	private float _nextTargetSelectionTime;
 	private Vector3 _pursuitVelocity;
 	private NavMeshAgent _navigation;
 	private bool _deathPrepared;
@@ -244,38 +252,79 @@ public class GameEnemy : GameEntity
 			return;
 		}
 
-		PlayerController target = null;
-		var nearestDistanceSquared = float.PositiveInfinity;
+		UpdatePursuitTarget();
+		var distanceSquared = _pursuitTarget.IsValid()
+			? (_pursuitTarget.WorldPosition - WorldPosition).LengthSquared
+			: float.PositiveInfinity;
+		UpdateCombat(target: _pursuitTarget, distanceSquared: distanceSquared);
+	}
 
+	/// <summary>Follows aggro first, otherwise periodically picks a nearby player who isn't already swarmed.</summary>
+	private void UpdatePursuitTarget()
+	{
+		if (_aggro.Target.IsValid())
+		{
+			_pursuitTarget = _aggro.Target.Controller;
+			// Choose again as soon as aggro ends.
+			_nextTargetSelectionTime = 0f;
+			return;
+		}
+
+		if (IsEligiblePursuitTarget(_pursuitTarget) && Time.Now < _nextTargetSelectionTime)
+		{
+			return;
+		}
+
+		_nextTargetSelectionTime = Time.Now + TargetSelectionInterval;
+		_pursuitTarget = SelectPursuitTarget();
+	}
+
+	private PlayerController SelectPursuitTarget()
+	{
+		var pursuerCounts = new Dictionary<PlayerController, int>();
+		foreach (var enemy in Scene.GetAllComponents<GameEnemy>())
+		{
+			if (enemy == this || enemy.Health <= 0f || !enemy._pursuitTarget.IsValid())
+			{
+				continue;
+			}
+
+			var count = pursuerCounts.GetValueOrDefault(enemy._pursuitTarget);
+			pursuerCounts[enemy._pursuitTarget] = count + 1;
+		}
+
+		PlayerController bestTarget = null;
+		var bestScore = float.PositiveInfinity;
 		foreach (var controller in Scene.GetAllComponents<PlayerController>())
 		{
-			if (!controller.Active || controller.GameObject.GetComponent<GameEnemy>() != null)
+			if (!IsEligiblePursuitTarget(controller))
 			{
 				continue;
 			}
 
-			GamePlayer player = controller.GameObject.GetComponent<GamePlayer>();
-			if (player != null && player.IsDead)
+			var distance = (controller.WorldPosition - WorldPosition).Length;
+			var otherPursuers = pursuerCounts.GetValueOrDefault(controller);
+			var score = EnemyTargetScore.Calculate(distance: distance, otherPursuers: otherPursuers);
+			if (score < bestScore)
 			{
-				continue;
-			}
-
-			var distanceSquared = (controller.WorldPosition - WorldPosition).LengthSquared;
-			if (_aggro.Target.IsValid() && player == _aggro.Target)
-			{
-				target = controller;
-				nearestDistanceSquared = distanceSquared;
-				break;
-			}
-
-			if (distanceSquared < nearestDistanceSquared)
-			{
-				target = controller;
-				nearestDistanceSquared = distanceSquared;
+				bestTarget = controller;
+				bestScore = score;
 			}
 		}
 
-		UpdateCombat(target: target, distanceSquared: nearestDistanceSquared);
+		return bestTarget;
+	}
+
+	private static bool IsEligiblePursuitTarget(PlayerController controller)
+	{
+		if (!controller.IsValid() || !controller.Active
+			|| controller.GameObject.GetComponent<GameEnemy>() != null)
+		{
+			return false;
+		}
+
+		var player = controller.GameObject.GetComponent<GamePlayer>();
+		return player == null || !player.IsDead;
 	}
 
 	protected virtual void UpdateCombat(PlayerController target, float distanceSquared)
