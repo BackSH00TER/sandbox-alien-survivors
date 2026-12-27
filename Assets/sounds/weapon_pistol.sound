@@ -1,11 +1,11 @@
 {
   "UI": false,
-  "Volume": "0.4",
+  "Volume": "0.32",
   "Pitch": "0.92 1.08",
   "Decibels": 70,
   "SelectionMode": "Random",
   "Sounds": [
-    "sounds/weapon_pistol.vsnd"
+    "sounds/gunshot.vsnd"
   ],
   "OcclusionEnabled": false,
   "ReverbEnabled": false,

@@ -615,6 +615,7 @@ public abstract class GameEntity : Component
 
 		if (target != null)
 		{
+			GameSounds.Broadcast(path: GameSounds.EnemyPunch, position: target.WorldPosition);
 			target.TakeDamage(damage, (target.WorldPosition - WorldPosition).Normal, GameDamageType.Physical, this);
 		}
 	}

@@ -3,7 +3,7 @@
 Usage, from the repository root (standard library only):
     python Tools/generate_sounds.py
 
-Overwrites Assets/sounds/*.wav and *.sound. Output is deterministic, so an unchanged
+Overwrites the generated files in Assets/sounds, leaving recordings alone. Output is deterministic, so an unchanged
 script leaves the files unchanged.
 """
 
@@ -21,6 +21,10 @@ OUTPUT = Path(__file__).resolve().parent.parent / "Assets" / "sounds"
 # The camera, and so the listener, hovers about 1,400 units from the player.
 FULL_VOLUME_DISTANCE = 1400
 MAX_DISTANCE = 5000
+
+# These now use recordings. They are still synthesized, because skipping them would shift
+# the random sequence and change every other sound.
+RECORDED = {"weapon_pistol", "weapon_rifle", "enemy_death"}
 
 
 
@@ -201,6 +205,8 @@ def write_event(name, volume, pitch, is_2d):
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name, (samples, volume, pitch, is_2d) in build(random.Random(149)).items():
+        if name in RECORDED:
+            continue
         write_wave(OUTPUT / f"{name}.wav", samples)
         write_event(name, volume, pitch, is_2d)
 
