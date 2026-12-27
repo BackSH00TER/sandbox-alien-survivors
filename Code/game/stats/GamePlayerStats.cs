@@ -11,10 +11,25 @@ public sealed class GamePlayerStats : Component
 	[Sync(SyncFlags.FromHost)] public NetList<GameStatPoint> HistoryLevels { get; private set; } = new();
 	[Sync(SyncFlags.FromHost)] public float HistoryDuration { get; private set; }
 
+	private const float PublishSeconds = 1f;
 	private readonly GameStatHistory _history = new();
-	private readonly List<GameStatMoment> _moments = new();
-	private readonly List<GameStatPoint> _levels = new() { new(0f, 1f) };
+	private bool _isHistoryLoaded;
+	private TimeSince _sincePublish;
 	private GameManager _manager;
+	private ulong _ownerSteamId;
+
+	private GameManager Manager
+	{
+		get
+		{
+			if (!_manager.IsValid())
+			{
+				_manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+			}
+
+			return _manager;
+		}
+	}
 
 	public string PlayerName => GameObject.Network.Owner?.DisplayName ?? GameObject.Name;
 
@@ -32,6 +47,114 @@ public sealed class GamePlayerStats : Component
 		return hash;
 	}
 
+	protected override void OnUpdate()
+	{
+		// The owner's connection is already gone when their player is destroyed, so remember who it was.
+		var owner = GameObject.Network.Owner;
+		if (owner != null)
+		{
+			_ownerSteamId = owner.SteamId;
+		}
+
+		if (!Networking.IsHost || IsRoundOver || _sincePublish < PublishSeconds)
+		{
+			return;
+		}
+
+		if (!Manager.IsValid() || !Manager.TimelineReady)
+		{
+			return;
+		}
+
+		_sincePublish = 0f;
+		PublishHistory();
+	}
+
+	/// <summary>Every peer keeps the record, since a client only learns it is the next host around when this runs.</summary>
+	protected override void OnDestroy()
+	{
+		if (_ownerSteamId == 0 || !Manager.IsValid() || !Manager.TimelineReady)
+		{
+			return;
+		}
+
+		Manager.Round.DepartedStats[_ownerSteamId] = new GameStatRecord
+		{
+			Totals = Values.ToDictionary(pair => pair.Key, pair => pair.Value),
+			Buckets = HistoryBuckets.ToList(),
+			Moments = HistoryMoments.ToList(),
+			Levels = HistoryLevels.ToList(),
+			Duration = HistoryDuration,
+			IsRoundOver = IsRoundOver
+		};
+	}
+
+	/// <summary>
+	/// Host only. Syncs the buckets so a new host can continue the graph. Batched because hits are too frequent
+	/// to send individually.
+	/// </summary>
+	private void PublishHistory()
+	{
+		if (!TryGetRoundSeconds(out var seconds))
+		{
+			return;
+		}
+
+		LoadHistory(seconds);
+		var buckets = _history.Snapshot();
+		for (var i = 0; i < buckets.Count; i++)
+		{
+			if (i >= HistoryBuckets.Count)
+			{
+				HistoryBuckets.Add(buckets[i]);
+			}
+			else if (HistoryBuckets[i] != buckets[i])
+			{
+				HistoryBuckets[i] = buckets[i];
+			}
+		}
+	}
+
+	/// <summary>
+	/// Continue a rejoining player's stats and what a previous host published. Does nothing for a player's first
+	/// host.
+	/// </summary>
+	private void LoadHistory(float seconds)
+	{
+		if (_isHistoryLoaded)
+		{
+			return;
+		}
+
+		_isHistoryLoaded = true;
+		RestoreDepartedStats();
+		_history.Restore(
+			buckets: HistoryBuckets,
+			totals: Values,
+			seconds: seconds
+		);
+	}
+
+	private void RestoreDepartedStats()
+	{
+		var owner = GameObject.Network.Owner;
+		if (owner == null || !Manager.Round.DepartedStats.Remove(owner.SteamId, out var record))
+		{
+			return;
+		}
+
+		foreach (var total in record.Totals)
+		{
+			Values[total.Key] = total.Value;
+		}
+
+		HistoryBuckets.AddRange(record.Buckets);
+		HistoryMoments.AddRange(record.Moments);
+		HistoryLevels.AddRange(record.Levels);
+		HistoryDuration = record.Duration;
+		IsRoundOver = record.IsRoundOver;
+	}
+
 	public void Add(string key, float amount)
 	{
 		if (!float.IsFinite(amount) || amount <= 0f)
@@ -45,6 +168,7 @@ public sealed class GamePlayerStats : Component
 			return;
 		}
 
+		LoadHistory(seconds);
 		_history.Add(
 			key: key,
 			amount: amount,
@@ -61,7 +185,7 @@ public sealed class GamePlayerStats : Component
 				icon = definition.Icon;
 			}
 
-			_moments.Add(new GameStatMoment(
+			HistoryMoments.Add(new GameStatMoment(
 				Seconds: seconds,
 				Kind: kind,
 				Label: row.Label,
@@ -75,18 +199,20 @@ public sealed class GamePlayerStats : Component
 	/// <summary>Host only. Level changes retain their exact time, independently of combat buckets.</summary>
 	public void RecordLevel(int level)
 	{
-		if (level <= _levels[^1].Value)
-		{
-			Log.Error("Recorded player levels must increase.");
-			return;
-		}
-
 		if (!TryGetRoundSeconds(out var seconds))
 		{
 			return;
 		}
 
-		_levels.Add(new GameStatPoint(seconds, level));
+		LoadHistory(seconds);
+		// A rejoining player starts again at level 1, so the graph keeps the highest level they had reached.
+		var previousLevel = HistoryLevels.Count > 0 ? HistoryLevels[^1].Value : 1f;
+		if (level <= previousLevel)
+		{
+			return;
+		}
+
+		HistoryLevels.Add(new GameStatPoint(seconds, level));
 	}
 
 	private bool TryGetRoundSeconds(out float seconds)
@@ -103,18 +229,13 @@ public sealed class GamePlayerStats : Component
 			return false;
 		}
 
-		if (!_manager.IsValid())
-		{
-			_manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
-		}
-
-		if (!_manager.IsValid() || !_manager.TimelineReady)
+		if (!Manager.IsValid() || !Manager.TimelineReady)
 		{
 			Log.Error("Round stats require an initialized GameManager clock.");
 			return false;
 		}
 
-		seconds = _manager.ElapsedSeconds;
+		seconds = Manager.ElapsedSeconds;
 		return true;
 	}
 
@@ -185,10 +306,7 @@ public sealed class GamePlayerStats : Component
 				continue;
 			}
 
-			var buckets = stats._history.Snapshot();
-			stats.HistoryBuckets.AddRange(buckets);
-			stats.HistoryMoments.AddRange(stats._moments);
-			stats.HistoryLevels.AddRange(stats._levels);
+			stats.PublishHistory();
 			stats.HistoryDuration = manager.ElapsedSeconds;
 			stats.IsRoundOver = true;
 		}

@@ -29,6 +29,14 @@ When the host leaves cleanly, the engine makes a client the new host. Its
 The boss passes to the new host; regular enemies are destroyed and respawn at the
 normal rate. If the host crashes, the engine ends the session for everyone.
 
+`GamePlayerStats` syncs graph history during the round so a new host can continue
+it. Moments and levels sync as they happen; combat buckets sync once per second,
+and the new host fills any unpublished remainder from the synced totals. The other
+clients rejoin the new host with new players, so each peer keeps departed players'
+stats in `GameRoundState.DepartedStats` and the host restores them by Steam ID. Only
+stats are restored: a rejoining player starts again at level 1, and their level
+graph stays at the highest level reached until they pass it.
+
 `GameManager.TimelineEvents` reads all events, including the boss, from replicated
 world-event schedules. Events use their scheduled time until they
 successfully spawn, then their actual arrival time. Failed spawns retry once

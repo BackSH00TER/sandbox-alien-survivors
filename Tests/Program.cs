@@ -104,6 +104,7 @@ var tests = new (string Name, Action Run)[]
 	("a million stat events retain only bucket aggregates", StatHistoryTests.Volume),
 	("level history uses exact-time steps and starting level", StatHistoryTests.Levels),
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
+	("stat history continues on a new host with matching totals", StatHistoryTests.Restore),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
