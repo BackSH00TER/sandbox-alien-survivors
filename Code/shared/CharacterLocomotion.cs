@@ -23,7 +23,7 @@ public sealed class CharacterLocomotion : Component
 	// Kick at full recoil for a weapon with a strength of 1.
 	private const float RecoilTorsoLean = 4f;
 	private const float RecoilArmLift = 4f;
-	private const float RecoilArmPush = 4f;
+	private const float RecoilArmPush = 7f;
 
 	// Slow motion, as if the UFO beam is holding the character up.
 	private const float FallPlaybackRate = 0.4f;
