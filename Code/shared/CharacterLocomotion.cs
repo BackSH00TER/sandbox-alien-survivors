@@ -8,6 +8,8 @@ public sealed class CharacterLocomotion : Component
 	[Property, RequireComponent] public PlayerController Controller { get; set; }
 	[Property] public bool DirectionalMovement { get; set; }
 	public bool IsPlayingAttack { get; private set; }
+	/// <summary>Plays the model's falling sequence instead of ground movement.</summary>
+	public bool IsFalling { get; set; }
 
 	private SkinnedModelRenderer _renderer;
 	private GamePlayer _player;
@@ -15,6 +17,9 @@ public sealed class CharacterLocomotion : Component
 	private Vector2 _playerMovement;
 	private bool _missingAimAttachmentLogged;
 	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
+
+	// Slow motion, as if the UFO beam is holding the character up.
+	private const float FallPlaybackRate = 0.4f;
 
 	private static readonly (string Name, Vector2 Position)[] PlayerSequences =
 	{
@@ -105,7 +110,11 @@ public sealed class CharacterLocomotion : Component
 		}
 
 		var sequence = "idle";
-		if (velocity.LengthSquared > 25f)
+		if (IsFalling)
+		{
+			sequence = "fall";
+		}
+		else if (velocity.LengthSquared > 25f)
 		{
 			if (DirectionalMovement)
 			{
@@ -132,6 +141,7 @@ public sealed class CharacterLocomotion : Component
 		}
 
 		renderer.Sequence.Name = sequence;
+		renderer.Sequence.PlaybackRate = IsFalling ? FallPlaybackRate : 1f;
 	}
 
 	protected override void OnPreRender()
