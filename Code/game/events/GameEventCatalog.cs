@@ -234,6 +234,7 @@ public sealed class GameEventSchedule
 	private readonly List<GameFixedEvent> _fixedEvents = new();
 	private bool _fixedEventsScheduled;
 	public float NextRollSeconds => _slots.Count == 0 ? float.PositiveInfinity : _slots.Min(slot => slot.NextRollSeconds);
+	public IReadOnlyList<float> SlotRollSeconds => _slots.Select(slot => slot.NextRollSeconds).ToArray();
 
 	public GameEventSchedule(
 		IReadOnlyList<GameEventSlot> slots = null,
@@ -289,6 +290,23 @@ public sealed class GameEventSchedule
 				NextRollSeconds = slot.FirstRollSeconds
 			});
 		}
+	}
+
+	/// <summary>Continue another host's schedule. Its fixed events and consumed rolls are not repeated.</summary>
+	public void Resume(IReadOnlyList<float> slotRollSeconds)
+	{
+		ArgumentNullException.ThrowIfNull(slotRollSeconds);
+		if (slotRollSeconds.Count != _slots.Count || slotRollSeconds.Any(seconds => float.IsNaN(seconds) || seconds < 0f))
+		{
+			throw new ArgumentException("Resuming requires one non-negative roll time per slot.", nameof(slotRollSeconds));
+		}
+
+		for (var i = 0; i < _slots.Count; i++)
+		{
+			_slots[i].NextRollSeconds = slotRollSeconds[i];
+		}
+
+		_fixedEventsScheduled = true;
 	}
 
 	public IReadOnlyList<GameScheduledEvent> Advance(float elapsedSeconds, Func<float> random)

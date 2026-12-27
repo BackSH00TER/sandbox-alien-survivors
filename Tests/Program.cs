@@ -98,6 +98,7 @@ var tests = new (string Name, Action Run)[]
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
 	("fixed events guarantee one boss at five minutes without random draws", EventCatalogTests.FixedEvents),
 	("fixed event reservations skip collisions and retain exact boundaries", EventCatalogTests.Reservations),
+	("a new host resumes the schedule without repeating events or rolls", EventCatalogTests.Resume),
 	("fixed events reject invalid schedules and overlapping locks", EventCatalogTests.InvalidFixedEvents),
 	("event catalog and schedule reject invalid inputs", EventCatalogTests.Invalid),
 	("event loot supports fixed and inclusive random counts for every catalog item", EventRewardTests.LootCounts),
@@ -109,6 +110,7 @@ var tests = new (string Name, Action Run)[]
 	("a million stat events retain only bucket aggregates", StatHistoryTests.Volume),
 	("level history uses exact-time steps and starting level", StatHistoryTests.Levels),
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
+	("stat history continues on a new host with matching totals", StatHistoryTests.Restore),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
