@@ -9,7 +9,7 @@ public sealed class TractorBeamVisual : Component
 	private const float BeamModelDiameter = 100f;
 	private const float ShipModelDiameter = 410f;
 	// Narrower than the beam, because the gameplay camera is not far above the ship and has to see past it.
-	private const float ShipToBeamDiameter = 0.5f;
+	private const float ShipToBeamDiameter = 0.33f;
 	private const float GroundClearance = 6f;
 	private const float ArrivePortion = 0.12f;
 	private const float FadeOutPortion = 0.15f;

@@ -55,7 +55,7 @@
 						[
 							{
 								from = "ufo_hull.vmat"
-								to = "materials/mat_ufo_hull.vmat"
+								to = "materials/mat_ufo_hull_silver.vmat"
 							},
 							{
 								from = "ufo_trim.vmat"
