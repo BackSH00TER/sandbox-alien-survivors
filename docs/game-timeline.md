@@ -36,8 +36,10 @@ clients rejoin the new host with new players, so each peer keeps departed player
 `GameRoundState.DepartedPlayers` and `DepartedStats`, and the host restores them by
 Steam ID. The same applies to anyone who drops and rejoins during the round. Level,
 upgrades, weapon, health, armor and stats come back, and dead players stay dead.
-Position and active effects such as burning or stun do not. When adding synced state
-to `GamePlayer`, add it to `GamePlayerRecord` too.
+Position and active effects such as burning or stun do not. A player who left alive
+counts as alive for 15 seconds, so the round does not end while they reconnect to a
+new host whose own player is dead. When adding synced state to `GamePlayer`, add it
+to `GamePlayerRecord` too.
 
 `GameManager.TimelineEvents` reads all events, including the boss, from replicated
 world-event schedules. Events use their scheduled time until they

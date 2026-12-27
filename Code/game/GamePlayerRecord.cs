@@ -3,6 +3,7 @@ using Sandbox;
 /// <summary>What a departed player gets back when they rejoin the round, such as after the host changes.</summary>
 public sealed class GamePlayerRecord
 {
+	public TimeSince SinceLeft { get; init; } = 0f;
 	public GameWeaponDefinition Weapon { get; init; }
 	public float MaxHealth { get; init; }
 	public float Health { get; init; }
