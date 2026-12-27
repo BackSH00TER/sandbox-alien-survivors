@@ -183,6 +183,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	);
 	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
 	private const float MinimumConvergeDistance = 40f;
+	// Enemy collision is narrower than the visible body, so give the cursor some slack.
+	private const float AimSnapRadius = 6f;
+	private const float AimSnapTraceDistance = 10000f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
 	private float _invulnerableUntil; // host clock, only the host checks it
@@ -281,7 +284,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	private void UpdateAim(CameraComponent camera)
 	{
-		// Aim on the plane bullets travel along, without snapping to scene geometry.
+		// Aim on the plane bullets travel along.
 		var ray = camera.ScreenPixelToRay(Mouse.Position);
 		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
 		var hasPoint = PlayerAim.TryGetPoint(
@@ -293,6 +296,13 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!hasPoint)
 		{
 			return;
+		}
+
+		var hoveredEnemy = FindEnemyUnderCursor(ray);
+		if (hoveredEnemy.IsValid())
+		{
+			// The camera looks down at an angle, so a cursor on an enemy's head is over a point behind it.
+			aimPoint = hoveredEnemy.WorldPosition.WithZ(aimHeight);
 		}
 
 		var muzzleOffset = Vector3.Zero;
@@ -319,6 +329,25 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		// independently from the legs while the player is moving.
 		var aimRotation = Rotation.FromYaw(yaw);
 		Controller.EyeAngles = aimRotation.Angles();
+	}
+
+	private GameEnemy FindEnemyUnderCursor(Ray cursorRay)
+	{
+		var trace = Scene.Trace
+			.Sphere(
+				radius: AimSnapRadius,
+				ray: cursorRay,
+				distance: AimSnapTraceDistance
+			)
+			.WithTag(EnemyCollisionTag)
+			.Run();
+		if (!trace.Hit || !trace.GameObject.IsValid())
+		{
+			return null;
+		}
+
+		var enemy = trace.GameObject.GetComponentInParent<GameEnemy>();
+		return enemy.IsValid() && enemy.CanTakeDamage ? enemy : null;
 	}
 
 	private void UpdateAttack()
