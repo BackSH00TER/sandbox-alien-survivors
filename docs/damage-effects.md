@@ -85,8 +85,6 @@ aiming has no network delay. Each hit is reported to the host, which applies all
 damage and effects. The host trusts the reported damage. Enemy bullets stay on the host.
 The laser and visible bullet run from the muzzle to the reticle, then level along the
 bullet's collision path, 36 units above the shooter's feet.
-While the reticle is over a living enemy, aim snaps to that enemy's center, so pointing
-at its head or feet still hits.
 Critical hits do not change effect application/spread/chain chances, duration,
 stack limits, range, or damage types. Enemy attacks do not roll critical chance.
 Heavy Rounds and Power Shot stack multiplicatively with critical bullet damage;
