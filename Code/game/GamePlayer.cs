@@ -655,7 +655,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	protected override void OnDamaged(Vector3 hitDirection)
 	{
-		if (!IsDead)
+		if (!IsDead && !IsTakingPunch)
 		{
 			GameSounds.Broadcast(path: GameSounds.PlayerHurt, position: WorldPosition);
 		}

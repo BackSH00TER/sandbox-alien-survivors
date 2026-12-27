@@ -24,7 +24,7 @@ MAX_DISTANCE = 5000
 
 # These now use recordings. They are still synthesized, because skipping them would shift
 # the random sequence and change every other sound.
-RECORDED = {"weapon_pistol", "weapon_rifle", "enemy_death"}
+RECORDED = {"weapon_pistol", "weapon_rifle", "weapon_shotgun", "enemy_death"}
 
 
 
