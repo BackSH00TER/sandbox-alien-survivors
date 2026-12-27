@@ -12,7 +12,11 @@ public sealed class LobbyPlayerMouseLook : Component
 	/// <summary>Max yaw away from the spawn facing. Kept under the controller's body-turn limit so the body never rotates.</summary>
 	[Property, Range(0f, 45f)] public float MaxYaw { get; set; } = 40f;
 
+	/// <summary>Max pitch when looking up.</summary>
 	[Property, Range(0f, 60f)] public float MaxPitch { get; set; } = 35f;
+
+	/// <summary>Max pitch when looking down. Kept small so the hat brim does not hide the face while the cursor is over the ready button.</summary>
+	[Property, Range(0f, 60f)] public float MaxPitchDown { get; set; } = 8f;
 
 	[Property] public bool ShouldMoveArms { get; set; } = true;
 
@@ -31,7 +35,13 @@ public sealed class LobbyPlayerMouseLook : Component
 	/// <summary>How much the wrists flick toward the cursor's direction of travel while the mouse moves. 0 keeps the hands rigid.</summary>
 	[Property, Range(0f, 3f)] public float WristBend { get; set; } = 2f;
 
-	/// <summary>World-space point the owner's cursor is aiming at, on the plane through the character's head.</summary>
+	/// <summary>Height of the character's eyes above its origin.</summary>
+	[Property] public float EyeHeight { get; set; } = 48f;
+
+	/// <summary>How far in front of the face the cursor is projected. Lower values turn the head further for the same mouse movement.</summary>
+	[Property, Range(10f, 150f)] public float LookPlaneDistance { get; set; } = 60f;
+
+	/// <summary>World-space point the owner's cursor is aiming at, on a plane just in front of the character's face.</summary>
 	[Sync] public Vector3 LookTarget { get; set; }
 
 	private Rotation _smoothedAim;
@@ -103,7 +113,8 @@ public sealed class LobbyPlayerMouseLook : Component
 		Controller.Renderer.WorldRotation = PlayerModelOrientation.ToModelRotation(WorldRotation);
 
 		var pose = GetComponent<LobbyPlayerPose>();
-		pose?.Apply(renderer: Controller.Renderer);
+		Rotation look = _hasSmoothedAim ? WorldRotation.Inverse * _smoothedAim : Rotation.Identity;
+		pose?.Apply(renderer: Controller.Renderer, look: look);
 	}
 
 	protected override void OnDisabled()
@@ -125,7 +136,7 @@ public sealed class LobbyPlayerMouseLook : Component
 
 	private Vector3 GetHeadPosition()
 	{
-		return WorldPosition + Vector3.Up * (Controller.BodyHeight - Controller.EyeDistanceFromTop);
+		return WorldPosition + Vector3.Up * EyeHeight;
 	}
 
 	private void PublishLookTarget()
@@ -145,7 +156,8 @@ public sealed class LobbyPlayerMouseLook : Component
 			return;
 		}
 
-		float planeDistance = Vector3.Dot(GetHeadPosition() - camera.WorldPosition, cameraForward);
+		float headDistance = Vector3.Dot(GetHeadPosition() - camera.WorldPosition, cameraForward);
+		float planeDistance = headDistance - LookPlaneDistance;
 		LookTarget = ray.Position + ray.Forward * (planeDistance / rayDot);
 	}
 
@@ -155,7 +167,7 @@ public sealed class LobbyPlayerMouseLook : Component
 		Vector3 localDirection = WorldRotation.Inverse * (LookTarget - GetHeadPosition());
 		Angles localAngles = Rotation.LookAt(localDirection).Angles();
 		localAngles.yaw = Math.Clamp(localAngles.yaw, -MaxYaw, MaxYaw);
-		localAngles.pitch = Math.Clamp(localAngles.pitch, -MaxPitch, MaxPitch);
+		localAngles.pitch = Math.Clamp(localAngles.pitch, -MaxPitch, MaxPitchDown);
 
 		Rotation targetAim = WorldRotation * localAngles.ToRotation();
 		_smoothedAim = _hasSmoothedAim ? Rotation.Lerp(_smoothedAim, targetAim, GetSmoothingBlend()) : targetAim;

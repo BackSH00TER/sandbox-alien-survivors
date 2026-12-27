@@ -8,8 +8,8 @@ public sealed class LobbyPose
 	public LobbyArmPose RightArm { get; init; }
 	public LobbyArmPose LeftArm { get; init; }
 
-	/// <summary>Body-space head turn. Positive yaw looks to the character's left.</summary>
-	public Angles Head { get; init; }
+	/// <summary>Sideways head tilt in degrees, kept while the head follows the cursor.</summary>
+	public float HeadTilt { get; init; }
 
 	/// <summary>Body-space torso lean.</summary>
 	public Angles Torso { get; init; }
@@ -71,22 +71,13 @@ public sealed class LobbyPose
 					0.9f
 				)
 			),
-			Head = new Angles(
-				-4f,
-				0f,
-				0f
-			)
 		},
 		new()
 		{
 			Name = "Wave",
 			RightArm = Raised,
 			LeftArm = HandOnHip,
-			Head = new Angles(
-				0f,
-				0f,
-				8f
-			),
+			HeadTilt = 8f,
 			ForearmSwing = 18f
 		},
 		new()
@@ -104,11 +95,6 @@ public sealed class LobbyPose
 					0.5f
 				)
 			),
-			Head = new Angles(
-				-8f,
-				-40f,
-				0f
-			),
 			Torso = new Angles(
 				0f,
 				-10f,
@@ -120,11 +106,6 @@ public sealed class LobbyPose
 			Name = "Cheer",
 			RightArm = Raised,
 			LeftArm = Raised,
-			Head = new Angles(
-				-10f,
-				0f,
-				0f
-			),
 			ForearmSwing = 8f
 		}
 	};

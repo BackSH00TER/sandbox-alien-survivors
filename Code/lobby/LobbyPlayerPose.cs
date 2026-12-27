@@ -29,8 +29,11 @@ public sealed class LobbyPlayerPose : Component
 		public List<int> Bones { get; init; }
 	}
 
-	/// <summary>Poses the model. Call before rendering, once the renderer has its final rotation.</summary>
-	public void Apply(SkinnedModelRenderer renderer)
+	/// <summary>
+	/// Poses the model and turns its head to the body-space look rotation.
+	/// Call before rendering, once the renderer has its final rotation.
+	/// </summary>
+	public void Apply(SkinnedModelRenderer renderer, Rotation look)
 	{
 		if (!renderer.IsValid() || !renderer.SceneModel.IsValid())
 		{
@@ -49,8 +52,11 @@ public sealed class LobbyPlayerPose : Component
 
 		var pose = LobbyPose.ForSlot(Slot);
 		var swing = MathF.Sin(Time.Now * SwingSpeed) * pose.ForearmSwing;
-		RotateInBodySpace(branch: _torso, angles: pose.Torso);
-		RotateInBodySpace(branch: _head, angles: pose.Head);
+		var torso = pose.Torso.ToRotation();
+		// The head already moved with the torso, so undo that lean to aim it exactly.
+		var head = look * Rotation.FromRoll(pose.HeadTilt) * torso.Inverse;
+		RotateInBodySpace(branch: _torso, bodyRotation: torso);
+		RotateInBodySpace(branch: _head, bodyRotation: head);
 		PoseArm(
 			arm: pose.RightArm,
 			upper: _rightUpperArm,
@@ -146,9 +152,9 @@ public sealed class LobbyPlayerPose : Component
 		return true;
 	}
 
-	private void RotateInBodySpace(Branch branch, Angles angles)
+	private void RotateInBodySpace(Branch branch, Rotation bodyRotation)
 	{
-		var rotation = WorldRotation * angles.ToRotation() * WorldRotation.Inverse;
+		var rotation = WorldRotation * bodyRotation * WorldRotation.Inverse;
 		Rotate(branch: branch, rotation: rotation);
 	}
 
