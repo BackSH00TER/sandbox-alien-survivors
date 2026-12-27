@@ -9,7 +9,7 @@ public sealed class GameBulletModifiers
 	public float SlowDuration { get; init; }
 }
 
-/// <summary>Host-side shot rules shared by gameplay and deterministic tests.</summary>
+/// <summary>Shot rules rolled by the shooter and shared by gameplay and deterministic tests.</summary>
 public static class GameShotModifiers
 {
 	public const float SplashRadius = 60f;
