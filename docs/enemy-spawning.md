@@ -14,4 +14,9 @@ The gameplay scene starts at one spawn per second and ramps to one every 0.3
 seconds over the first 240 seconds, so pressure keeps rising until just before
 the boss arrives at 300 seconds.
 
+Regular enemies land 250-450 units from a random living player, on ground with a
+complete walking path to that player. Running along the map edge therefore keeps
+meeting new enemies instead of leaving the horde behind. If no spot is found,
+they land around the spawner, as the boss always does.
+
 This change does not alter enemy AI, physics, corpse lifetime, or rendering.

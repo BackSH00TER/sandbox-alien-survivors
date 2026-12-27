@@ -132,7 +132,7 @@ public static class ModifierCatalog
 			Id = GameModifier.FireRounds,
 			Icon = "local_fire_department",
 			Name = "Fire Rounds",
-			Description = "50% of bullets burn for 10 damage/sec for 5 sec (1 stack initially).",
+			Description = "50% of bullets burn for 20 damage/sec for 5 sec (1 stack initially).",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
 			Category = ModifierCategory.Fire,
@@ -173,7 +173,7 @@ public static class ModifierCatalog
 			Id = GameModifier.FireSpread,
 			Icon = "local_fire_department",
 			Name = "Spreading Flames",
-			Description = "Burning enemies have a 10% chance/sec to spread fire within 120 units.",
+			Description = "Burning enemies have a 25% chance/sec to spread fire within 120 units.",
 			InventoryClass = "damage-effect",
 			Rarity = GameRarity.Common,
 			Category = ModifierCategory.Fire,
@@ -184,10 +184,10 @@ public static class ModifierCatalog
 		FireUpgrade(
 			id: GameModifier.FireSpreadChance,
 			name: "Wildfire",
-			description: "+10% fire spread chance (max 100%).",
+			description: "+25% fire spread chance (max 100%).",
 			stat: DamageEffectStat.SpreadChance,
-			amount: 0.1f,
-			maxPicks: 9,
+			amount: 0.25f,
+			maxPicks: 3,
 			prerequisite: GameModifier.FireSpread
 		),
 		new ModifierDefinition
@@ -305,10 +305,10 @@ public static class ModifierCatalog
 			Id = GameModifier.SplashChance,
 			Icon = "blur_on",
 			Name = "Splash Rounds",
-			Description = "+25% splash chance per bullet (max 100%). Deals 50% bullet damage within 60 units; walls block.",
+			Description = "+50% splash chance per bullet (max 100%). Deals 75% bullet damage within 100 units; walls block.",
 			Rarity = GameRarity.Common,
-			Amount = 0.25f,
-			MaxPicks = 4
+			Amount = 0.5f,
+			MaxPicks = 2
 		},
 		new ModifierDefinition
 		{

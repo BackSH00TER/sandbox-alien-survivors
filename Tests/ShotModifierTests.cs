@@ -31,7 +31,12 @@ internal static class ShotModifierTests
 		foreach (var id in new[] { GameModifier.SplashChance, GameModifier.PierceChance, GameModifier.EmpoweredShots })
 		{
 			var definition = ModifierCatalog.Get(id);
-			var expectedCap = id == GameModifier.EmpoweredShots ? 5 : 4;
+			var expectedCap = id switch
+			{
+				GameModifier.SplashChance => 2,
+				GameModifier.PierceChance => 4,
+				_ => 5
+			};
 			Check(definition.MaxPicks == expectedCap, "Chance and power interval upgrades must cap when fully upgraded.");
 			picks[id] = expectedCap;
 			Check(!definition.IsAvailable(Stacks), "Capped picks must leave the offer pool.");
@@ -62,18 +67,19 @@ internal static class ShotModifierTests
 		picks[GameModifier.SlowingRounds] = 1;
 		var first = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(first.Splash && first.AdditionalTargets == 1 && rolls == 4, "Splash, pierce and critical chance each roll once independently.");
-		Near(first.SplashDamageMultiplier, 0.5f);
+		Near(first.SplashDamageMultiplier, 0.75f);
 		Near(first.SlowDuration, 2f);
 		Near(GameShotModifiers.SlowMultiplier, 0.5f);
-		Near(GameShotModifiers.SplashRadius, 60f);
+		Near(GameShotModifiers.SplashRadius, 100f);
 
 		picks[GameModifier.SplashDamage] = 2;
 		picks[GameModifier.PierceTargets] = 3;
 		var upgraded = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(upgraded.AdditionalTargets == 4, "Three target upgrades must allow four additional enemies.");
-		Near(upgraded.SplashDamageMultiplier, 1.5f);
-		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 0.5f, "In-flight settings must remain unchanged.");
-		var failures = GameShotModifiers.CaptureBullet(Stacks, () => 0.25f);
+		Near(upgraded.SplashDamageMultiplier, 1.75f);
+		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 0.75f, "In-flight settings must remain unchanged.");
+		var boundaryRolls = new Queue<float>(new[] { 0.5f, 0.25f, 1f });
+		var failures = GameShotModifiers.CaptureBullet(Stacks, () => boundaryRolls.Dequeue());
 		Check(!failures.Splash && failures.AdditionalTargets == 0, "The exact chance boundary must fail without retrying.");
 
 		int index = 0;
@@ -272,7 +278,7 @@ internal static class ShotModifierTests
 		var combined = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 0f);
 		var bulletDamage = 10f * weaponMultiplier * combined.CriticalDamageMultiplier;
 		Near(bulletDamage, 120f);
-		Near(bulletDamage * combined.SplashDamageMultiplier, 60f);
+		Near(bulletDamage * combined.SplashDamageMultiplier, 90f);
 		Check(combined.AdditionalTargets == 1, "Critical damage must preserve piercing targets.");
 	}
 
@@ -289,8 +295,8 @@ internal static class ShotModifierTests
 		}
 		var fire = DamageEffectCatalog.Get(GameDamageType.Fire).Resolve(Stacks);
 		var criticalFire = fire.WithDamageMultiplier(multiplier: 2.5f);
-		Near(fire.DamagePerSecond, 10f);
-		Near(criticalFire.DamagePerSecond, 25f);
+		Near(fire.DamagePerSecond, 20f);
+		Near(criticalFire.DamagePerSecond, 50f);
 		Near(criticalFire.Duration, fire.Duration);
 		Near(criticalFire.ApplicationChance, fire.ApplicationChance);
 		Near(criticalFire.SpreadChance, fire.SpreadChance);
@@ -302,14 +308,14 @@ internal static class ShotModifierTests
 		effects.Apply(settings: criticalFire, source: "shooter", now: 0f);
 		float total = 0f;
 		effects.Advance(now: 1f, dealDamage: (stack, damage) => total += damage);
-		Near(total, 25f);
+		Near(total, 50f);
 		effects.Advance(now: 5f, dealDamage: (stack, damage) => total += damage);
-		Near(total, 125f);
+		Near(total, 250f);
 		var spread = new TimedDamageEffects<string>();
 		spread.Apply(settings: criticalFire, source: "shooter", now: 5f);
 		float spreadDamage = 0f;
 		spread.Advance(now: 6f, dealDamage: (stack, damage) => spreadDamage += damage);
-		Near(spreadDamage, 25f);
+		Near(spreadDamage, 50f);
 
 		var shock = DamageEffectCatalog.Get(GameDamageType.Electricity).Resolve(Stacks);
 		var criticalShock = shock.WithDamageMultiplier(multiplier: 2.5f);

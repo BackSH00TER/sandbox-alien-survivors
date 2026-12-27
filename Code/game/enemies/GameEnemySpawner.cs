@@ -13,13 +13,19 @@ public sealed class GameEnemySpawner : Component
 
 	[Group("Enemy Spawning")][Property, Range(1f, 3600f), Description("Seconds of game time over which the spawn interval decreases from SpawnInterval to MinimumSpawnInterval.")] public float SpawnRampDuration { get; set; } = 60f;
 
-	[Group("Enemy Spawning")][Property, Range(0f, 1000f)] public float SpawnRadius { get; set; } = 400f;
+	[Group("Enemy Spawning")][Property, Range(0f, 1000f), Description("Distance from this object within which the boss lands. Regular enemies use it only when no spot near a player is found.")] public float SpawnRadius { get; set; } = 400f;
+
+	[Group("Enemy Spawning")][Property, Range(100f, 2000f), Description("Closest a regular enemy lands to any living player.")] public float MinimumPlayerDistance { get; set; } = 250f;
+
+	[Group("Enemy Spawning")][Property, Range(100f, 2000f), Description("Farthest a regular enemy lands from the player it spawns around.")] public float MaximumPlayerDistance { get; set; } = 450f;
 
 	[Property, Group("Enemy Spawning"), Range(1, 2000), Description("Maximum living regular enemies in the scene, including dropship reinforcements. Bosses and corpses do not count.")] public int MaxEnemies { get; set; } = 300;
 
 	[Group("Enemy Spawning")][Property, Range(0f, 100f), Description("Percentage of spawns that explode after a short death fuse.")] public float ExplodingEnemyChance { get; set; } = 5f;
 
 	[Group("Enemy Spawning")][Property, Range(0f, 100f), Description("Percentage of spawns that shoot projectiles. Exploders take priority if the total exceeds 100%.")] public float RangedEnemyChance { get; set; } = 5f;
+
+	private const int PlayerSpawnAttempts = 12;
 
 	private readonly System.Random _random = new();
 	private float _spawnTimer;
@@ -36,11 +42,12 @@ public sealed class GameEnemySpawner : Component
 		}
 
 		if (SpawnInterval <= 0f || MinimumSpawnInterval <= 0f
-			|| MinimumSpawnInterval > SpawnInterval || SpawnRampDuration <= 0f)
+			|| MinimumSpawnInterval > SpawnInterval || SpawnRampDuration <= 0f
+			|| MinimumPlayerDistance > MaximumPlayerDistance)
 		{
 			if (!_invalidSpawnSettingsLogged)
 			{
-				Log.Error("EnemySpawner requires positive spawn intervals, MinimumSpawnInterval no greater than SpawnInterval, and a positive SpawnRampDuration.");
+				Log.Error("EnemySpawner requires positive spawn intervals, MinimumSpawnInterval no greater than SpawnInterval, a positive SpawnRampDuration, and MinimumPlayerDistance no greater than MaximumPlayerDistance.");
 				_invalidSpawnSettingsLogged = true;
 			}
 
@@ -102,13 +109,12 @@ public sealed class GameEnemySpawner : Component
 			return null;
 		}
 
-		var angle = (float)(_random.NextDouble() * System.MathF.PI * 2f);
-		var distance = System.MathF.Max(0f, SpawnRadius) * System.MathF.Sqrt((float)_random.NextDouble());
-		var spawnPosition = WorldPosition + new Vector3(
-			System.MathF.Cos(angle) * distance,
-			System.MathF.Sin(angle) * distance,
-			0f
-		);
+		var foundPlayerSpawn = TryFindPositionNearPlayer(isBoss: isBoss, position: out var spawnPosition);
+		if (!foundPlayerSpawn)
+		{
+			var distance = System.MathF.Max(0f, SpawnRadius) * System.MathF.Sqrt((float)_random.NextDouble());
+			spawnPosition = WorldPosition + RandomDirection() * distance;
+		}
 
 		if (isBoss)
 		{
@@ -128,6 +134,67 @@ public sealed class GameEnemySpawner : Component
 		return SpawnAt(
 			spawnPosition: spawnPosition,
 			prefab: selectedPrefab
+		);
+	}
+
+	/// <summary>
+	/// Regular enemies surround a random living player, so running from the horde never leaves it behind.
+	/// Only ground that can be walked to is used, which rules out roofs and anything outside the map.
+	/// </summary>
+	private bool TryFindPositionNearPlayer(bool isBoss, out Vector3 position)
+	{
+		position = default;
+		if (isBoss || !Scene.NavMesh.IsEnabled)
+		{
+			return false;
+		}
+
+		var players = Scene.GetAllComponents<GamePlayer>()
+			.Where(player => player.Active && !player.IsDead)
+			.ToList();
+		if (players.Count == 0)
+		{
+			return false;
+		}
+
+		var target = players[_random.Next(players.Count)];
+		for (var attempt = 0; attempt < PlayerSpawnAttempts; attempt++)
+		{
+			var distanceRange = MaximumPlayerDistance - MinimumPlayerDistance;
+			var distance = MinimumPlayerDistance + distanceRange * (float)_random.NextDouble();
+			var candidate = target.WorldPosition + RandomDirection() * distance;
+			var isTooClose = players.Any(player => player.WorldPosition.Distance(candidate) < MinimumPlayerDistance);
+			if (isTooClose)
+			{
+				continue;
+			}
+
+			var path = Scene.NavMesh.CalculatePath(new Sandbox.Navigation.CalculatePathRequest
+			{
+				Start = candidate,
+				Target = target.WorldPosition
+			});
+			if (path.Status != Sandbox.Navigation.NavMeshPathStatus.Complete)
+			{
+				continue;
+			}
+
+			position = candidate;
+			return true;
+		}
+
+		return false;
+	}
+
+	private Vector3 RandomDirection()
+	{
+		var angle = (float)(_random.NextDouble() * System.MathF.PI * 2f);
+		var x = System.MathF.Cos(angle);
+		var y = System.MathF.Sin(angle);
+		return new Vector3(
+			x: x,
+			y: y,
+			z: 0f
 		);
 	}
 

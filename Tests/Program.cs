@@ -56,6 +56,8 @@ var tests = new (string Name, Action Run)[]
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("enemy aggro expires without new hits", EnemyAggroTests.Expiry),
 	("enemies avoid swarmed players", EnemyAggroTests.CrowdedTarget),
+	("ranged enemies strafe away from crowded sides", RangedEnemySpacingTests.Spreading),
+	("ranged enemies strafe randomly when evenly spread", RangedEnemySpacingTests.Balanced),
 	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
 	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
 	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
@@ -377,7 +379,7 @@ static void Catalog()
 	picks[GameModifier.FireSpread] = 1;
 	Check(ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Wildfire should unlock.");
 	picks[GameModifier.FireApplicationChance] = 2;
-	picks[GameModifier.FireSpreadChance] = 9;
+	picks[GameModifier.FireSpreadChance] = 3;
 	Check(!ModifierCatalog.Get(GameModifier.FireApplicationChance).IsAvailable(Stacks), "Maxed chance must not be offered.");
 	Check(!ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Maxed spread must not be offered.");
 }
@@ -613,13 +615,13 @@ static void FireRolls()
 	var fire = Roll(0.4999f) ?? throw new Exception("Below 50% must apply.");
 	Check(Roll(0.5f) == null && Roll(0.999f) == null, "Failed proc must stay physical.");
 	Near(fire.Duration, 5f);
-	Near(fire.DamagePerSecond, 10f);
+	Near(fire.DamagePerSecond, 20f);
 	Near(fire.ApplicationChance, 0.5f);
 	Near(fire.SpreadChance, 0f);
 	Check(fire.MaxStacks == 1, "Default cap.");
 	picks[GameModifier.FireSpread] = 1;
 	picks[GameModifier.FireApplicationChance] = 2;
-	picks[GameModifier.FireSpreadChance] = 9;
+	picks[GameModifier.FireSpreadChance] = 3;
 	picks[GameModifier.FireDuration] = 2;
 	picks[GameModifier.FireDamage] = 2;
 	picks[GameModifier.FireStacks] = 2;
@@ -627,7 +629,7 @@ static void FireRolls()
 	Near(upgraded.ApplicationChance, 1f);
 	Near(upgraded.SpreadChance, 1f);
 	Near(upgraded.Duration, 9f);
-	Near(upgraded.DamagePerSecond, 30f);
+	Near(upgraded.DamagePerSecond, 40f);
 	Check(upgraded.MaxStacks == 3, "Stack upgrade must raise cap.");
 	Near(fire.Duration, 5f);
 	Near(fire.SpreadChance, 0f);

@@ -117,8 +117,8 @@ public static class DamageEffectCatalog
 			BulletColor = new Color(1f, 0.25f, 0.05f),
 			ApplicationChance = 0.5f,
 			Duration = 5f,
-			DamagePerSecond = 10f,
-			SpreadChance = 0.1f,
+			DamagePerSecond = 20f,
+			SpreadChance = 0.25f,
 			SpreadRadius = 120f
 		},
 		new DamageEffectDefinition

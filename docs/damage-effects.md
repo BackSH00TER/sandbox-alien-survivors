@@ -61,7 +61,7 @@ rarity weights or modifier eligibility.
 | Better Medicine | +50% base health pickup healing |
 | Regeneration | +2 health/second while alive and the round is in progress |
 | Armor Salvager | +50% base armor pickup amount, rounded up |
-| Splash Rounds | +25 percentage points splash chance per bullet; capped at 4 picks |
+| Splash Rounds | +50 percentage points splash chance per bullet; capped at 2 picks |
 | Bigger Splash | Requires Splash Rounds; +50 percentage points splash damage |
 | Piercing Rounds | +25 percentage points piercing chance per bullet; capped at 4 picks |
 | Deep Penetration | Requires Piercing Rounds; +1 additional pierced enemy |
@@ -99,13 +99,13 @@ Armor eligibility and collection both use the boosted, rounded amount and reject
 integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
-their settings for its lifetime. Splash deals 50% of that bullet's damage by
-default to **other enemies** within 60 units of each direct enemy hit, using
+their settings for its lifetime. Splash deals 75% of that bullet's damage by
+default to **other enemies** within 100 units of each direct enemy hit, using
 Explosive damage and respecting walls. It does not trigger effects, slowing,
 additional splash, or additional bullets. Heavy Rounds and Power Shots
 increase bullet damage and therefore splash damage, not fire/shock effect damage.
 
-Every successful splash impact flashes a thick white ring at the full 60-unit
+Every successful splash impact flashes a thick white ring at the full 100-unit
 radius for 0.6 seconds. It appears even when there are no nearby secondary
 targets and survives lethal hits. The host broadcasts the impact through the
 shooter; each client creates its own temporary, non-networked visual, independent
@@ -147,10 +147,10 @@ participate in bullet rolls. Other types are not implemented or offered yet.
 | Hotter Flames | Fire Rounds | +10 damage/second per application |
 | Layered Flames | Fire Rounds | +1 simultaneous stack |
 | Spreading Flames | Fire Rounds | Unlock spread; one-time pick |
-| Wildfire | Spreading Flames | +10 percentage points spread chance, up to 100% |
+| Wildfire | Spreading Flames | +25 percentage points spread chance, up to 100% |
 
-Initial fire: 50% bullet chance, 5 seconds, 10 damage/second, one stack.
-Spread starts at 10% per second within 120 world units (s&box units are inches).
+Initial fire: 50% bullet chance, 5 seconds, 20 damage/second, one stack.
+Spread starts at 25% per second within 120 world units (s&box units are inches).
 Defaults and bullet color live in `DamageEffectCatalog`; upgrade increments,
 pick caps, prerequisites, effects, presentation and rarity buckets live in `ModifierCatalog`.
 Upgrade factory calls use C# named arguments (`stat:`, `amount:`, `prerequisite:`)
@@ -422,6 +422,10 @@ Ranged enemies own their projectile charge and wandering; exploders attach the
 shared explosion effect to their corpse; bosses add their stun attack and end
 the match without dropping XP. `Kind` is polymorphic, so
 damage and kill statistics still see every variant through `GameEnemy`.
+
+After each shot a ranged enemy strafes away from the side of its target where other
+ranged enemies are most crowded (`RangedEnemySpacing`), so a group fans out around
+the player. Shot intervals vary by 25% either way so groups do not fire in volleys.
 
 The replacement models play idle and movement clips through
 `CharacterLocomotion`. In gameplay, the player's neutral pistol-aim clip is

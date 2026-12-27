@@ -56,7 +56,7 @@ internal static class ShockTests
 		Check(withoutChainUpgrades.MaxChains == 1, "Other shock upgrades must not increase chain count or range.");
 		var fire = DamageEffectCatalog.Get(GameDamageType.Fire).Resolve(Stacks);
 		Check(!fire.IsInstant && fire.MaxStacks == 1, "Shock picks cannot change fire.");
-		Near(fire.DamagePerSecond, 10f);
+		Near(fire.DamagePerSecond, 20f);
 		Near(fire.ChainDamageFalloff, 0f);
 		var scorecard = GameStatCatalog.Sections.Single(section => section.Title == "Upgrades");
 		foreach (var modifier in upgrades.Append(unlock))
