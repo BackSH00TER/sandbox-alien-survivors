@@ -41,7 +41,7 @@ internal static class RoundStateTests
 	/// <summary>Fails when synced player state is added without deciding whether a rejoining player keeps it.</summary>
 	internal static void PlayerRecord()
 	{
-		var notKept = new[] { "ModifierOfferId", "GodMode", "NextAttackTime", "StunEndTime" };
+		var notKept = new[] { "ModifierOfferId", "GodMode", "StunEndTime" };
 		var renamed = new Dictionary<string, string> { ["EquippedWeapon"] = "Weapon" };
 		var playerPath = Path.Combine(
 			path1: AppContext.BaseDirectory,
