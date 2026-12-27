@@ -85,7 +85,14 @@ public sealed class GameEnemySpawner : Component
 			return null;
 		}
 
-		return SpawnEnemy(isBoss: true);
+		var boss = SpawnEnemy(isBoss: true);
+		if (boss.IsValid())
+		{
+			// Defeating the boss ends the match, so it must outlive the host that spawned it.
+			boss.GameObject.Network.SetOrphanedMode(NetworkOrphaned.Host);
+		}
+
+		return boss;
 	}
 
 	private GameEnemy SpawnEnemy(bool isBoss)

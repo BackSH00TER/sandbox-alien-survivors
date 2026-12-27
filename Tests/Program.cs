@@ -91,6 +91,7 @@ var tests = new (string Name, Action Run)[]
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
 	("fixed events guarantee one boss at five minutes without random draws", EventCatalogTests.FixedEvents),
 	("fixed event reservations skip collisions and retain exact boundaries", EventCatalogTests.Reservations),
+	("a new host resumes the schedule without repeating events or rolls", EventCatalogTests.Resume),
 	("fixed events reject invalid schedules and overlapping locks", EventCatalogTests.InvalidFixedEvents),
 	("event catalog and schedule reject invalid inputs", EventCatalogTests.Invalid),
 	("event loot supports fixed and inclusive random counts for every catalog item", EventRewardTests.LootCounts),

@@ -24,7 +24,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	private IReadOnlyDictionary<GameEventKind, IGameEventAction> _eventActions;
 	private readonly Dictionary<int, float> _nextEventAttempts = new();
 
-	private GameRoundState Round
+	public GameRoundState Round
 	{
 		get
 		{
@@ -76,8 +76,21 @@ public sealed class GameManager : Component, IGameEventWorld
 	{
 		if (Networking.IsHost)
 		{
-			_eventSchedule = new GameEventSchedule();
-			_eventActions = GameEventActions.Create(GameObject);
+			PrepareHost();
+		}
+	}
+
+	/// <summary>Set up host-only state, continuing the current round when a previous host left it running.</summary>
+	private void PrepareHost()
+	{
+		_eventSchedule = new GameEventSchedule();
+		_eventActions = GameEventActions.Create(GameObject);
+		if (Round.IsValid())
+		{
+			_eventSchedule.Resume(slotRollSeconds: Round.SlotRollSeconds);
+		}
+		else
+		{
 			StartRound();
 		}
 	}
@@ -114,6 +127,12 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
+		// Clients skip host setup in OnStart, so do it here if one takes over the round.
+		if (_eventSchedule == null)
+		{
+			PrepareHost();
+		}
+
 		if (ShouldEndWhenAllDead && AreAllPlayersDead())
 		{
 			EndGame();
@@ -125,10 +144,20 @@ public sealed class GameManager : Component, IGameEventWorld
 
 	private void ScheduleEvents()
 	{
+		var previousRoll = _eventSchedule.NextRollSeconds;
 		var newlyScheduled = _eventSchedule.Advance(elapsedSeconds: ElapsedSeconds, random: () => Game.Random.Float());
 		foreach (var scheduled in newlyScheduled)
 		{
 			Round.ScheduledEvents.Add(scheduled);
+		}
+
+		if (_eventSchedule.NextRollSeconds != previousRoll || Round.SlotRollSeconds.Count == 0)
+		{
+			Round.SlotRollSeconds.Clear();
+			foreach (var rollSeconds in _eventSchedule.SlotRollSeconds)
+			{
+				Round.SlotRollSeconds.Add(rollSeconds);
+			}
 		}
 	}
 
@@ -201,8 +230,7 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
-		var bossEvent = GetComponent<GameBossEvent>();
-		if (!bossEvent.IsValid() || !bossEvent.Spawned || !enemy.IsValid() || enemy != bossEvent.Boss || enemy.Health > 0f)
+		if (!Round.BossSpawned || !enemy.IsValid() || enemy != Round.Boss || enemy.Health > 0f)
 		{
 			Log.Warning("Rejected a boss defeat for an enemy that is not the defeated match boss.");
 			return;

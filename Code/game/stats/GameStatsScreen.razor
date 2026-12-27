@@ -102,7 +102,8 @@
 		int hash = System.HashCode.Combine(
 			value1: _players.Count,
 			value2: _showSummary,
-			value3: _roundDuration
+			value3: _roundDuration,
+			value4: Networking.IsHost
 		);
 		foreach (GamePlayerStats player in _players)
 		{
