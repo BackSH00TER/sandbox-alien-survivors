@@ -105,8 +105,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 		_model.Enabled = true;
 		transform.Scale = Vector3.One;
-		transform.Rotation = PlayerModelOrientation.ToHeldWeaponRotation(transform.Rotation);
-		_model.WorldTransform = transform;
+		_model.WorldTransform = transform.ToWorld(_weapon.HoldOffset);
 		_missingAttachmentLogged = false;
 		return true;
 	}

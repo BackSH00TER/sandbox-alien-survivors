@@ -77,6 +77,16 @@
 						framerate = -1.0
 						take = 10
 					},
+					{
+						_class = "AnimFile"
+						name = "fall"
+						source_filename = "models/enemies/model_enemy_basic.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 9
+					},
 				]
 			},
 			{

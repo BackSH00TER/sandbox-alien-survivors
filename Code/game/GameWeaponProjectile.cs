@@ -292,9 +292,9 @@ public sealed class GameWeaponProjectile : Component
 				trace = trace.IgnoreGameObjectHierarchy(enemy.GameObject);
 			}
 		}
-		else if (Shooter.IsValid())
+		else
 		{
-			trace = trace.IgnoreGameObjectHierarchy(Shooter.GameObject);
+			trace = trace.WithoutTags(GameEntity.PlayerCollisionTag);
 		}
 
 		return trace;

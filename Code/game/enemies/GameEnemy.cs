@@ -59,6 +59,7 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private Vector3 LandingPosition { get; set; }
 	[Sync(SyncFlags.FromHost)] private float DescentStartTime { get; set; }
 	private LineRenderer _spawnBeam;
+	private GameEnemyFlail _flail;
 	private bool _descentVisualsActive;
 
 	[Sync(SyncFlags.FromHost)] private float NextPunchTime { get; set; }
@@ -150,15 +151,9 @@ public class GameEnemy : GameEntity
 
 			_spawnBeam.VectorPoints[0] = LandingPosition + Vector3.Up * 4f;
 			_spawnBeam.VectorPoints[1] = LandingPosition + Vector3.Up * (SpawnHeight + 150f);
-			if (Controller.Renderer.IsValid())
-			{
-				var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
-				var fallSpeed = -SpawnHeight * 6f * progress * (1f - progress) / System.MathF.Max(0.1f, SpawnDuration);
-				Controller.Renderer.Set("b_grounded", false);
-				Controller.Renderer.Set("move_z", fallSpeed);
-				Controller.Renderer.Set("move_groundspeed", 0f);
-				Controller.Renderer.Set("wish_groundspeed", 0f);
-			}
+			SetFlailing(true);
+			var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
+			_flail.Weight = EnemyFlailMotion.Weight(progress);
 		}
 		else if (_descentVisualsActive)
 		{
@@ -170,11 +165,26 @@ public class GameEnemy : GameEntity
 
 			Controller.Body.MotionEnabled = true;
 			Controller.Enabled = true;
-			if (Controller.Renderer.IsValid())
-			{
-				Controller.Renderer.Set("b_grounded", true);
-				Controller.Renderer.Set("move_z", 0f);
-			}
+			SetFlailing(false);
+		}
+	}
+
+	private void SetFlailing(bool isFlailing)
+	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid())
+		{
+			locomotion.IsFalling = isFlailing;
+		}
+
+		if (isFlailing && !_flail.IsValid())
+		{
+			_flail = GameObject.AddComponent<GameEnemyFlail>();
+			_flail.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		}
+		else if (!isFlailing && _flail.IsValid())
+		{
+			_flail.Destroy();
 		}
 	}
 
@@ -483,6 +493,28 @@ public class GameEnemy : GameEntity
 		}
 
 		PlayHitReaction(hitDirection);
+	}
+
+	protected override void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
+		// Damage over time has no direction; only its killing tick sprays blood.
+		if (isKill || !hitDirection.IsNearZeroLength)
+		{
+			ShowBloodSplatter(hitDirection: hitDirection, isKill: isKill);
+		}
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly | NetFlags.Unreliable)]
+	private void ShowBloodSplatter(Vector3 hitDirection, bool isKill)
+	{
+		var bodyHeight = Controller.IsValid() ? Controller.BodyHeight : 72f;
+		var blood = Scene.GetSystem<GameBloodSplatterSystem>();
+		blood.Splatter(
+			position: WorldPosition + Vector3.Up * bodyHeight * 0.6f,
+			direction: hitDirection,
+			scale: (bodyHeight / 72f).Clamp(0.6f, 3f),
+			isKill: isKill
+		);
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]

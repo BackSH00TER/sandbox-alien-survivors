@@ -168,6 +168,7 @@ public abstract class GameEntity : Component
 			{
 				GamePlayerStats.RecordDamage(attacker, this, dealtHealthDamage, type, wasKill);
 				ShowDamageNumber(dealtHealthDamage);
+				OnHealthDamaged(hitDirection: hitDirection, isKill: wasKill);
 			}
 		}
 		FlashHit();
@@ -177,6 +178,11 @@ public abstract class GameEntity : Component
 			ClearDamageEffects();
 			OnHealthDepleted();
 		}
+	}
+
+	/// <summary>Called on the host when damage gets through armor and removes health.</summary>
+	protected virtual void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]

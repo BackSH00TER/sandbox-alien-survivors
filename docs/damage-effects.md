@@ -8,7 +8,9 @@ rolls. Poison and ice remain reserved and are not implemented or offered yet.
 ## Explosion behavior
 
 Explosion uses the existing `Explosive` damage type for armor and statistics.
-Its catalog defaults are a 3-second fuse, 100-unit radius and 40 blast damage.
+Its catalog defaults and shipped exploding-enemy prefab use a 1.5-second fuse,
+100-unit radius and 40 blast damage. The warning ring and pulsing light provide
+a short escape window without the former 3-second wait.
 `Duration` is the actual fuse, `InstantDamage` is the damage at detonation, and
 `BlastRadius` distinguishes area explosions from instant chains and timed stacks.
 Explosions never tick damage, spread fire-style stacks, or chain shock-style hops.
@@ -17,7 +19,9 @@ A zero-duration fuse detonates on the first fixed update after the minimum
 
 `GameExplosionEffect.Apply` attaches the reusable effect to an origin object.
 The exploding enemy captures its existing prefab-tunable fuse, radius and damage
-into these shared settings on death, then attaches the effect to its ragdoll.
+into these shared settings immediately on death, then attaches the effect to its
+corpse. The fuse runs independently of the death animation; it never waits for
+the animation or corpse hold time before detonating.
 The warning follows the corpse, and the corpse is removed 0.4 seconds after the
 blast (or immediately on round end), preserving the existing behavior.
 Other callers can leave the origin alive; only the effect and its visual are
@@ -342,6 +346,12 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
 
 ## Bullet and effect behavior
 
+- Player bullets exclude the shared player physics-shape tag during both muzzle
+  clearance and travel, without scanning players for each shot or sweep. Each player
+  tags its controller shapes at startup, including child colliders and late joiners.
+  Teammates do not take damage or consume
+  piercing targets. World geometry, enemies, supply crates and dropships still block
+  player shots normally. Enemy bullets still pass through enemies and hit players.
 - The host chooses one unlocked effect type by its `DrawWeight`, then rolls that
   type's application chance. Failure remains a physical bullet; no other effect
   gets a second chance. With fire alone, this is exactly the displayed fire chance.
@@ -514,6 +524,12 @@ NuGet packages:
 dotnet run --project .\Tests\DamageFramework.Tests.csproj -p:EngineDirectory="$env:FACEPUNCH_ENGINE"
 ```
 
+To run only the projectile collision regressions, append `-- --filter projectile`.
+The case-insensitive name filter runs matching tests and rejects an empty selection.
+These source-contract checks cover the shared muzzle/travel trace, player physics-shape
+tag assignment and filtering without player enumeration, unchanged enemy-shot filtering,
+blocking targets and piercing rules. They do not execute native physics.
+
 If the shell does not have the engine variable, use
 `[Environment]::GetEnvironmentVariable('FACEPUNCH_ENGINE', 'User')` or pass your install
 directory explicitly. Tests cover prerequisite gating, exact rarity boundaries and
@@ -524,8 +540,12 @@ and caps, small eligible pools, rare-modifier offer frequency,
 proc thresholds, mixed fire/shock draws without retries, shock progression, per-hop
 chance thresholds, unique targets, exact chain limits, post-hit eligibility,
 independent expiries, exact damage, stack replacement, spread capacity, source
-attribution and cleanup, explosion defaults, bullet-pool exclusion, and rejection
-of mixed explosion/stack/chain settings.
+attribution and cleanup, explosion defaults, serialized enemy warning timing,
+bullet-pool exclusion, and rejection of mixed explosion/stack/chain settings.
+Explosion source-contract checks also protect immediate death arming,
+host-only/single-blast guards, round-end cancellation ordering and corpse cleanup.
+These structural checks do not replace live network/rendering verification.
+Use `-- --filter explosion` after the test runner command to run these checks alone.
 Enemy prefab checks also verify one correctly typed enemy component per prefab,
 local controller references, health/XP/scale tuning and all four gameplay spawner
 references.
@@ -537,7 +557,8 @@ Pick Shock Rounds to check blue bullets and brief cyan arcs. With Conductivity
 maxed, the base shock must hit at most two enemies; each Chain Reaction pick adds
 one target and 60 units of range per hop. Check walls, range, armor, lethal hops, round end, original-player electric
 damage credit, and that shocks never leave timed stacks or lingering arc objects.
-Kill an exploding enemy to verify its 3-second corpse warning and single blast:
+Kill an exploding enemy to verify its 1.5-second corpse warning and single blast,
+including while its death animation is still playing:
 nearby enemies and players take 40 explosive damage, targets beyond 100 units
 or behind walls remain unharmed, and five armor blocks the hit. Check that the
 corpse disappears after the 0.4-second blast visual and that round end cancels
@@ -549,3 +570,10 @@ Pick More Choices through all five ranks: future offers should grow from three t
 eight cards when enough upgrades are unlocked. Verify keys 4-8, mouse selection,
 wrapped card rows, queued picks, and a remote player's synchronized offer. With fire
 locked, verify the picker shows fewer cards rather than duplicates.
+
+With two players, fire through a teammate (including their child colliders) toward
+an enemy, crate, dropship and wall. Repeat with the teammate overlapping the muzzle,
+entering an in-flight shot's path, dead or invulnerable, and with piercing enabled.
+Player shots should pass through without damage or spending a pierce, then hit the
+normal blocking target. Check that enemy shots still pass through enemies and hit
+players, and that walls stop them.

@@ -4,6 +4,12 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
+	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
+	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
+	("teammate indicators handle behind-camera and camera-plane targets", TeammateIndicatorTests.BehindCamera),
+	("teammate indicators handle invalid viewports and resizing", TeammateIndicatorTests.InvalidAndResize),
+	("teammate indicators share edge layout with existing objectives", TeammateIndicatorTests.SharedObjectiveEdges),
 	("catalog coverage and prerequisites", Catalog),
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
@@ -14,6 +20,12 @@ var tests = new (string Name, Action Run)[]
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
+	("projectile collision filters exclude player tags without scanning players", ProjectileCollisionTests.Filters),
+	("projectile player tags cover controller physics shapes at startup", ProjectileCollisionTests.PlayerCollisionTags),
+	("projectile muzzle clearance and travel share collision and damage rules", ProjectileCollisionTests.SharedSweeps),
+	("blood splatter shrinks and stops at its scene limits", BloodSplatterTests.Limits),
+	("blood splats spread, hold and fade out", BloodSplatterTests.DecalLifetime),
+	("blood splat shapes are stable, distinct and uncropped", BloodSplatterTests.Shapes),
 	("power shots guarantee double damage and shorten their interval", ShotModifierTests.PowerShots),
 	("invalid shot rolls are rejected", ShotModifierTests.Invalid),
 	("critical chance progression and bullet damage are captured once", ShotModifierTests.CriticalHits),
@@ -36,6 +48,9 @@ var tests = new (string Name, Action Run)[]
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
+	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
+	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
+	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
@@ -54,6 +69,8 @@ var tests = new (string Name, Action Run)[]
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
+	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
+	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
 	("explosion settings reject mixed behaviors and timed stacks", ExplosionTests.Invalid),
 	("independent expiries and exact stacked damage", Expiries),
 	("whole-second ticks and partial renewal damage", TickCadence),
@@ -66,6 +83,8 @@ var tests = new (string Name, Action Run)[]
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
 	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
+	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
@@ -84,12 +103,25 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
-foreach (var test in tests)
+if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
+{
+	throw new ArgumentException("Usage: DamageFramework.Tests [--filter <test name substring>]");
+}
+
+var selectedTests = args.Length == 0
+	? tests
+	: tests.Where(test => test.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToArray();
+if (selectedTests.Length == 0)
+{
+	throw new ArgumentException($"No tests match '{args[1]}'.");
+}
+
+foreach (var test in selectedTests)
 {
 	test.Run();
 	Console.WriteLine($"PASS {test.Name}");
 }
-Console.WriteLine($"{tests.Length} tests passed.");
+Console.WriteLine($"{selectedTests.Length} tests passed.");
 
 static void PlayerModelFacing()
 {
@@ -118,16 +150,23 @@ static void PlayerModelFacing()
 
 static void HeldWeaponAiming()
 {
-	foreach (var handYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+	foreach (var weaponYaw in new[] { -179f, -90f, 0f, 90f, 179f })
 	{
-		foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+		foreach (var weaponPitch in new[] { -30f, 0f, 30f })
 		{
-			var hand = Rotation.FromYaw(handYaw);
-			var aim = Rotation.FromYaw(aimYaw);
-			var correction = PlayerModelOrientation.HeldWeaponAimCorrection(hand, aim);
-			var aimedHand = correction * hand;
-			var aimedWeapon = PlayerModelOrientation.ToHeldWeaponRotation(aimedHand);
-			Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The animated weapon must face the aim direction.");
+			foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+			{
+				var weapon = Rotation.From(
+					pitch: weaponPitch,
+					yaw: weaponYaw,
+					roll: 5f
+				);
+				var aim = Rotation.FromYaw(aimYaw);
+				var correction = PlayerModelOrientation.HeldWeaponAimCorrection(weapon, aim);
+				var aimedWeapon = correction * weapon;
+				Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The held weapon must point along the aim direction.");
+				Check(aimedWeapon.Up.z > 0.99f, "The held weapon must stay upright while aiming.");
+			}
 		}
 	}
 }
