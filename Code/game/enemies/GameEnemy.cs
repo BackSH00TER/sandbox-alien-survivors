@@ -710,6 +710,12 @@ public class GameEnemy : GameEntity
 		{
 			Controller.ColliderObject.Enabled = false;
 		}
+
+		// The hitbox outlives the hidden model, so it would keep stopping bullets where the enemy died.
+		foreach (var hitbox in GetComponentsInChildren<ManualHitbox>())
+		{
+			hitbox.Enabled = false;
+		}
 	}
 
 	private void UpdateDeath()

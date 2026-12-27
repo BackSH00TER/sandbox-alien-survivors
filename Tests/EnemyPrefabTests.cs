@@ -13,7 +13,8 @@ internal static class EnemyPrefabTests
 			health: 30f,
 			experience: 1,
 			scale: "1,1,1",
-			modelName: "model_enemy_basic"
+			modelName: "model_enemy_basic",
+			hitboxShape: "Box"
 		);
 		CheckPrefab(
 			fileName: "game_enemy_ranged.prefab",
@@ -21,7 +22,8 @@ internal static class EnemyPrefabTests
 			health: 30f,
 			experience: 4,
 			scale: "1,1,1",
-			modelName: "model_enemy_ranged"
+			modelName: "model_enemy_ranged",
+			hitboxShape: "Box"
 		);
 		CheckPrefab(
 			fileName: "game_enemy_exploding.prefab",
@@ -29,7 +31,8 @@ internal static class EnemyPrefabTests
 			health: 30f,
 			experience: 1,
 			scale: "1,1,1",
-			modelName: "model_enemy_exploding"
+			modelName: "model_enemy_exploding",
+			hitboxShape: "Cylinder"
 		);
 		CheckPrefab(
 			fileName: "game_enemy_boss.prefab",
@@ -37,7 +40,8 @@ internal static class EnemyPrefabTests
 			health: 1000f,
 			experience: 0,
 			scale: "1.8,1.8,1.8",
-			modelName: "model_enemy_boss"
+			modelName: "model_enemy_boss",
+			hitboxShape: "Box"
 		);
 	}
 
@@ -114,7 +118,8 @@ internal static class EnemyPrefabTests
 		float health,
 		int experience,
 		string scale,
-		string modelName
+		string modelName,
+		string hitboxShape
 	)
 	{
 		var path = Path.Combine(
@@ -167,6 +172,44 @@ internal static class EnemyPrefabTests
 		var assetId = metadata.RootElement.GetProperty("guid").GetGuid();
 		Check(model.GetProperty("Id").GetGuid() == assetId,
 			$"{fileName} model identity must match its asset metadata, not the old model.");
+		CheckHitbox(
+			root: root,
+			rendererObject: rendererObject,
+			fileName: fileName,
+			shape: hitboxShape
+		);
+	}
+
+	private static void CheckHitbox(
+		JsonElement root,
+		JsonElement rendererObject,
+		string fileName,
+		string shape
+	)
+	{
+		// On the renderer object, the hitbox turns with the visible model.
+		var hitbox = rendererObject.GetProperty("Components").EnumerateArray()
+			.Single(component => component.GetProperty("__type").GetString() == "Sandbox.ManualHitbox");
+		Check(hitbox.GetProperty("__enabled").GetBoolean(), $"{fileName} must enable its hitbox.");
+		Check(hitbox.GetProperty("Shape").GetString() == shape, $"{fileName} has the wrong hitbox shape.");
+		var targetId = hitbox.GetProperty("Target").GetProperty("go").GetString();
+		Check(targetId == root.GetProperty("__guid").GetString(),
+			$"{fileName} hitbox must report the enemy root, so hits and pierce filters resolve to the enemy.");
+
+		// Engine hitboxes ignore object scale, so these sizes are world units even on scaled models.
+		// A box stores its center and size; a cylinder stores its two end points.
+		var first = ParseVector(value: hitbox.GetProperty("CenterA").GetString());
+		var second = ParseVector(value: hitbox.GetProperty("CenterB").GetString());
+		var bottom = shape == "Box" ? first[2] - second[2] / 2f : first[2];
+		var top = shape == "Box" ? first[2] + second[2] / 2f : second[2];
+		Check(bottom <= 0f && top > 36f, $"{fileName} hitbox must cross the bullet collision height.");
+	}
+
+	private static float[] ParseVector(string value)
+	{
+		return value.Split(',')
+			.Select(part => float.Parse(part, System.Globalization.CultureInfo.InvariantCulture))
+			.ToArray();
 	}
 
 	private static void CheckLocomotion(
