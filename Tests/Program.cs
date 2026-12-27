@@ -14,12 +14,17 @@ var tests = new (string Name, Action Run)[]
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
 	("modifier metadata and stable IDs are complete", ModifierCatalogTests.Coverage),
+	("modifier categories match their upgrades", ModifierCatalogTests.Categories),
 	("modifier rarity-first draws preserve exact probabilities", ModifierCatalogTests.Rarities),
 	("empty modifier buckets renormalize, including rerolls", ModifierCatalogTests.EmptyBuckets),
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
+	("cursor aim finds the bullet plane", PlayerAimTests.Points),
+	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),
+	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
+	("visible shots meet their collision path at the cursor", PlayerAimTests.VisualHeights),
 	("projectile collision filters exclude player tags without scanning players", ProjectileCollisionTests.Filters),
 	("projectile player tags cover controller physics shapes at startup", ProjectileCollisionTests.PlayerCollisionTags),
 	("projectile muzzle clearance and travel share collision and damage rules", ProjectileCollisionTests.SharedSweeps),
@@ -51,6 +56,8 @@ var tests = new (string Name, Action Run)[]
 	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
 	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
 	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
+	("each lobby slot has its own pose", LobbyPoseTests.UniquePerSlot),
+	("lobby pose arms stay outside the body", LobbyPoseTests.UpperArmsStayOutsideBody),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
@@ -429,7 +436,7 @@ static void Vacuum()
 {
 	var vacuum = ModifierCatalog.Get(GameModifier.Vacuum);
 	Check(vacuum.MaxPicks == 5 && vacuum.Prerequisites.Count == 0, "Vacuum must have five ranks and no prerequisite.");
-	Check(vacuum.Name == "Vacuum" && vacuum.Description == "Common: +20% base XP collection range per pick.", "Vacuum must describe its range increase.");
+	Check(vacuum.Name == "Vacuum" && vacuum.Description == "+20% base XP collection range per pick.", "Vacuum must describe its range increase.");
 	Check(vacuum.Rarity == GameRarity.Common, "Vacuum must use the common bucket.");
 	Near(vacuum.Amount, 0.2f);
 	for (int rank = 0; rank <= 5; rank++)

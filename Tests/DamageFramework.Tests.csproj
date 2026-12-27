@@ -25,6 +25,7 @@
     <Compile Include="..\Code\game\enemies\EnemyAggro.cs" Link="EnemyAggro.cs" />
     <Compile Include="..\Code\game\enemies\EnemyFlailMotion.cs" Link="EnemyFlailMotion.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
+    <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
     <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
     <Compile Include="..\Code\game\WeightedDraw.cs" Link="WeightedDraw.cs" />
@@ -44,6 +45,7 @@
     <Compile Include="..\Code\game\stats\GameStatCatalog.cs" Link="GameStatCatalog.cs" />
     <Compile Include="..\Code\game\stats\GameStatHistory.cs" Link="GameStatHistory.cs" />
     <Compile Include="..\Code\shared\PlayerModelOrientation.cs" Link="PlayerModelOrientation.cs" />
+    <Compile Include="..\Code\lobby\LobbyPose.cs" Link="LobbyPose.cs" />
     <Compile Include="..\Code\shared\PlayerMovementBlend.cs" Link="PlayerMovementBlend.cs" />
     <Reference Include="$(EngineDirectory)\bin\managed\Sandbox.System.dll" />
   </ItemGroup>
