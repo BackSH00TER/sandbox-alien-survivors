@@ -50,10 +50,6 @@ internal static class LootCatalogTests
 		{
 			Check(float.IsFinite(rarity.Chance) && rarity.Chance >= 0f && rarity.Chance <= 1f,
 				"Rarity probabilities must be finite and between zero and one.");
-			if (rarity.Chance > 0f)
-			{
-				Check(GameLootCatalog.All.Any(item => item.Rarity == rarity.Id), "Every enabled bucket needs loot.");
-			}
 		}
 	}
 
@@ -72,6 +68,10 @@ internal static class LootCatalogTests
 		Check(condition: armor.Collect(collector, armor.Amount) && collector.Armor == 10, message: "Another armor pickup must add five more points.");
 		collector.Armor = int.MaxValue - 4;
 		Check(condition: !armor.CanCollect(collector, armor.Amount), message: "Armor eligibility must reject capacity below five points.");
+		var effectCalls = collector.EffectCalls;
+		var collectedArmor = armor.Collect(collector, armor.Amount);
+		Check(condition: !collectedArmor, message: "Direct armor collection must also reject capacity below five points.");
+		Check(condition: collector.Armor == int.MaxValue - 4 && collector.EffectCalls == effectCalls, message: "Rejected armor must not change the counter or apply an effect.");
 		collector.Armor = int.MaxValue;
 		Check(!armor.CanCollect(collector, armor.Amount), "Armor eligibility must reject counter overflow.");
 		collector.Armor = int.MaxValue - armor.Amount;
@@ -130,17 +130,28 @@ internal static class LootCatalogTests
 
 	internal static void Drops()
 	{
+		var uncommonConsumables = GameLootCatalog.All
+			.Where(item => item.Rarity == GameRarity.Uncommon && item.Effect != LootEffect.Weapon)
+			.Select(item => item.Id);
+		var hasArmorAndDice = uncommonConsumables.SequenceEqual(new[] { LootKind.Armor, LootKind.RerollDice });
+		Check(condition: hasArmorAndDice, message: "Armor and dice must share the Uncommon supply pool.");
+		var health = GameLootCatalog.Get(LootKind.Health);
+		Check(condition: health.Rarity == GameRarity.Common, message: "Health must remain Common.");
+		var chances = GameLootCatalog.Rarities.Select(rarity => rarity.Chance);
+		var expectedChances = new[] { 0.4f, 0.3f, 0.15f, 0.1f, 0.05f };
+		var matchesRequestedChances = chances.SequenceEqual(expectedChances);
+		Check(condition: matchesRequestedChances, message: "All five configured rarity chances must match the requested 40/30/15/10/5 table.");
 		var counts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
 		for (var flare = 0; flare < 100; flare++)
 		{
-			for (var rarity = 0; rarity < 100; rarity++)
+			for (var rarity = 0; rarity < 280; rarity++)
 			{
 				for (var common = 0; common < 2; common++)
 				{
 					var item = Roll(
 						flareChance: 0.25f,
 						flareRoll: (flare + 0.5f) / 100f,
-						rarityRoll: (rarity + 0.5f) / 100f,
+						rarityRoll: (rarity + 0.5f) / 280f,
 						itemRoll: (common + 0.5f) / 2f
 					);
 					counts[item.Id]++;
@@ -148,13 +159,11 @@ internal static class LootCatalogTests
 			}
 		}
 
-		Check(counts[LootKind.Flare] == 5000, "Flare roll must retain priority and its 25% contextual chance.");
-		Check(counts[LootKind.Armor] == 1500, "Rare must have a 10% chance after the flare roll fails.");
+		Check(counts[LootKind.Flare] == 14000, "Flare roll must retain priority and its 25% contextual chance.");
+		Check(counts[LootKind.Armor] == 9000 && counts[LootKind.RerollDice] == 9000,
+			"Armor and dice must each receive 9/56 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.Health] == 24000, "Health must receive 3/7 of all drops with a 25% flare pre-roll.");
 		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0, "Supply crates must never drop weapons.");
-		foreach (var kind in new[] { LootKind.Health, LootKind.RerollDice })
-		{
-			Check(counts[kind] == 6750, "Common items must be equally likely within their 90% bucket.");
-		}
 
 		var boundary = Roll(
 			flareChance: 0f,
@@ -162,48 +171,82 @@ internal static class LootCatalogTests
 			rarityRoll: 0f,
 			itemRoll: 1f
 		);
-		Check(boundary.Id == LootKind.RerollDice, "Zero flare chance excludes flares and the last common interval includes one.");
-		var rareBoundary = Roll(
+		Check(boundary.Id == LootKind.Health, "The only Common supply item must be health for every item roll.");
+		var uncommonThreshold = 0.4f / (0.4f + 0.3f);
+		var uncommonBoundary = Roll(
 			flareChance: 0f,
 			flareRoll: 0.5f,
-			rarityRoll: 0.9f,
+			rarityRoll: uncommonThreshold,
 			itemRoll: 0f
 		);
-		Check(rareBoundary.Id == LootKind.Armor, "The 90% boundary must start the rare bucket.");
+		Check(uncommonBoundary.Id == LootKind.Armor, "The normalized Common boundary must start the Uncommon armor/dice bucket.");
+		var lastCommonRoll = MathF.BitDecrement(uncommonThreshold);
+		var lastHealthRoll = MathF.BitDecrement(0.5f);
+		var belowUncommonBoundary = Roll(
+			flareChance: 0f,
+			flareRoll: 0.5f,
+			rarityRoll: lastCommonRoll,
+			itemRoll: lastHealthRoll
+		);
+		Check(condition: belowUncommonBoundary.Id == LootKind.Health, message: "The float immediately below the normalized Uncommon boundary must remain health.");
+		var itemBoundary = Roll(
+			flareChance: 0f,
+			flareRoll: 0.5f,
+			rarityRoll: uncommonThreshold,
+			itemRoll: 0.5f
+		);
+		Check(condition: itemBoundary.Id == LootKind.RerollDice, message: "The exact Uncommon item midpoint must start dice.");
+		var lastFlareRoll = MathF.BitDecrement(0.25f);
+		var belowFlareBoundary = Roll(
+			flareChance: 0.25f,
+			flareRoll: lastFlareRoll,
+			rarityRoll: 1f,
+			itemRoll: 1f
+		);
+		Check(condition: belowFlareBoundary.Id == LootKind.Flare, message: "A successful contextual flare must retain priority over armor.");
+		var flareBoundary = Roll(
+			flareChance: 0.25f,
+			flareRoll: 0.25f,
+			rarityRoll: uncommonThreshold,
+			itemRoll: 0f
+		);
+		Check(condition: flareBoundary.Id == LootKind.Armor, message: "The exact flare boundary must fall through to the tuned armor draw without a retry.");
 		var finalBoundary = Roll(
 			flareChance: 0f,
 			flareRoll: 1f,
 			rarityRoll: 1f,
 			itemRoll: 1f
 		);
-		Check(finalBoundary.Id == LootKind.Armor, "Endpoint one must select the final enabled rarity, never a zero-chance bucket.");
+		Check(finalBoundary.Id == LootKind.RerollDice, "Endpoint one must select the last Uncommon item, never an empty higher rarity.");
 		var noFlareCounts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
-		for (var rarity = 0; rarity < 100; rarity++)
+		for (var rarity = 0; rarity < 280; rarity++)
 		{
 			for (var common = 0; common < 2; common++)
 			{
 				var item = Roll(
 					flareChance: 0f,
 					flareRoll: 0.5f,
-					rarityRoll: (rarity + 0.5f) / 100f,
+					rarityRoll: (rarity + 0.5f) / 280f,
 					itemRoll: (common + 0.5f) / 2f
 				);
 				noFlareCounts[item.Id]++;
 			}
 		}
-		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 20, "No-death drops must exclude flares and retain 10% armor.");
-		Check(noFlareCounts[LootKind.Health] == 90 && noFlareCounts[LootKind.Rifle] == 0
-			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == 90,
-			"Each common consumable must have a 45% no-flare probability.");
+		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty higher tiers must redistribute their mass: armor receives 3/14 without flares.");
+		Check(noFlareCounts[LootKind.Health] == 320 && noFlareCounts[LootKind.Rifle] == 0
+			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == noFlareCounts[LootKind.Armor],
+			"Health receives 4/7 while dice and armor each receive 3/14 without flares.");
 		for (var item = 0; item <= 100; item++)
 		{
-			var rare = Roll(
+			var uncommon = Roll(
 				flareChance: 0f,
 				flareRoll: 0.5f,
 				rarityRoll: 0.95f,
 				itemRoll: item / 100f
 			);
-			Check(rare.Rarity == GameRarity.Rare, "Item selection must never change the chosen rarity.");
+			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in Uncommon even when the rarity roll crosses empty higher tiers.");
+			var expectedKind = item < 50 ? LootKind.Armor : LootKind.RerollDice;
+			Check(uncommon.Id == expectedKind, "Uncommon must split evenly between armor and dice, including midpoint and endpoint.");
 		}
 	}
 
