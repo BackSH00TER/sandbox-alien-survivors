@@ -9,6 +9,8 @@ var tests = new (string Name, Action Run)[]
 	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
 	("stat submission upgrades revival and single-run level checkpoints without replay", StatSubmissionTests.RevivalsAndLevels),
 	("stat submission rejects invalid revival totals and levels", StatSubmissionTests.InvalidProgress),
+	("stat submission credits each boss victory participant but only one global session", StatSubmissionTests.BossVictories),
+	("stat submission upgrades global boss checkpoints without replay", StatSubmissionTests.GlobalBossReplay),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators and objective arrows handle projections clamped to the edge", TeammateIndicatorTests.ClampedProjection),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
