@@ -1,5 +1,6 @@
 // The looks being compared with the hud_treatment console variable. "Current" has no rules here.
-// Rarity, category, armor and dice colors carry meaning, so no treatment changes them.
+// Rarity, category, armor and dice colors carry meaning, so treatments keep them. Light darkens the armor,
+// dice and grenade shades so they stay readable on its pale panels.
 
 // Visor: thin glowing lines and almost no filled boxes, like a helmet display.
 GameHUD.hud-visor
@@ -201,9 +202,29 @@ GameHUD.hud-arcade
 
 	GameModifierInventory .modifier-item
 	{
-		background-color: #2b1055;
-		border-width: 4px;
+		background-color: #4de38a;
+		border: 4px solid #fff;
 		border-radius: 16px;
+
+		&.attackspeed
+		{
+			background-color: #f5ce61;
+		}
+
+		&.vitality
+		{
+			background-color: #ff7c91;
+		}
+
+		&.vitality.damage-effect
+		{
+			background-color: #ff651a;
+		}
+
+		.modifier-icon
+		{
+			color: #1b0838;
+		}
 
 		.modifier-count
 		{
@@ -232,26 +253,115 @@ GameHUD.hud-arcade
 
 		.modifier-heading
 		{
-			font-size: 36px;
+			font-size: 30px;
 			color: #ffe14d;
 			text-shadow: 0 4px 0 #2b1055;
 		}
 
+		// The whole card is the category color, the border is the rarity, and the icon leads.
 		.modifier-card
 		{
-			background-color: #2b1055;
-			border-width: 5px;
+			align-items: center;
+			background-color: #dfe3ea;
+			border-width: 6px;
 			border-radius: 20px;
 
 			&:hover, &.controller-focus
 			{
-				background-color: #4a2288;
+				background-color: #ffffff;
 			}
+
+			&.category-Health
+			{
+				background-color: #6fe39a;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #a5f5c2;
+				}
+			}
+
+			&.category-Fire
+			{
+				background-color: #ff9a42;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #ffbd85;
+				}
+			}
+
+			&.category-Lightning
+			{
+				background-color: #6fd8ff;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #b0eaff;
+				}
+			}
+
+			&.category-Critical
+			{
+				background-color: #ffe56b;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #fff3b0;
+				}
+			}
+
+			&.category-Base
+			{
+				background-color: #a8b0b8;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #cdd4da;
+				}
+			}
+
+			.modifier-rarity, .modifier-category, .modifier-count
+			{
+				color: #1b0838;
+			}
+		}
+
+		.modifier-type
+		{
+			flex-direction: column;
+			margin-top: 16px;
+		}
+
+		.modifier-icon
+		{
+			width: 76px;
+			height: 76px;
+			align-items: center;
+			justify-content: center;
+			background-color: #2b1055;
+			border-radius: 38px;
+			font-size: 50px;
+		}
+
+		.modifier-name
+		{
+			margin-bottom: 8px;
+			font-size: 22px;
+			font-weight: 800;
+			text-align: center;
+			color: #1b0838;
+		}
+
+		.modifier-description
+		{
+			text-align: center;
+			color: #1b0838;
 		}
 
 		.modifier-key
 		{
-			background-color: #1b0838;
+			background-color: #2b1055;
 			border-radius: 0 0 14px 14px;
 			font-size: 24px;
 		}
@@ -427,6 +537,25 @@ GameHUD.hud-minimal
 			}
 		}
 
+		// The effect leads; the name and counts step back.
+		.modifier-name
+		{
+			margin-bottom: 4px;
+			font-size: 13px;
+			color: #a9b2c0;
+		}
+
+		.modifier-description
+		{
+			font-size: 18px;
+			letter-spacing: 0;
+		}
+
+		.modifier-rarity, .modifier-count
+		{
+			opacity: 0.7;
+		}
+
 		.modifier-key
 		{
 			background-color: transparent;
@@ -567,6 +696,1267 @@ GameHUD.hud-quarantine
 			border-width: 3px;
 			border-radius: 0;
 			text-transform: uppercase;
+		}
+	}
+}
+
+// Terminal: an old control console, with a faint grid, monospace text, header strips and blocky yellow headings.
+GameHUD.hud-terminal
+{
+	.title
+	{
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 4px;
+		color: #f2f03a;
+	}
+
+	.armor, .reroll-dice
+	{
+		background-color: #061d1ee6;
+		border-left: 3px solid #f2f03a;
+		border-radius: 0;
+		font-family: Roboto Mono;
+		font-size: 16px;
+	}
+
+	.experience
+	{
+		height: 24px;
+		background-color: #061d1ee6;
+		border: 1px solid #dfe8b8;
+		border-radius: 0;
+
+		.fill
+		{
+			background-color: #f2f03a;
+		}
+
+		.label
+		{
+			padding: 2px 10px;
+			background-color: #061d1e;
+			font-family: Roboto Mono;
+			color: #dfe8b8;
+		}
+	}
+
+	GameTimeline
+	{
+		font-family: Roboto Mono;
+
+		.timeline-track
+		{
+			background-color: #061d1ee6;
+			border: 1px solid #dfe8b8;
+			border-radius: 0;
+		}
+
+		.past-track
+		{
+			background-color: #f2f03a;
+			border-radius: 0;
+		}
+
+		.event-icon
+		{
+			color: #35e0c8;
+		}
+	}
+
+	GameModifierInventory
+	{
+		top: 140px;
+		left: auto;
+		right: 24px;
+		width: 54px;
+		flex-direction: column;
+		justify-content: flex-start;
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-color: #061d1ee6;
+		border-width: 1px;
+		border-top-width: 6px;
+		border-radius: 0;
+
+		.modifier-count
+		{
+			background-color: #dfe8b8;
+			border: 0;
+			border-radius: 0;
+			font-family: Roboto Mono;
+			color: #061d1e;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		.grenade-box
+		{
+			background-color: #061d1ee6;
+			border: 1px solid #dfe8b8;
+			border-top-width: 6px;
+			border-radius: 0;
+		}
+
+		.grenade-count
+		{
+			font-family: Roboto Mono;
+		}
+	}
+
+	// Upgrades are a console list down the left side instead of a row of cards.
+	GameModifierPicker
+	{
+		left: 24px;
+		right: auto;
+		bottom: 160px;
+		width: 560px;
+		align-items: flex-start;
+		font-family: Roboto Mono;
+
+		.modifier-options
+		{
+			width: 100%;
+			flex-direction: column;
+			gap: 6px;
+		}
+
+		.modifier-heading
+		{
+			font-family: Oxanium;
+			font-size: 30px;
+			font-weight: 800;
+			text-transform: uppercase;
+			letter-spacing: 4px;
+			color: #f2f03a;
+		}
+
+		.modifier-hint
+		{
+			color: #35e0c8;
+		}
+
+		.modifier-card
+		{
+			width: 100%;
+			min-height: 74px;
+			padding: 8px 74px 8px 62px;
+			background-color: #061d1ef2;
+			border-width: 1px;
+			border-left-width: 8px;
+			border-radius: 0;
+
+			&::before
+			{
+				content: "";
+				position: absolute;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				left: 0;
+				background-image: url( "/ui/hud_grid.svg" );
+				background-size: 64px 64px;
+				background-repeat: repeat;
+				opacity: 0.05;
+			}
+
+			&::after
+			{
+				content: "+";
+				position: absolute;
+				right: -7px;
+				bottom: -15px;
+				font-size: 22px;
+				color: #ffb03a;
+			}
+
+			&:hover, &.controller-focus
+			{
+				background-color: #0f3d3af2;
+			}
+		}
+
+		.modifier-type
+		{
+			position: absolute;
+			top: 14px;
+			left: 14px;
+			margin: 0;
+		}
+
+		.modifier-category
+		{
+			display: none;
+		}
+
+		.modifier-rarity
+		{
+			top: 12px;
+			left: auto;
+			right: 74px;
+		}
+
+		.modifier-count
+		{
+			top: 10px;
+		}
+
+		.modifier-footer
+		{
+			position: absolute;
+			right: 8px;
+			bottom: 6px;
+			margin: 0;
+			padding: 0;
+		}
+
+		.modifier-name
+		{
+			font-family: Oxanium;
+			margin-bottom: 4px;
+			font-weight: 800;
+			text-transform: uppercase;
+			color: #f2f03a;
+		}
+
+		.modifier-description
+		{
+			font-size: 12px;
+			letter-spacing: 0;
+			color: #dfe8b8;
+		}
+
+		.modifier-key
+		{
+			width: auto;
+			height: 28px;
+			background-color: transparent;
+			border-top-width: 0;
+			border-radius: 0;
+			font-size: 15px;
+			color: #f2f03a;
+		}
+
+		.reroll-button
+		{
+			background-color: #061d1ef2;
+			border-width: 1px;
+			border-left-width: 4px;
+			border-radius: 0;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #0f3d3af2;
+			}
+		}
+	}
+}
+
+// Light: soft off-white panels, dark text, coral emphasis and pill buttons.
+GameHUD.hud-light
+{
+	.title
+	{
+		color: #fff;
+		text-shadow: 0 2px 4px #24332c;
+	}
+
+	.armor, .reroll-dice
+	{
+		padding: 6px 16px;
+		background-color: #e8ede6f2;
+		border-radius: 16px;
+		text-shadow: none;
+	}
+
+	.armor
+	{
+		bottom: 24px;
+		color: #0b6fa8;
+	}
+
+	.reroll-dice
+	{
+		bottom: 68px;
+		color: #7443b8;
+	}
+
+	.experience
+	{
+		left: 30%;
+		right: 30%;
+		height: 26px;
+		background-color: #e8ede6f2;
+		border: 3px solid #e8ede6;
+		border-radius: 13px;
+
+		.fill
+		{
+			background-image: linear-gradient( to right, #ff8a5c, #f72f52 );
+			border-radius: 10px;
+		}
+
+		.label
+		{
+			padding: 1px 12px;
+			background-color: #e8ede6;
+			border-radius: 9px;
+			color: #3f4f47;
+			text-shadow: none;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			background-color: #e8ede6f2;
+			border: 0;
+		}
+
+		.past-track
+		{
+			background-color: #f72f52;
+		}
+
+		.tick-line
+		{
+			background-color: #3f4f4780;
+		}
+
+		.time-tick
+		{
+			color: #e8ede6;
+			text-shadow: 0 1px 3px #000;
+		}
+
+		.event-icon
+		{
+			color: #fff;
+		}
+	}
+
+	// The upgrade colors are too pale for an off-white tile, so these stay dark.
+	GameModifierInventory
+	{
+		top: auto;
+		bottom: 116px;
+		left: 24px;
+		right: auto;
+		width: 450px;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-color: #3f4f47f2;
+		border-width: 3px;
+		border-radius: 16px;
+
+		.modifier-count
+		{
+			background-color: #e8ede6;
+			border: 0;
+			border-radius: 11px;
+			color: #d81e45;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		bottom: 24px;
+		text-shadow: none;
+
+		.grenade-box
+		{
+			background-color: #e8ede6f2;
+			border: 0;
+			border-radius: 16px;
+		}
+
+		.grenade-count
+		{
+			color: #3f4f47;
+		}
+
+		.grenade-slot.empty .grenade-count
+		{
+			color: #d81e45;
+		}
+
+		.grenade-icon.frag
+		{
+			background-tint: #5b8f1d;
+		}
+
+		.grenade-icon.sticky
+		{
+			background-tint: #1b78bd;
+		}
+	}
+
+	GameModifierPicker
+	{
+		.modifier-card
+		{
+			background-color: #e8ede6f7;
+			border-width: 3px;
+			border-radius: 18px;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #fff;
+
+				.modifier-key
+				{
+					background-image: linear-gradient( to right, #ff8a5c, #f72f52 );
+				}
+			}
+		}
+
+		// Rarity and category colors keep their meaning on dark tags.
+		.modifier-rarity
+		{
+			top: 10px;
+			left: 12px;
+			padding: 2px 10px;
+			background-color: #3f4f47;
+			border-radius: 10px;
+		}
+
+		.modifier-type
+		{
+			align-self: flex-start;
+			margin-top: 20px;
+			padding: 2px 10px;
+			background-color: #3f4f47;
+			border-radius: 12px;
+		}
+
+		.modifier-icon
+		{
+			font-size: 28px;
+		}
+
+		.modifier-name
+		{
+			margin-bottom: 8px;
+			color: #d81e45;
+		}
+
+		.modifier-count, .modifier-description
+		{
+			color: #3f4f47;
+		}
+
+		.modifier-footer
+		{
+			flex-grow: 0;
+			margin: auto -18px -18px;
+			padding: 10px 0;
+			background-color: #c6d0c8;
+			border-radius: 0 0 15px 15px;
+		}
+
+		.modifier-key
+		{
+			width: 70%;
+			height: 34px;
+			background-color: #64756c;
+			border-top-width: 0;
+			border-radius: 17px;
+		}
+
+		.reroll-button
+		{
+			background-color: #e8ede6f7;
+			border-width: 3px;
+			border-radius: 22px;
+			color: #7443b8;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #fff;
+			}
+
+			.reroll-glyph
+			{
+				background-tint: #7443b8;
+			}
+
+			&.unavailable
+			{
+				background-color: #c6d0c8;
+				color: #64756c;
+			}
+		}
+	}
+}
+
+// Retro: a late 90s handheld, with a silver bezel around a blue-green gridded screen.
+GameHUD.hud-retro
+{
+	.title
+	{
+		font-weight: 800;
+		color: #38a8ff;
+		text-shadow: 0 2px 0 #04121f;
+	}
+
+	.armor, .reroll-dice
+	{
+		background-image: linear-gradient( to right, #0a2b52, #0b4236 );
+		border: 2px solid #2b98f5;
+		border-radius: 10px;
+	}
+
+	.reroll-dice
+	{
+		bottom: 100px;
+	}
+
+	.experience
+	{
+		height: 28px;
+		background-color: #062036;
+		border: 4px solid #b9bfc5;
+		border-radius: 10px;
+
+		.fill
+		{
+			background-image: linear-gradient( to right, #1767c9, #22b58a );
+		}
+
+		.label
+		{
+			color: #b9f7f4;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			top: 14px;
+			height: 20px;
+			background-color: #062036;
+			border: 4px solid #b9bfc5;
+			border-radius: 8px;
+		}
+
+		.past-track
+		{
+			background-color: #2b98f5;
+			border-radius: 4px 0 0 4px;
+		}
+
+		.event-icon
+		{
+			color: #b9f7f4;
+		}
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-image: linear-gradient( to right, #0a2b52, #0b4236 );
+		border-radius: 12px;
+
+		.modifier-count
+		{
+			background-color: #b9bfc5;
+			border: 0;
+			color: #04121f;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		.grenade-box
+		{
+			background-image: linear-gradient( to right, #0a2b52, #0b4236 );
+			border: 4px solid #b9bfc5;
+			border-radius: 12px;
+		}
+
+		.grenade-count
+		{
+			color: #b9f7f4;
+		}
+
+		.grenade-slot.empty .grenade-count
+		{
+			color: #ff5a4d;
+		}
+	}
+
+	GameModifierPicker
+	{
+		.modifier-heading
+		{
+			font-size: 28px;
+			font-weight: 800;
+			color: #38a8ff;
+			text-shadow: 0 2px 0 #04121f;
+		}
+
+		// The bezel wraps all the cards, so they read as one screen.
+		.modifier-options
+		{
+			width: auto;
+			max-width: 95%;
+			padding: 14px;
+			background-image: linear-gradient( to bottom, #eef0f2, #7c848c );
+			border: 2px solid #4a5056;
+			border-radius: 22px;
+		}
+
+		.modifier-card
+		{
+			background-image: linear-gradient( to right, #0a2b52, #0b4236 );
+			border-width: 3px;
+			border-radius: 12px;
+
+			&::before
+			{
+				content: "";
+				position: absolute;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				left: 0;
+				background-image: url( "/ui/hud_grid.svg" );
+				background-size: 64px 64px;
+				background-repeat: repeat;
+				opacity: 0.05;
+			}
+
+			&:hover, &.controller-focus
+			{
+				background-image: linear-gradient( to right, #14509a, #147a60 );
+			}
+		}
+
+		.modifier-name
+		{
+			font-weight: 800;
+			color: #5cbcff;
+		}
+
+		.modifier-description, .modifier-count
+		{
+			color: #b9f7f4;
+		}
+
+		.modifier-key
+		{
+			background-color: #04121fb3;
+			border-radius: 0 0 9px 9px;
+			color: #b9f7f4;
+		}
+
+		.reroll-button
+		{
+			background-image: linear-gradient( to right, #0a2b52, #0b4236 );
+			border-width: 3px;
+			border-radius: 12px;
+
+			&:hover, &.controller-focus
+			{
+				background-image: linear-gradient( to right, #14509a, #147a60 );
+			}
+		}
+	}
+}
+
+// Skew: slanted, staggered banners down the right side, filled with the category color.
+GameHUD.hud-skew
+{
+	.title
+	{
+		font-weight: 800;
+		text-transform: uppercase;
+		transform: skewX(-10deg);
+	}
+
+	.armor, .reroll-dice
+	{
+		padding: 6px 20px;
+		background-color: #0c3f5cf2;
+		border-left: 8px solid #ffe23d;
+		border-radius: 0;
+		transform: skewX(-10deg);
+	}
+
+	.armor
+	{
+		bottom: 68px;
+	}
+
+	.reroll-dice
+	{
+		left: 44px;
+		bottom: 110px;
+	}
+
+	.experience
+	{
+		left: 30px;
+		right: 50%;
+		height: 32px;
+		background-color: #0c3f5cf2;
+		border: 0;
+		border-bottom: 4px solid #ffe23d;
+		border-radius: 0;
+		transform: skewX(-10deg);
+
+		.fill
+		{
+			background-color: #1f9ac7;
+		}
+
+		.label
+		{
+			font-size: 18px;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			top: 14px;
+			height: 18px;
+			background-color: #0c3f5cf2;
+			border: 0;
+			border-bottom: 3px solid #ffe23d;
+			border-radius: 0;
+			transform: skewX(-20deg);
+		}
+
+		.past-track
+		{
+			background-color: #1f9ac7;
+			border-radius: 0;
+		}
+
+		.event-icon
+		{
+			color: #ffe23d;
+		}
+	}
+
+	GameModifierInventory
+	{
+		top: 80px;
+		left: 28px;
+		justify-content: flex-start;
+
+		.modifier-item
+		{
+			background-color: #4de38a;
+			border: 0;
+			border-bottom: 5px solid #0c3f5c;
+			border-radius: 0;
+			transform: skewX(-10deg);
+
+			&.attackspeed
+			{
+				background-color: #f5ce61;
+			}
+
+			&.vitality
+			{
+				background-color: #ff7c91;
+			}
+
+			&.vitality.damage-effect
+			{
+				background-color: #ff651a;
+			}
+
+			.modifier-icon
+			{
+				color: #0b2433;
+			}
+		}
+
+		.modifier-count
+		{
+			background-color: #0c3f5c;
+			border: 0;
+			border-radius: 0;
+		}
+	}
+
+	GameGrenadeHud .grenade-box
+	{
+		background-color: #0c3f5cf2;
+		border: 0;
+		border-bottom: 5px solid #ffe23d;
+		border-radius: 0;
+		transform: skewX(-10deg);
+	}
+
+	GameModifierPicker
+	{
+		right: 48px;
+		bottom: 190px;
+		align-items: flex-end;
+
+		.modifier-heading
+		{
+			font-size: 32px;
+			font-weight: 800;
+			text-transform: uppercase;
+			transform: skewX(-10deg);
+		}
+
+		.modifier-options
+		{
+			width: auto;
+			flex-direction: column;
+			align-items: flex-end;
+			gap: 10px;
+		}
+
+		.modifier-card
+		{
+			width: 480px;
+			min-height: 88px;
+			padding: 0;
+			background-color: #dfe3ea;
+			border-width: 0;
+			border-radius: 0;
+			transform: skewX(-10deg);
+
+			&:hover, &.controller-focus
+			{
+				background-color: #ffffff;
+			}
+
+			&.category-Health
+			{
+				background-color: #6fe39a;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #a5f5c2;
+				}
+			}
+
+			&.category-Fire
+			{
+				background-color: #ff9a42;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #ffbd85;
+				}
+			}
+
+			&.category-Lightning
+			{
+				background-color: #6fd8ff;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #b0eaff;
+				}
+			}
+
+			&.category-Critical
+			{
+				background-color: #ffe56b;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #fff3b0;
+				}
+			}
+
+			&.category-Base
+			{
+				background-color: #a8b0b8;
+
+				&:hover, &.controller-focus
+				{
+					background-color: #cdd4da;
+				}
+			}
+
+			// The title strip is drawn here so the rarity and count stay on top of it.
+			&::before
+			{
+				content: "";
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				height: 37px;
+				background-color: #0c3f5c;
+			}
+
+			&:nth-child(even)
+			{
+				margin-right: 36px;
+			}
+		}
+
+		// The icon breaks out of the banner's left edge.
+		.modifier-type
+		{
+			position: absolute;
+			top: 8px;
+			left: -26px;
+			width: 76px;
+			height: 72px;
+			z-index: 2;
+			margin: 0;
+			justify-content: center;
+			background-color: #0b2433;
+			border: 3px solid #fff;
+		}
+
+		.modifier-icon
+		{
+			font-size: 48px;
+		}
+
+		.modifier-category
+		{
+			display: none;
+		}
+
+		.modifier-name
+		{
+			width: 100%;
+			margin-bottom: 0;
+			height: 37px;
+			padding: 6px 12px 6px 64px;
+			font-weight: 800;
+			text-transform: uppercase;
+		}
+
+		.modifier-rarity
+		{
+			top: 11px;
+			left: auto;
+			right: 62px;
+		}
+
+		.modifier-count
+		{
+			top: 10px;
+		}
+
+		.modifier-description
+		{
+			padding: 6px 126px 8px 64px;
+			font-size: 14px;
+			letter-spacing: 0;
+			color: #0b2433;
+		}
+
+		.modifier-footer
+		{
+			position: absolute;
+			right: 10px;
+			bottom: 8px;
+			margin: 0;
+			padding: 0;
+		}
+
+		.modifier-key
+		{
+			width: 104px;
+			height: 32px;
+			background-color: #0b2433;
+			border-top-width: 0;
+			border-radius: 0;
+			font-size: 16px;
+		}
+
+		.reroll-button
+		{
+			border-width: 0;
+			border-bottom-width: 4px;
+			border-radius: 0;
+			transform: skewX(-10deg);
+		}
+	}
+}
+
+// Bevel: clipped corners with a soft glowing edge, centered text and a button on the panel's bottom edge.
+GameHUD.hud-bevel
+{
+	.title
+	{
+		color: #5ff2c4;
+		text-shadow: 0 0 8px #0a8fa8;
+	}
+
+	.armor, .reroll-dice
+	{
+		padding: 0 10px;
+		background-color: transparent;
+		border-image: url( "/ui/hud_bevel_fill.svg" ) 32 / 12px stretch fill;
+		border-image-tint: #06222bf2;
+		border-radius: 0;
+	}
+
+	.armor
+	{
+		bottom: 24px;
+	}
+
+	.reroll-dice
+	{
+		bottom: 72px;
+	}
+
+	.experience
+	{
+		left: 22%;
+		right: 22%;
+		height: 24px;
+		background-color: #06222bf2;
+		border: 2px solid #35c9e8;
+		border-radius: 0;
+
+		.fill
+		{
+			background-image: linear-gradient( to right, #14728c, #5ff2c4 );
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			background-color: #06222bf2;
+			border: 2px solid #35c9e8;
+			border-radius: 0;
+		}
+
+		.past-track
+		{
+			background-color: #35c9e8;
+			border-radius: 0;
+		}
+
+		.event-icon
+		{
+			color: #5ff2c4;
+		}
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-color: transparent;
+		border: 0;
+		border-radius: 0;
+
+		&::before
+		{
+			content: "";
+			position: absolute;
+			top: 0;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			border-image: url( "/ui/hud_bevel_frame.svg" ) 32 / 18px stretch fill;
+			border-image-tint: #4de38a;
+		}
+
+		&.attackspeed::before
+		{
+			border-image-tint: #f5ce61;
+		}
+
+		&.vitality::before
+		{
+			border-image-tint: #ff7c91;
+		}
+
+		&.vitality.damage-effect::before
+		{
+			border-image-tint: #ff651a;
+		}
+
+		.modifier-icon
+		{
+			font-size: 28px;
+		}
+
+		.modifier-count
+		{
+			z-index: 2;
+			background-color: #35c9e8;
+			border: 0;
+			border-radius: 0;
+			color: #06222b;
+		}
+	}
+
+	GameGrenadeHud .grenade-box
+	{
+		position: relative;
+		background-color: transparent;
+		border: 0;
+		border-radius: 0;
+
+		&::before
+		{
+			content: "";
+			position: absolute;
+			top: 0;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			border-image: url( "/ui/hud_bevel_frame.svg" ) 32 / 20px stretch fill;
+			border-image-tint: #35c9e8;
+		}
+	}
+
+	GameModifierPicker
+	{
+		bottom: 64px;
+
+		.modifier-heading
+		{
+			color: #5ff2c4;
+			text-shadow: 0 0 8px #0a8fa8;
+		}
+
+		// The frame is drawn before the content so the button can sit on top of its bottom edge.
+		.modifier-card
+		{
+			min-height: 190px;
+			padding: 22px 24px 40px;
+			align-items: center;
+			background-color: transparent;
+			border-width: 0;
+			border-radius: 0;
+
+			&::before
+			{
+				content: "";
+				position: absolute;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				left: 0;
+				border-image: url( "/ui/hud_bevel_frame.svg" ) 32 / 30px stretch fill;
+				border-image-tint: #c4cbd4;
+			}
+
+			&.rarity-Common::before
+			{
+				border-image-tint: #c4cbd4;
+			}
+
+			&.rarity-Uncommon::before
+			{
+				border-image-tint: #4dff8c;
+			}
+
+			&.rarity-Rare::before
+			{
+				border-image-tint: #4080ff;
+			}
+
+			&.rarity-Epic::before
+			{
+				border-image-tint: #bf4dff;
+			}
+
+			&.rarity-Legendary::before
+			{
+				border-image-tint: #ffd933;
+			}
+
+			&:hover, &.controller-focus
+			{
+				background-color: transparent;
+				box-shadow: none;
+			}
+
+			&:hover::before, &.controller-focus::before
+			{
+				border-image-tint: #fff;
+			}
+		}
+
+		.modifier-rarity
+		{
+			top: 14px;
+			left: 32px;
+		}
+
+		.modifier-count
+		{
+			top: 13px;
+			right: 32px;
+		}
+
+		.modifier-type
+		{
+			margin-top: 18px;
+		}
+
+		.modifier-name
+		{
+			margin-bottom: 8px;
+			text-align: center;
+			color: #5ff2c4;
+		}
+
+		.modifier-description
+		{
+			text-align: center;
+			color: #c8dcff;
+		}
+
+		// The button straddles the panel's bottom edge.
+		.modifier-footer
+		{
+			position: absolute;
+			left: 0;
+			right: 0;
+			bottom: -10px;
+			margin: 0;
+			padding: 0;
+		}
+
+		.modifier-key
+		{
+			width: 124px;
+			height: 34px;
+			background-color: transparent;
+			border-top-width: 0;
+			border-radius: 0;
+			border-image: url( "/ui/hud_bevel_fill.svg" ) 32 / 12px stretch fill;
+			border-image-tint: #14728c;
+			font-size: 16px;
+		}
+
+		.reroll-button
+		{
+			margin-top: 20px;
+			padding: 0 10px;
+			background-color: transparent;
+			border: 0;
+			border-image: url( "/ui/hud_bevel_fill.svg" ) 32 / 14px stretch fill;
+			border-image-tint: #302943;
+
+			&:hover, &.controller-focus
+			{
+				border-image-tint: #55416c;
+			}
 		}
 	}
 }
