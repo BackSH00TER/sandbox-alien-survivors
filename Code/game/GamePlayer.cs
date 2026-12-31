@@ -24,7 +24,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		get; set;
 	}
-	[Property, Group("Weapon"), Range(90f, 1080f), Description("Degrees per second the right stick turns the aim at full push. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 270f;
+	[Property, Group("Weapon"), Range(90f, 1440f), Description("Fastest the right stick can turn the aim, in degrees per second. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 900f;
+	[Property, Group("Weapon"), Range(0f, 1f), Description("How strongly controller aim leans toward enemies near it. Zero turns aim assist off.")] public float ControllerAimAssist { get; set; } = 0.75f;
 	[Property, Group("Weapon"), Range(0.01f, 5f), Description("Width of the red aiming laser in world units.")] public float LaserWidth { get; set; } = 0.25f;
 	[Sync(SyncFlags.FromHost)]
 	public GameWeaponDefinition EquippedWeapon
@@ -273,7 +274,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
-	private float? _stickAimYaw;
+	private GameStickAim _stickAim;
 	private float _nextThrowRequestTime;
 	private float _nextGrenadeTime; // host clock, only the host checks it
 
@@ -462,7 +463,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		else
 		{
 			// Coming back to the controller starts from wherever the cursor left the aim.
-			_stickAimYaw = null;
+			_stickAim?.Reset();
 			if (!TryGetCursorAimPoint(camera, out aimPoint))
 			{
 				return;
@@ -507,19 +508,13 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		);
 	}
 
-	// Letting go of the stick keeps the last direction, so the player does not have to hold it to keep firing.
 	private Vector3 GetStickAimPoint()
 	{
 		var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
-		_stickAimYaw = PlayerAim.TurnTowardStick(
-			yaw: _stickAimYaw ?? Controller.EyeAngles.yaw,
-			stick: ControllerInput.RightStick,
-			cameraYaw: cameraRotation.Angles().yaw,
-			maxTurn: ControllerAimSpeed * Time.Delta
-		);
-		var distance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
-		var direction = Rotation.FromYaw(_stickAimYaw.Value).Forward;
-		return WorldPosition + direction * distance + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var cameraYaw = cameraRotation.Angles().yaw;
+		var freeDistance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
+		_stickAim ??= new GameStickAim(this);
+		return _stickAim.Update(cameraYaw: cameraYaw, freeDistance: freeDistance);
 	}
 
 	/// <summary>Owner only. Gets where the controller reticle belongs: on the enemy the laser hits, otherwise out along the aim.</summary>
