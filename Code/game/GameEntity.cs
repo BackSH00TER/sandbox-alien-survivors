@@ -193,13 +193,13 @@ public abstract class GameEntity : Component
 	[Rpc.Broadcast(NetFlags.HostOnly)]
 	private void ShowDamageNumber(float damage)
 	{
-		var damageNumberObject = Scene.CreateObject();
-		damageNumberObject.Name = "Damage Number";
-		damageNumberObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-		damageNumberObject.WorldPosition = WorldPosition + Vector3.Up * 72f;
-
-		damageNumberObject.Components.Create<ScreenPanel>();
-		damageNumberObject.Components.Create<GameDamageNumber>().Damage = damage;
+		var text = damage.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+		GameFloatingText.Spawn(
+			scene: Scene,
+			position: WorldPosition + Vector3.Up * 72f,
+			text: text,
+			color: Color.White
+		);
 	}
 
 	protected void ApplyEnemyDamageEffect(

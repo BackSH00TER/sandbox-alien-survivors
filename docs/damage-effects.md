@@ -403,6 +403,11 @@ engine. `GamePlayer` implements the contract using its existing health, armor,
 dice and revive-flare operations. Pickups retain host, round-state, range and
 line-of-sight checks and only disappear after successful effect application.
 Each armor pickup grants 5 armor points and is displayed as `Armor +5`.
+Collecting an item shows short text above the player, such as `+5 Armor` or `+1 Reroll`.
+Only the player who collected it sees it. It shows what was really gained, after
+bonuses and caps, and items collected together stack as separate lines. Weapons
+have no text because the pickup prompt already names them. New consumables need a
+`PopupLabel`, plus `GetHeld` if they have an amount.
 The display name for weapons still comes from
 their actual weapon resource. To add an item using an existing effect, append a
 stable ID to `LootKind` and add a catalog entry with its settings and visual parts.

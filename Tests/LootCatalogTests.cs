@@ -99,6 +99,45 @@ internal static class LootCatalogTests
 		}
 	}
 
+	// A code reload can attach carried-over callbacks to the wrong items, which made dice give armor.
+	internal static void RebuiltOnReload()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+		var itemFields = typeof(GameLootCatalog).GetFields(flags)
+			.Where(field => field.FieldType.ToString().Contains(nameof(LootDefinition)))
+			.ToArray();
+		Check(itemFields.Length >= 4, "The check must find the item list and its lookups.");
+		foreach (var field in itemFields)
+		{
+			var isSkipped = field.IsDefined(attributeType: typeof(Sandbox.SkipHotloadAttribute), inherit: false);
+			Check(isSkipped, $"{field.Name} must be rebuilt when code reloads.");
+		}
+	}
+
+	internal static void PopupTexts()
+	{
+		string Collected(TestCollector collector, LootKind kind)
+		{
+			var item = GameLootCatalog.Get(kind);
+			var before = item.GetHeld?.Invoke(collector) ?? 0f;
+			Check(item.Collect(collector, item.Amount), $"{kind} must collect.");
+			var after = item.GetHeld?.Invoke(collector) ?? 0f;
+			return GameLootCatalog.PopupText(definition: item, gained: after - before);
+		}
+
+		var collector = new TestCollector { Health = 40f, HasDeadTeammate = true };
+		Check(Collected(collector, LootKind.Health) == "+50 Health", "Health text must show the healing.");
+		Check(Collected(collector, LootKind.Health) == "+10 Health", "Health text must show only what was missing.");
+		Check(Collected(collector, LootKind.RerollDice) == "+1 Reroll", "Dice text must show one reroll.");
+		Check(collector.Armor == 0, "Dice must never give armor.");
+		Check(Collected(collector, LootKind.Armor) == "+5 Armor", "Armor text must show the base amount.");
+		collector.Armor = collector.MaxArmor - 2;
+		Check(Collected(collector, LootKind.Armor) == "+2 Armor", "Armor text must show only what fit under the cap.");
+		Check(Collected(collector, LootKind.Flare) == "Flare fired", "Flares have no amount to show.");
+		collector.Health = 99.9f;
+		Check(Collected(collector, LootKind.Health) == "+1 Health", "Tiny amounts must not show as zero.");
+	}
+
 	internal static void Bonuses()
 	{
 		var collector = new TestCollector

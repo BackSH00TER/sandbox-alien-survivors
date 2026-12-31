@@ -81,6 +81,33 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		return true;
 	}
 
+	private const float PickupTextHeight = 125f;
+	private const float PickupTextSpacing = 26f;
+	private readonly List<GameFloatingText> _pickupTexts = new();
+
+	/// <summary>Tells the player who collected an item what it gave them. Only they see it.</summary>
+	[Rpc.Owner]
+	public void ShowPickupText(LootKind kind, float gained)
+	{
+		_pickupTexts.RemoveAll(existing => !existing.IsValid());
+		// Items often arrive together, so each new line starts above the ones still rising.
+		var height = PickupTextHeight;
+		foreach (var existing in _pickupTexts)
+		{
+			height = System.MathF.Max(height, existing.Height + PickupTextSpacing);
+		}
+
+		var definition = GameLootCatalog.Get(kind);
+		var text = GameLootCatalog.PopupText(definition: definition, gained: gained);
+		var pickupText = GameFloatingText.SpawnAbove(
+			target: GameObject,
+			offset: Vector3.Up * height,
+			text: text,
+			color: definition.PopupColor
+		);
+		_pickupTexts.Add(pickupText);
+	}
+
 	public int GrenadeCount(GrenadeKind kind)
 	{
 		return kind == GrenadeKind.Sticky ? StickyGrenades : FragGrenades;

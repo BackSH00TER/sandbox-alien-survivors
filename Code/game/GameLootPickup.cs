@@ -190,10 +190,14 @@ public sealed class GameLootPickup : Component
 			}
 
 			var definition = Definition;
+			var heldBefore = definition.GetHeld?.Invoke(player) ?? 0f;
 			if (!definition.Collect(player, definition.Amount))
 			{
 				continue;
 			}
+
+			var heldAfter = definition.GetHeld?.Invoke(player) ?? 0f;
+			player.ShowPickupText(kind: Kind, gained: heldAfter - heldBefore);
 
 			Claimed = true;
 			GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
