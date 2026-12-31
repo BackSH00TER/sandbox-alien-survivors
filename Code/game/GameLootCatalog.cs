@@ -9,7 +9,8 @@ public enum LootKind
 	Shotgun = 2,
 	Flare = 3,
 	Armor = 4,
-	RerollDice = 5
+	RerollDice = 5,
+	SentryKit = 6
 }
 
 public enum LootEffect
@@ -18,7 +19,8 @@ public enum LootEffect
 	Weapon,
 	ReviveFlare,
 	Armor,
-	RerollDice
+	RerollDice,
+	SentryKit
 }
 
 public interface ILootCollector
@@ -35,6 +37,8 @@ public interface ILootCollector
 	bool AddArmor(int amount);
 	bool AddRerollDice(int amount);
 	bool FireReviveFlare();
+	bool HasSentryKit { get; }
+	bool AddSentryKit();
 }
 
 public enum LootWeaponSlot
@@ -81,6 +85,7 @@ public static class GameLootCatalog
 		new RarityBucket(id: GameRarity.Legendary, chance: 0.05f)
 	});
 
+	[field: Sandbox.SkipHotload]
 	public static IReadOnlyList<LootDefinition> All { get; } = Array.AsReadOnly(new[]
 	{
 		new LootDefinition
@@ -166,15 +171,51 @@ public static class GameLootCatalog
 			CanCollect = (collector, amount) => !collector.IsRoundOver && collector.RerollDice <= int.MaxValue - amount,
 			Collect = (collector, amount) => collector.AddRerollDice(amount),
 			VisualParts = DiceParts()
+		},
+		new LootDefinition
+		{
+			Id = LootKind.SentryKit,
+			Name = "Sentry Kit",
+			Effect = LootEffect.SentryKit,
+			Amount = 1,
+			CanBeMagnetAttracted = true,
+			Rarity = GameRarity.Rare,
+			CanCollect = (collector, amount) => !collector.IsRoundOver && !collector.HasSentryKit,
+			Collect = (collector, amount) => collector.AddSentryKit(),
+			VisualParts = new[]
+			{
+				new LootVisualPart
+				{
+					Name = "Sentry Base",
+					Size = new Vector3(
+						x: 28f,
+						y: 28f,
+						z: 8f
+					),
+					Tint = Color.Gray
+				},
+				new LootVisualPart
+				{
+					Name = "Sentry Head",
+					Position = Vector3.Up * 12f,
+					Size = new Vector3(
+						x: 24f,
+						y: 16f,
+						z: 16f
+					),
+					Tint = Color.Cyan
+				}
+			}
 		}
 	});
 
-	private static readonly IReadOnlyDictionary<LootKind, LootDefinition> ById = All.ToDictionary(item => item.Id);
+	[Sandbox.SkipHotload] private static readonly IReadOnlyDictionary<LootKind, LootDefinition> ById = All.ToDictionary(item => item.Id);
+	[Sandbox.SkipHotload]
 	private static readonly IReadOnlyDictionary<GameRarity, LootDefinition[]> RarityDrops = Rarities.ToDictionary(
 		keySelector: rarity => rarity.Id,
 		elementSelector: rarity => All.Where(item => item.Rarity == rarity.Id && item.Effect != LootEffect.Weapon).ToArray()
 	);
-	private static readonly LootDefinition[] WeaponDrops = All.Where(item => item.Effect == LootEffect.Weapon).ToArray();
+	[Sandbox.SkipHotload] private static readonly LootDefinition[] WeaponDrops = All.Where(item => item.Effect == LootEffect.Weapon).ToArray();
 
 	static GameLootCatalog()
 	{

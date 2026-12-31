@@ -122,8 +122,23 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	float ILootCollector.HealthPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.HealthPickupBonus, ModifierStacks);
 	float ILootCollector.ArmorPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.ArmorPickupBonus, ModifierStacks);
+	bool ILootCollector.HasSentryKit => GetComponent<GameSentryDeployment>()?.HasKit == true;
+
+	bool ILootCollector.AddSentryKit()
+	{
+		if (!Networking.IsHost)
+		{
+			Log.Error("Sentry kits must be granted on the host.");
+			return false;
+		}
+
+		var deployment = GameObject.GetOrAddComponent<GameSentryDeployment>();
+		return deployment.AddKit();
+	}
 
 	public bool IsDead => Health <= 0f;
+	public override bool CanBeTargetedByEnemies => !IsDead;
+	public override float EnemyTargetRadius => Controller.BodyRadius;
 
 	bool ILootCollector.HasDeadTeammate => Scene.GetAllComponents<GamePlayer>().Any(player => player.IsDead);
 
@@ -205,6 +220,10 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!AddCollisionTag(playerRigidbody, PlayerCollisionTag))
 		{
 			Log.Error("Game player requires physics shapes to assign its collision tag.");
+		}
+		if (Networking.IsHost)
+		{
+			GameObject.GetOrAddComponent<GameSentryDeployment>();
 		}
 
 		var heldWeapon = GameObject.GetOrAddComponent<GamePlayerHeldWeaponModel>();
@@ -323,7 +342,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
-		if (Input.Pressed("Use"))
+		var deployment = GetComponent<GameSentryDeployment>();
+		if (deployment.IsValid())
+		{
+			deployment.UpdateInput();
+		}
+		if (deployment?.IsPlacing != true && Input.Pressed("Use"))
 		{
 			var pickup = GameLootPickup.FindNearestWeapon(this);
 			if (pickup.IsValid())
@@ -401,7 +425,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	private void UpdateAttack()
 	{
-		if (EquippedWeapon == null)
+		if (EquippedWeapon == null || GetComponent<GameSentryDeployment>()?.IsPlacing == true)
 		{
 			_attackWeapon = null;
 			return;

@@ -4,6 +4,8 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
+	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),

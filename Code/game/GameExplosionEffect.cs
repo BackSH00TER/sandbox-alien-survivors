@@ -170,7 +170,7 @@ public sealed class GameExplosionEffect : Component
 		var blastTrace = Scene.Trace.IgnoreGameObjectHierarchy(GameObject);
 		foreach (var target in targets)
 		{
-			if (target is GameEnemy or GamePlayer)
+			if (target is GameEnemy or GamePlayer || target.CanBeTargetedByEnemies)
 			{
 				blastTrace = blastTrace.IgnoreGameObjectHierarchy(target.GameObject);
 			}
@@ -179,7 +179,7 @@ public sealed class GameExplosionEffect : Component
 		foreach (var target in targets)
 		{
 			if (!target.IsValid() || !target.Active || !target.CanTakeDamage || target.Health <= 0f
-				|| (target is not GameEnemy && target is not GamePlayer))
+				|| (target is not GameEnemy && !target.CanBeTargetedByEnemies))
 			{
 				continue;
 			}

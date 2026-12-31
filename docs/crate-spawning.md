@@ -1,5 +1,53 @@
 # Crate map coverage
 
+## Deployable sentry kits
+
+Supply crates can now drop a **Rare Sentry Kit** through the existing catalog,
+magnet, contact collection and single-claim pickup path. Weapon crates remain
+weapon-only. One kit can be carried; a full slot leaves further kits unclaimed
+for teammates. No new asset, weapon variant, alien gadget or healing station is
+included.
+
+The existing bound **Reload** action (default R) toggles a placement preview.
+Aim the cursor at the ground; green means locally valid, red means invalid.
+**Use** (default E) confirms; Reload cancels. Normal weapon pickup remains Use
+outside placement. Auto-fire and weapon pickup are suppressed while placing.
+The host recomputes ground, footprint support, reach, line of sight and
+clearance; preview color is not authority. Rejected placement retains the kit
+and displays an error. Replayed requests cannot reuse a kit or consume a newly
+collected kit because requests carry the host-issued kit revision.
+
+Defaults, intentionally small and tunable in `GameSentry`:
+
+- 100 health, 30 operational seconds, 600-unit firing range.
+- One 10-damage physical projectile every 0.25 seconds, speed 1200, radius 2.
+- Nearest living, damageable enemy in line of sight; selection refreshes at 4 Hz.
+- Placement 64–240 horizontal units from the player, at most 48 units above or
+  below them, ground normal Z >= 0.9, a 40-unit-square supported footprint with
+  at most 6 units of corner-height variation, and 48 units of overhead clearance.
+- The sentry is host-owned, stationary, mortal, and cannot damage teammates.
+  Expiry/destruction grants no extra loot, XP or kit refund. Enemy deaths retain
+  their normal rewards.
+- Round end and deployer disconnect remove deployed sentries. Deployer death
+  alone does not remove one before its timer expires. Unused carried kits are
+  not restored on rejoin. There is no sentry salvage or repair mechanic.
+
+Rare now has one eligible supply item. Empty Epic/Legendary buckets redistribute
+their weights: before the contextual flare roll, effective supply chances are
+health 8/17, armor 3/17, reroll dice 3/17 and sentry kit 3/17. The configured
+40/30/15/10/5 rarity weights and flare priority are unchanged.
+
+Enemy pursuit, spacing, melee and enemy projectile eligibility now use the
+shared `GameEntity.CanBeTargetedByEnemies` / `EnemyTargetRadius` opt-in rather
+than requiring every target to have a player movement controller. Bosses keep
+their player-only stun and use normal melee against a sentry. Autonomous allies
+share `GameAlliedCombat` visibility/selection and the ordinary projectile
+simulation through `SpawnAlly`; ally bullets damage only enemies and exclude
+the shared player/allied collision tag. Enemy death blasts can damage sentries.
+This PR is independent of the unmerged rescue-survivor work; integration must
+adapt that feature to this opt-in and shared attack path, not add another
+parallel faction system.
+
 ## Shared navigation
 
 This implementation uses the enabled/baked gameplay navmesh and house/

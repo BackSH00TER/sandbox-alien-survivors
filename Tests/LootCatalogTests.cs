@@ -88,6 +88,16 @@ internal static class LootCatalogTests
 		Check(dice.CanCollect(collector, dice.Amount), "Live-round collectors with capacity must be eligible for dice.");
 		Check(dice.Collect(collector, dice.Amount) && collector.RerollDice == dice.Amount, "Dice callback must grant its configured amount.");
 
+		var sentry = GameLootCatalog.Get(LootKind.SentryKit);
+		Check(sentry.CanCollect(collector, sentry.Amount), "An empty kit slot must accept a sentry.");
+		Check(sentry.Collect(collector, sentry.Amount) && collector.HasSentryKit, "Collection grants a kit, not an instant deployment.");
+		Check(!sentry.CanCollect(collector, sentry.Amount), "A carried kit must reject another pickup.");
+		Check(!sentry.Collect(collector, sentry.Amount), "A repeated collection cannot grant duplicate kits.");
+		collector.HasSentryKit = false;
+		collector.IsRoundOver = true;
+		Check(!sentry.CanCollect(collector, sentry.Amount), "Round end blocks kit collection.");
+		collector.IsRoundOver = false;
+
 		var flare = GameLootCatalog.Get(LootKind.Flare);
 		Check(!flare.CanCollect(collector, flare.Amount), "Flares must not be eligible when nobody is dead.");
 		collector.HasDeadTeammate = true;
@@ -144,14 +154,14 @@ internal static class LootCatalogTests
 		var counts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
 		for (var flare = 0; flare < 100; flare++)
 		{
-			for (var rarity = 0; rarity < 280; rarity++)
+			for (var rarity = 0; rarity < 340; rarity++)
 			{
 				for (var common = 0; common < 2; common++)
 				{
 					var item = Roll(
 						flareChance: 0.25f,
 						flareRoll: (flare + 0.5f) / 100f,
-						rarityRoll: (rarity + 0.5f) / 280f,
+						rarityRoll: (rarity + 0.5f) / 340f,
 						itemRoll: (common + 0.5f) / 2f
 					);
 					counts[item.Id]++;
@@ -159,10 +169,11 @@ internal static class LootCatalogTests
 			}
 		}
 
-		Check(counts[LootKind.Flare] == 14000, "Flare roll must retain priority and its 25% contextual chance.");
+		Check(counts[LootKind.Flare] == 17000, "Flare roll must retain priority and its 25% contextual chance.");
 		Check(counts[LootKind.Armor] == 9000 && counts[LootKind.RerollDice] == 9000,
-			"Armor and dice must each receive 9/56 of all drops with a 25% flare pre-roll.");
-		Check(counts[LootKind.Health] == 24000, "Health must receive 3/7 of all drops with a 25% flare pre-roll.");
+			"Armor and dice retain their equal shares of Uncommon drops.");
+		Check(counts[LootKind.SentryKit] == 9000, "Sentry kits populate the Rare bucket without retrying empty buckets.");
+		Check(counts[LootKind.Health] == 24000, "Health must receive 6/17 of all drops with a 25% flare pre-roll.");
 		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0, "Supply crates must never drop weapons.");
 
 		var boundary = Roll(
@@ -172,7 +183,7 @@ internal static class LootCatalogTests
 			itemRoll: 1f
 		);
 		Check(boundary.Id == LootKind.Health, "The only Common supply item must be health for every item roll.");
-		var uncommonThreshold = 0.4f / (0.4f + 0.3f);
+		var uncommonThreshold = 0.4f / (0.4f + 0.3f + 0.15f);
 		var uncommonBoundary = Roll(
 			flareChance: 0f,
 			flareRoll: 0.5f,
@@ -217,34 +228,35 @@ internal static class LootCatalogTests
 			rarityRoll: 1f,
 			itemRoll: 1f
 		);
-		Check(finalBoundary.Id == LootKind.RerollDice, "Endpoint one must select the last Uncommon item, never an empty higher rarity.");
+		Check(finalBoundary.Id == LootKind.SentryKit, "Endpoint one must select the Rare sentry, never an empty higher rarity.");
 		var noFlareCounts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
-		for (var rarity = 0; rarity < 280; rarity++)
+		for (var rarity = 0; rarity < 340; rarity++)
 		{
 			for (var common = 0; common < 2; common++)
 			{
 				var item = Roll(
 					flareChance: 0f,
 					flareRoll: 0.5f,
-					rarityRoll: (rarity + 0.5f) / 280f,
+					rarityRoll: (rarity + 0.5f) / 340f,
 					itemRoll: (common + 0.5f) / 2f
 				);
 				noFlareCounts[item.Id]++;
 			}
 		}
-		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty higher tiers must redistribute their mass: armor receives 3/14 without flares.");
+		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty Epic/Legendary tiers redistribute: armor receives 3/17 without flares.");
 		Check(noFlareCounts[LootKind.Health] == 320 && noFlareCounts[LootKind.Rifle] == 0
 			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == noFlareCounts[LootKind.Armor],
-			"Health receives 4/7 while dice and armor each receive 3/14 without flares.");
+			"Health receives 8/17 while dice and armor each receive 3/17 without flares.");
+		Check(noFlareCounts[LootKind.SentryKit] == 120, "Rare sentry kits receive 3/17 without flares.");
 		for (var item = 0; item <= 100; item++)
 		{
 			var uncommon = Roll(
 				flareChance: 0f,
 				flareRoll: 0.5f,
-				rarityRoll: 0.95f,
+				rarityRoll: 0.6f,
 				itemRoll: item / 100f
 			);
-			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in Uncommon even when the rarity roll crosses empty higher tiers.");
+			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in the selected Uncommon bucket.");
 			var expectedKind = item < 50 ? LootKind.Armor : LootKind.RerollDice;
 			Check(uncommon.Id == expectedKind, "Uncommon must split evenly between armor and dice, including midpoint and endpoint.");
 		}
@@ -369,6 +381,7 @@ internal static class LootCatalogTests
 		public float ArmorPickupMultiplier { get; set; } = 1f;
 		public bool IsRoundOver { get; set; }
 		public bool HasDeadTeammate { get; set; }
+		public bool HasSentryKit { get; set; }
 		public bool AcceptActions { get; set; } = true;
 		public int EffectCalls { get; private set; }
 		public int FlaresFired { get; private set; }
@@ -414,6 +427,18 @@ internal static class LootCatalogTests
 				return false;
 			}
 			FlaresFired++;
+			return true;
+		}
+
+		public bool AddSentryKit()
+		{
+			EffectCalls++;
+			if (!AcceptActions || HasSentryKit || IsRoundOver)
+			{
+				return false;
+			}
+
+			HasSentryKit = true;
 			return true;
 		}
 	}

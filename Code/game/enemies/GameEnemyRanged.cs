@@ -19,7 +19,7 @@ public sealed class GameEnemyRanged : GameEnemy
 	private float _chargeEndTime;
 	private float _nextShotTime;
 	private Vector3 _wanderDirection;
-	protected override void UpdateCombat(PlayerController target, float distanceSquared)
+	protected override void UpdateCombat(GameEntity target, float distanceSquared)
 	{
 		if (!target.IsValid())
 		{
@@ -38,7 +38,7 @@ public sealed class GameEnemyRanged : GameEnemy
 			UpdatePursuitFacing(direction: horizontal);
 		}
 
-		var stoppingDistance = Controller.BodyRadius + target.BodyRadius;
+		var stoppingDistance = Controller.BodyRadius + target.EnemyTargetRadius;
 		if (TryAttack(target: target, wishVelocity: out var combatVelocity))
 		{
 			StopPursuitNavigation();
@@ -75,7 +75,7 @@ public sealed class GameEnemyRanged : GameEnemy
 		}
 	}
 
-	private bool TryAttack(PlayerController target, out Vector3 wishVelocity)
+	private bool TryAttack(GameEntity target, out Vector3 wishVelocity)
 	{
 		wishVelocity = Vector3.Zero;
 		if (!Networking.IsHost || IsProxy)
@@ -130,7 +130,7 @@ public sealed class GameEnemyRanged : GameEnemy
 		return true;
 	}
 
-	private Vector3 ChooseWanderDirection(PlayerController target)
+	private Vector3 ChooseWanderDirection(GameEntity target)
 	{
 		var allyDegrees = Scene.GetAllComponents<GameEnemyRanged>()
 			.Where(ally => ally != this && ally.Active && ally.Health > 0f)
@@ -146,7 +146,7 @@ public sealed class GameEnemyRanged : GameEnemy
 		return Rotation.FromYaw(ownDegrees + angle).Forward;
 	}
 
-	private static float DegreesAround(PlayerController target, GameEnemy enemy)
+	private static float DegreesAround(GameEntity target, GameEnemy enemy)
 	{
 		var offset = enemy.WorldPosition - target.WorldPosition;
 		return System.MathF.Atan2(offset.y, offset.x).RadianToDegree();
