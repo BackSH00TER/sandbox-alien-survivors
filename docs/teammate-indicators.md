@@ -6,8 +6,9 @@ dead teammates and players whose round ended are excluded. Indicators disappear
 when the teammate returns onscreen or disconnects.
 
 The layer is noninteractive and clears/rebuilds its presentation each tick. It is
-hidden without a local living player or camera, during upgrade selection, while
-paused or the debug panel is open, and after the round ends. It does not show
+hidden without a local living player or camera, while paused or the debug panel
+is open, and after the round ends. It stays visible during upgrade selection,
+behind the upgrade cards. It does not show
 spectating UAVs as living teammates.
 
 `GameTeammateIndicators` only collects eligible targets. It reuses the existing

@@ -4,6 +4,8 @@ GameModifierPicker
 	left: 0;
 	right: 0;
 	bottom: 24px;
+	// Cards cover the offscreen teammate icons and objective arrows.
+	z-index: 1;
 	justify-content: center;
 	pointer-events: none;
 	font-family: Oxanium;

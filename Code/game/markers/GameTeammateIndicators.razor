@@ -40,7 +40,7 @@
 		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(candidate => !candidate.IsProxy);
 		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
 		if (!camera.IsValid() || !player.IsValid() || !player.Active || player.IsDead
-			|| player.IsRoundOver || player.PendingModifierChoices > 0
+			|| player.IsRoundOver
 			|| Game.IsPaused || GameDebugPanel.IsEnabled
 			|| (manager.IsValid() && manager.State != GameState.InProgress))
 		{
