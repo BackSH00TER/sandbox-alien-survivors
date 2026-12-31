@@ -7,7 +7,7 @@ magnet, contact collection and single-claim pickup path. Weapon crates remain
 weapon-only. One kit can be carried; a full slot leaves further kits unclaimed
 for teammates. No new asset, weapon variant, alien gadget or healing station is
 included.
-Collection uses the shared pickup notification and shows `+1 Sentry Kit`.
+Collection uses the shared pickup notification and shows `+1 Sentry`.
 
 The existing bound **Reload** action (default R) toggles a placement preview.
 Aim the cursor at the ground; green means locally valid, red means invalid.

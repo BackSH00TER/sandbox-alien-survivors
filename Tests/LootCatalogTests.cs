@@ -140,7 +140,7 @@ internal static class LootCatalogTests
 		Check(Collected(collector, LootKind.Health) == "+10 Health", "Health text must show only what was missing.");
 		Check(Collected(collector, LootKind.RerollDice) == "+1 Reroll", "Dice text must show one reroll.");
 		Check(collector.Armor == 0, "Dice must never give armor.");
-		Check(Collected(collector, LootKind.SentryKit) == "+1 Sentry Kit" && collector.HasSentryKit,
+		Check(Collected(collector, LootKind.SentryKit) == "+1 Sentry" && collector.HasSentryKit,
 			"Sentry collection must show its actual one-kit gain through the shared pickup text.");
 		Check(Collected(collector, LootKind.Armor) == "+5 Armor", "Armor text must show the base amount.");
 		collector.Armor = collector.MaxArmor - 2;

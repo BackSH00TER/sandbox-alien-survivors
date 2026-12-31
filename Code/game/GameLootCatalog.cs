@@ -268,7 +268,7 @@ public static class GameLootCatalog
 			Rarity = GameRarity.Rare,
 			CanCollect = (collector, amount) => !collector.IsRoundOver && !collector.HasSentryKit,
 			Collect = (collector, amount) => collector.AddSentryKit(),
-			PopupLabel = "Sentry Kit",
+			PopupLabel = "Sentry",
 			PopupColor = Color.Cyan,
 			GetHeld = collector => collector.HasSentryKit ? 1f : 0f,
 			VisualParts = new[]
