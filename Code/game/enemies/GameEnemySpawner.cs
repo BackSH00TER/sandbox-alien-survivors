@@ -105,7 +105,7 @@ public sealed class GameEnemySpawner : Component
 			return false;
 		}
 
-		var kind = dueSpawn == 1 ? MinibossAttackKind.Groundburst : MinibossAttackKind.FanVolley;
+		var kind = dueSpawn == 1 ? MinibossAttackKind.SplitArc : MinibossAttackKind.FanVolley;
 		var enemy = SpawnAt(
 			spawnPosition: position,
 			prefab: EnemyPrefab,
@@ -342,8 +342,8 @@ public sealed class GameEnemySpawner : Component
 			component.MoveSpeed = 80f;
 			var attack = enemy.AddComponent<GameMinibossAttack>();
 			attack.Kind = minibossKind.Value;
-			enemy.Name = minibossKind.Value == MinibossAttackKind.Groundburst
-				? "Groundburst Miniboss (Temporary Model)" : "Fan Volley Miniboss (Temporary Model)";
+			enemy.Name = minibossKind.Value == MinibossAttackKind.SplitArc
+				? "Split Arc Miniboss (Temporary Model)" : "Fan Volley Miniboss (Temporary Model)";
 		}
 
 		if (fromDropship)

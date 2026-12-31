@@ -23,14 +23,45 @@ internal static class MinibossAttackTests
 		ExpectInvalid(() => MinibossAttackRules.DueSpawn(120f, -1));
 	}
 
-	public static void BurstFootprint()
+	public static void ArcFootprint()
 	{
-		Check(Contains(0f, 0f), "A target at the marked center is hit.");
-		Check(Contains(110f * 110f, 36f), "The visible outer boundary and collision height are inclusive.");
-		Check(Contains(110f * 110f, -36f), "The vertical tolerance is symmetric.");
-		Check(!Contains(110f * 110f + 1f, 0f), "Stepping outside the fixed warning ring avoids damage.");
-		Check(!Contains(0f, 36.01f), "Players on another floor must not be hit.");
-		Check(!Contains(float.NaN, 0f) && !Contains(0f, float.PositiveInfinity), "Invalid positions cannot hit.");
+		var cases = new (float Distance, float Yaw, float Height, float Previous, float Radius, bool Expected, string Message)[]
+		{
+			(160f, 45f, 0f, 160f, 160f, true, "The right curved wave hits a player's body."),
+			(160f, -45f, 0f, 160f, 160f, true, "The left curved wave hits symmetrically."),
+			(160f, 0f, 0f, 160f, 160f, false, "A full-size player fits inside the central gap."),
+			(80f, 0f, 0f, 80f, 80f, false, "The starting gap is passable."),
+			(160f, 95f, 0f, 160f, 160f, false, "Players outside the side of the wave are safe."),
+			(160f, 180f, 0f, 160f, 160f, false, "The wave does not hit behind the enemy."),
+			(160f, 45f, 36f, 160f, 160f, true, "Positive height tolerance is inclusive."),
+			(160f, 45f, -36f, 160f, 160f, true, "Negative height tolerance is inclusive."),
+			(160f, 45f, 36.01f, 160f, 160f, false, "The wave does not hit another floor."),
+			(float.NaN, 45f, 0f, 160f, 160f, false, "Invalid positions cannot hit."),
+			(200f, 45f, 0f, 100f, 300f, true, "Frame hitches cannot skip a player between wave fronts."),
+			(100f, 45f, 0f, 160f, 170f, false, "A passed wave does not hit a player behind it."),
+			(160f, 15f, 0f, 160f, 160f, true, "A body clipping an inner tip is hit."),
+			(160f, 9f, 0f, 160f, 160f, false, "Inner tips preserve body clearance in the gap."),
+			(160f, 45f, 0f, 181f, 181f, true, "Body radius and visible wave thickness extend the radial edge."),
+			(160f, 45f, 0f, 183f, 183f, false, "Players beyond the radial collision width are safe.")
+		};
+		foreach (var item in cases)
+		{
+			var contains = ArcContains(
+				distance: item.Distance,
+				yaw: item.Yaw,
+				heightDifference: item.Height,
+				previousRadius: item.Previous,
+				radius: item.Radius
+			);
+			Check(contains == item.Expected, item.Message);
+		}
+		var leftTip = MinibossAttackRules.ArcYaw(0, 0f);
+		var rightTip = MinibossAttackRules.ArcYaw(1, 0f);
+		Check(leftTip < 0f && rightTip == -leftTip, "Two separate visible arcs leave a symmetric gap.");
+		Check(MinibossAttackRules.ArcYaw(0, 1f) == -MinibossAttackRules.ArcYaw(1, 1f),
+			"The outer ends of the curves remain symmetric.");
+		ExpectInvalid(() => MinibossAttackRules.ArcYaw(2, 0f));
+		ExpectInvalid(() => MinibossAttackRules.ArcYaw(0, float.NaN));
 	}
 
 	public static void VolleyLanes()
@@ -47,11 +78,22 @@ internal static class MinibossAttackTests
 		ExpectInvalid(() => MinibossAttackRules.VolleyYaw(3));
 	}
 
-	private static bool Contains(float horizontalDistanceSquared, float heightDifference)
+	private static bool ArcContains(
+		float distance,
+		float yaw,
+		float heightDifference,
+		float previousRadius = 160f,
+		float radius = 160f
+	)
 	{
-		return MinibossAttackRules.ContainsBurst(
-			horizontalDistanceSquared: horizontalDistanceSquared,
+		var radians = yaw * MathF.PI / 180f;
+		return MinibossAttackRules.ContainsArc(
+			forwardDistance: distance * MathF.Cos(radians),
+			sideDistance: distance * MathF.Sin(radians),
 			heightDifference: heightDifference,
+			previousRadius: previousRadius,
+			radius: radius,
+			bodyRadius: 16f,
 			collisionHeight: 36f
 		);
 	}

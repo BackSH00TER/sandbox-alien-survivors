@@ -10,6 +10,11 @@ public sealed class GameMinibossAttack : Component
 	[Sync(SyncFlags.FromHost)] public float ImpactAt { get; private set; }
 	[Sync(SyncFlags.FromHost)] private float RecoverUntil { get; set; }
 	[Sync(SyncFlags.FromHost)] private float NextAttackAt { get; set; }
+	[Sync(SyncFlags.FromHost)] public bool ArcActive { get; private set; }
+	[Sync(SyncFlags.FromHost)] private float ArcStartedAt { get; set; }
+	[Sync(SyncFlags.FromHost)] private float ArcRadius { get; set; }
+	[Sync(SyncFlags.FromHost)] private float ArcWarningRadius { get; set; }
+	[Sync(SyncFlags.FromHost)] private NetList<System.Guid> ArcHitPlayers { get; set; } = new();
 	private GameEnemy _enemy;
 	private GameObject _warning;
 	private readonly List<LineRenderer> _lines = new();
@@ -30,16 +35,16 @@ public sealed class GameMinibossAttack : Component
 		}
 
 		var tint = new Color(
-			r: 1f,
-			g: 0.4f,
-			b: 0.08f
+			r: 0.1f,
+			g: 0.85f,
+			b: 1f
 		);
 		if (Kind == MinibossAttackKind.FanVolley)
 		{
 			tint = new Color(
-				r: 0.1f,
-				g: 0.85f,
-				b: 1f
+				r: 1f,
+				g: 0.15f,
+				b: 0.8f
 			);
 		}
 
@@ -54,8 +59,8 @@ public sealed class GameMinibossAttack : Component
 			name: "Miniboss Attack Warning"
 		);
 		_warning.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-		var lineCount = Kind == MinibossAttackKind.Groundburst ? 2 : 3;
-		var pointCount = Kind == MinibossAttackKind.Groundburst ? 65 : 2;
+		var lineCount = Kind == MinibossAttackKind.SplitArc ? 2 : 3;
+		var pointCount = Kind == MinibossAttackKind.SplitArc ? 33 : 2;
 		for (var i = 0; i < lineCount; i++)
 		{
 			var line = _warning.AddComponent<LineRenderer>();
@@ -123,7 +128,14 @@ public sealed class GameMinibossAttack : Component
 
 		var horizontal = offset.WithZ(0f);
 		AttackDirection = horizontal.LengthSquared > 0.001f ? horizontal.Normal : Vector3.Forward;
-		AttackOrigin = Kind == MinibossAttackKind.Groundburst ? target.WorldPosition : WorldPosition;
+		if (Kind == MinibossAttackKind.SplitArc)
+		{
+			// Offset the readable gap so standing at the initial aim point is not an automatic dodge.
+			AttackDirection = Rotation.FromYaw(MinibossAttackRules.ArcAimOffsetDegrees) * AttackDirection;
+		}
+
+		AttackOrigin = WorldPosition;
+		ArcWarningRadius = horizontal.Length.Clamp(MinibossAttackRules.ArcStartRadius, MinibossAttackRules.CastRange);
 		ImpactAt = Time.Now + MinibossAttackRules.WindupSeconds;
 		IsCharging = true;
 		return true;
@@ -137,6 +149,7 @@ public sealed class GameMinibossAttack : Component
 		}
 
 		IsCharging = false;
+		ArcActive = false;
 		RecoverUntil = 0f;
 		NextAttackAt = System.MathF.Max(NextAttackAt, Time.Now + MinibossAttackRules.CooldownSeconds);
 	}
@@ -169,7 +182,28 @@ public sealed class GameMinibossAttack : Component
 			return;
 		}
 
-		GameSounds.Broadcast(path: GameSounds.BossSlam, position: AttackOrigin);
+		ArcHitPlayers.Clear();
+		ArcRadius = MinibossAttackRules.ArcStartRadius;
+		ArcStartedAt = Time.Now;
+		ArcActive = true;
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if (!Networking.IsHost || IsProxy || !ArcActive)
+		{
+			return;
+		}
+
+		var manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (!_enemy.IsValid() || !_enemy.Active || !_enemy.CanTakeDamage || _enemy.Health <= 0f
+			|| (manager.IsValid() && manager.State != GameState.InProgress))
+		{
+			Cancel();
+			return;
+		}
+
+		var radius = CurrentArcRadius();
 		var center = AttackOrigin + Vector3.Up * GameWeaponProjectile.CollisionHeight;
 		var players = Scene.GetAllComponents<GamePlayer>().ToArray();
 		var traceBuilder = Scene.Trace.IgnoreGameObjectHierarchy(GameObject);
@@ -180,15 +214,21 @@ public sealed class GameMinibossAttack : Component
 
 		foreach (var player in players)
 		{
-			if (!player.IsValid() || !player.Active || !player.CanTakeDamage || player.Health <= 0f)
+			if (!player.IsValid() || !player.Active || !player.CanTakeDamage || player.Health <= 0f
+				|| !player.Controller.IsValid() || ArcHitPlayers.Contains(player.GameObject.Id))
 			{
 				continue;
 			}
 
 			var offset = player.WorldPosition - AttackOrigin;
-			var contains = MinibossAttackRules.ContainsBurst(
-				horizontalDistanceSquared: offset.WithZ(0f).LengthSquared,
+			var side = Rotation.FromYaw(90f) * AttackDirection;
+			var contains = MinibossAttackRules.ContainsArc(
+				forwardDistance: Vector3.Dot(offset, AttackDirection),
+				sideDistance: Vector3.Dot(offset, side),
 				heightDifference: offset.z,
+				previousRadius: ArcRadius,
+				radius: radius,
+				bodyRadius: player.Controller.BodyRadius,
 				collisionHeight: GameWeaponProjectile.CollisionHeight
 			);
 			if (!contains)
@@ -204,6 +244,7 @@ public sealed class GameMinibossAttack : Component
 			}
 
 			var direction = offset.LengthSquared > 0.001f ? offset.Normal : Vector3.Up;
+			ArcHitPlayers.Add(player.GameObject.Id);
 			player.TakeDamage(
 				amount: 20f,
 				hitDirection: direction,
@@ -211,6 +252,19 @@ public sealed class GameMinibossAttack : Component
 				attacker: _enemy
 			);
 		}
+
+		ArcRadius = radius;
+		if (radius >= MinibossAttackRules.ArcRange)
+		{
+			ArcActive = false;
+		}
+	}
+
+	private float CurrentArcRadius()
+	{
+		var age = System.MathF.Max(0f, Time.Now - ArcStartedAt);
+		var radius = MinibossAttackRules.ArcStartRadius + age * MinibossAttackRules.ArcSpeed;
+		return System.MathF.Min(MinibossAttackRules.ArcRange, radius);
 	}
 
 	protected override void OnUpdate()
@@ -221,7 +275,7 @@ public sealed class GameMinibossAttack : Component
 		}
 
 		var manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
-		_warning.Enabled = _enemy.Active && _enemy.CanTakeDamage && IsCharging
+		_warning.Enabled = _enemy.Active && _enemy.CanTakeDamage && (IsCharging || ArcActive)
 			&& (!manager.IsValid() || manager.State == GameState.InProgress);
 		if (!_warning.Enabled)
 		{
@@ -243,17 +297,17 @@ public sealed class GameMinibossAttack : Component
 			return;
 		}
 
-		for (var point = 0; point < _lines[0].VectorPoints.Count; point++)
+		var radius = ArcActive ? CurrentArcRadius() : ArcWarningRadius;
+		for (var arc = 0; arc < _lines.Count; arc++)
 		{
-			var angle = point * (System.MathF.PI * 2f / 64f);
-			var direction = new Vector3(
-				x: System.MathF.Cos(angle),
-				y: System.MathF.Sin(angle),
-				z: 0f
-			);
-			var radius = direction * MinibossAttackRules.BurstRadius;
-			_lines[0].VectorPoints[point] = center + radius;
-			_lines[1].VectorPoints[point] = center + radius * progress;
+			var line = _lines[arc];
+			line.Width = ArcActive ? MinibossAttackRules.ArcWidth : 2f + progress * 4f;
+			for (var point = 0; point < line.VectorPoints.Count; point++)
+			{
+				var yaw = MinibossAttackRules.ArcYaw(arc, point / (float)(line.VectorPoints.Count - 1));
+				var direction = Rotation.FromYaw(yaw) * AttackDirection;
+				line.VectorPoints[point] = center + direction * radius;
+			}
 		}
 	}
 

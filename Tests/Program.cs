@@ -5,7 +5,7 @@ using System.Linq;
 var tests = new (string Name, Action Run)[]
 {
 	("miniboss promotions are bounded, ordered and resume without duplicates", MinibossAttackTests.Promotions),
-	("miniboss groundburst rejects targets outside the warning footprint", MinibossAttackTests.BurstFootprint),
+	("miniboss split arcs sweep both curves while leaving a body-sized dodge gap", MinibossAttackTests.ArcFootprint),
 	("miniboss fan volley leaves symmetric dodge lanes", MinibossAttackTests.VolleyLanes),
 	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
 	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),

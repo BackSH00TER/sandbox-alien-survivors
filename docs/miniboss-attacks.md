@@ -1,13 +1,13 @@
 # Miniboss attacks (temporary visuals)
 
 The minimum roster is two promoted melee enemies, not a new random spawn pool.
-They reuse the approved basic enemy model, with **temporary** orange/cyan tints.
+They reuse the approved basic enemy model, with **temporary** cyan/purple tints.
 Unique replacement models will be supplied by the user; no art imports are needed
 to use or test the mechanics.
 
 ## Spawns and balance
 
-- At 120 seconds, the next eligible ordinary spawn becomes a Groundburst miniboss.
+- At 120 seconds, the next eligible ordinary spawn becomes a Split Arc miniboss.
 - At 240 seconds, the next eligible ordinary spawn becomes a Fan Volley miniboss.
 - Each opportunity lasts 30 seconds. Full caps or unavailable navigation can delay
   it within that window; missed opportunities expire rather than accumulating.
@@ -30,33 +30,45 @@ Special attacks accept a target component only when its object has a player
 component. This supports both controller-based and entity-based pursuit targets
 without allowing specials to acquire non-player targets.
 
-**Groundburst (orange):** fixes a 110-unit ground circle at the target's position.
-The outer ring marks its damage footprint; the inner ring fills toward impact.
-At impact it deals one 20-damage explosive hit to living players still inside,
-within 36 vertical units, with unobstructed line of sight. It does not stun or
-damage other enemies, crates, dropships, or allied non-player entities.
+**Split Arc (cyan):** replaces the old orange circle, which was too similar to
+the boss's stun attack. Two separate curved waves expand from the locked firing
+position at 240 units/second, from radius 80 to 600. Each curve spans 18–75°
+to either side of the firing direction, leaving a 36° central dodge lane.
+The gap is offset 30° from the initial target aim: the warning shows where to
+move, rather than making the initial standing position automatically safe.
+Aim stays fixed throughout the warning and flight. The two warning curves
+appear at the target's initial distance; the real waves start near the shooter
+and travel outward after the warning.
 
-**Fan Volley (cyan):** locks three warning rays at −22°, 0°, and +22° relative
+The visible wave is 12 units thick. Collision sweeps the entire distance
+travelled between updates and includes the player's body radius and rounded arc
+tips. A player can take at most one 20-damage explosive hit per cast, within
+36 vertical units and unobstructed world line of sight. Armor and attribution
+use the normal damage pipeline. Other enemies, crates and allied non-player
+entities are never targets; solid world cover protects players behind it.
+
+**Fan Volley (purple):** locks three warning rays at −22°, 0°, and +22° relative
 to the initial aim. It fires three existing physical enemy projectiles, each
 dealing 8 damage, moving at 240 units/second for at most 600 units, with radius 6.
 It does not track the player during windup. Existing projectile world collision,
 enemy/player filtering, armor, attribution, and round-end cleanup apply.
 
 All attack decisions/damage/spawns are host-only. Attack origin, direction,
-deadline, cooldown, and charge state replicate for peer/late-join telegraphs.
-Death, disabling, hitstun and round end cancel pending attacks; warnings are
-local unsaved children destroyed with their component. Already fired projectiles
-keep their existing bounded lifetime.
+deadline, cooldown, charge/wave state and already-hit player IDs replicate.
+Death, disabling, hitstun and round end cancel pending attacks and active arc
+waves; warnings/waves are local unsaved children destroyed with their component.
+The separate Fan Volley projectiles keep their existing bounded lifetime.
 
 ## Verification
 
 Focused executable tests use `--filter miniboss` in the existing damage-framework
-test runner. These cover promotion windows/resume/expiry, burst boundaries and
-height rejection, and fan geometry/dodge gaps. They do not prove native physics,
+test runner. These cover promotion windows/resume/expiry, swept arc boundaries,
+rounded tips, body clearance in the gap, height rejection and fan geometry.
+They do not prove native physics,
 replication, telegraph rendering, or animation.
 
 Native checks should observe both complete warning/impact cycles, move out of the
-locked circle and between fan rays, put a wall between burst center and player,
+arc fronts and through the central gap, put a wall between wave origin and player,
 kill/disable/stagger a charging enemy, end a round mid-charge, and check a peer
 or late join. Record a short isolated-runtime clip when available; identify any
 unverified cases explicitly in the PR.
