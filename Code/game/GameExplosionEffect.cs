@@ -53,6 +53,7 @@ public sealed class GameExplosionEffect : Component
 		explosion.DestroyOriginAfterExplosion = destroyOriginAfterExplosion;
 		explosion.IsPlayerBlast = attacker is GamePlayer;
 		explosion._attacker = attacker;
+		RefreshForClients(origin: origin, explosion: explosion);
 	}
 
 	protected override void OnStart()
@@ -166,7 +167,18 @@ public sealed class GameExplosionEffect : Component
 		}
 		else
 		{
+			var origin = GameObject;
 			Destroy();
+			RefreshForClients(origin: origin, explosion: this);
+		}
+	}
+
+	/// <summary>Clients only learn that a component was added to or removed from a spawned object when it is refreshed.</summary>
+	private static void RefreshForClients(GameObject origin, GameExplosionEffect explosion)
+	{
+		if (origin.Network.Active)
+		{
+			origin.Network.Refresh(explosion);
 		}
 	}
 
