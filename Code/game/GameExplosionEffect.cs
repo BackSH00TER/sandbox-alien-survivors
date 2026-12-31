@@ -1,17 +1,32 @@
 using Sandbox;
 
-/// <summary>A shared host-authoritative explosion effect, with a client-visible fuse and area blast.</summary>
+/// <summary>
+/// A shared host-authoritative explosion effect, with a client-visible fuse and area blast.
+/// Blasts caused by a player spare players and can break crates and dropships, like their bullets.
+/// </summary>
 public sealed class GameExplosionEffect : Component
 {
 	[Sync(SyncFlags.FromHost)] public float FuseDuration { get; set; }
 	[Sync(SyncFlags.FromHost)] public float BlastRadius { get; set; }
 	[Sync(SyncFlags.FromHost)] public float BlastDamage { get; set; }
 	[Sync(SyncFlags.FromHost)] private float DetonationTime { get; set; }
-	[Sync(SyncFlags.FromHost)] private bool HasExploded { get; set; }
+	[Sync(SyncFlags.FromHost)] public bool HasExploded { get; private set; }
 	[Sync(SyncFlags.FromHost)] private float ExplosionTime { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool DestroyOriginAfterExplosion { get; set; }
+	[Sync(SyncFlags.FromHost)] private bool IsPlayerBlast { get; set; }
 
 	private const float BlastVisualDuration = 0.4f;
+	// Red rings are the ones a player has to get out of.
+	private static readonly Color DangerColor = new(
+		r: 1f,
+		g: 0.15f,
+		b: 0.02f
+	);
+	private static readonly Color PlayerBlastColor = new(
+		r: 0.1f,
+		g: 0.55f,
+		b: 1f
+	);
 	private GameObject _visual;
 	private LineRenderer _ring;
 	private PointLight _light;
@@ -36,6 +51,7 @@ public sealed class GameExplosionEffect : Component
 		explosion.BlastRadius = settings.BlastRadius;
 		explosion.BlastDamage = settings.InstantDamage;
 		explosion.DestroyOriginAfterExplosion = destroyOriginAfterExplosion;
+		explosion.IsPlayerBlast = attacker is GamePlayer;
 		explosion._attacker = attacker;
 	}
 
@@ -88,19 +104,11 @@ public sealed class GameExplosionEffect : Component
 			? ((Time.Now - ExplosionTime) / BlastVisualDuration).Clamp(0f, 1f) : 0f;
 		var pulse = 0.5f + 0.5f * System.MathF.Sin(Time.Now * 24f);
 		var alpha = HasExploded ? 1f - progress : 0.4f + pulse * 0.6f;
-		var color = new Color(
-			r: 1f,
-			g: HasExploded ? 0.65f : 0.15f,
-			b: 0.02f,
-			a: alpha
-		);
-		_ring.Color = color;
+		var dangerColor = HasExploded ? DangerColor.WithGreen(0.65f) : DangerColor;
+		var color = IsPlayerBlast ? PlayerBlastColor : dangerColor;
+		_ring.Color = color.WithAlpha(alpha);
 		_ring.Width = HasExploded ? 12f * (1f - progress) : 3f + pulse * 3f;
-		var lightColor = new Color(
-			r: 1f,
-			g: 0.3f,
-			b: 0.02f
-		);
+		var lightColor = IsPlayerBlast ? PlayerBlastColor : DangerColor.WithGreen(0.3f);
 		_light.LightColor = lightColor * alpha * (HasExploded ? 4f : 1f);
 		var radius = BlastRadius * (HasExploded ? progress : 1f);
 		var center = WorldPosition + Vector3.Up * 4f;
@@ -179,20 +187,28 @@ public sealed class GameExplosionEffect : Component
 		foreach (var target in targets)
 		{
 			if (!target.IsValid() || !target.Active || !target.CanTakeDamage || target.Health <= 0f
-				|| target is not (GameEnemy or GamePlayer or GameSurvivor)
-				|| (target is GameSurvivor && _attacker is GamePlayer or GameSurvivor))
+				|| !CanBlast(target))
 			{
 				continue;
 			}
 
 			var targetPosition = target.WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+			var targetTrace = blastTrace;
+			if (target is GameSupplyCrate or GameDropship)
+			{
+				// Large props are hit at their nearest point, and must not shield themselves.
+				var bounds = target.GameObject.GetBounds();
+				targetPosition = bounds.ClosestPoint(center);
+				targetTrace = blastTrace.IgnoreGameObjectHierarchy(target.GameObject);
+			}
+
 			var offset = targetPosition - center;
 			if (offset.LengthSquared > BlastRadius * BlastRadius)
 			{
 				continue;
 			}
 
-			var trace = blastTrace.FromTo(center, targetPosition).Run();
+			var trace = targetTrace.FromTo(center, targetPosition).Run();
 			if (trace.Hit || trace.StartedSolid)
 			{
 				continue;
@@ -200,6 +216,11 @@ public sealed class GameExplosionEffect : Component
 
 			var hitDirection = offset.LengthSquared > 0.001f ? offset.Normal : Vector3.Up;
 			var attacker = _attacker.IsValid() ? _attacker : null;
+			if (target is GameEnemy enemy && attacker is GamePlayer player)
+			{
+				enemy.SetAggroTarget(player);
+			}
+
 			target.TakeDamage(
 				amount: BlastDamage,
 				hitDirection: hitDirection,
@@ -207,6 +228,26 @@ public sealed class GameExplosionEffect : Component
 				attacker: attacker
 			);
 		}
+	}
+
+	private bool CanBlast(GameEntity target)
+	{
+		if (target is GameEnemy)
+		{
+			return true;
+		}
+
+		if (_attacker is GameSurvivor)
+		{
+			return false;
+		}
+
+		if (target is GameSurvivor)
+		{
+			return !IsPlayerBlast;
+		}
+
+		return IsPlayerBlast ? target is GameSupplyCrate or GameDropship : target is GamePlayer;
 	}
 
 	protected override void OnDisabled()

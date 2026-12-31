@@ -29,7 +29,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 		var forward = Vector3.Zero;
 		var aimDistance = 0f;
 		if (!_player.IsValid() || _player.IsProxy || _player.IsDead || _player.IsRoundOver
-			|| _player.EquippedWeapon == null
+			|| _player.EquippedWeapon == null || _player.EquippedWeapon.Attack == GameWeaponAttack.Melee
 			|| !_player.TryGetShotTransform(
 				origin: out position,
 				forward: out forward,

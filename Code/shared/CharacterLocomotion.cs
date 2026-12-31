@@ -20,6 +20,10 @@ public sealed class CharacterLocomotion : Component
 	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
 	private readonly HashSet<int> _armBones = new();
 	private WeaponRecoil _recoil;
+	private WeaponSwing _swing;
+	private readonly MeleeUpperBody _meleeUpperBody = new();
+	private readonly Dictionary<int, Transform> _posedBones = new();
+	private bool _canPoseMelee;
 
 	// Kick at full recoil for a weapon with a strength of 1.
 	private const float RecoilTorsoLean = 4f;
@@ -161,6 +165,8 @@ public sealed class CharacterLocomotion : Component
 		}
 
 		var renderer = Controller.Renderer;
+		var meleeGrip = IsHoldingMelee ? GetAimedAttachment("hold_R") : null;
+		_posedBones.Clear();
 		foreach (var upperBodyBone in _upperBodyBones)
 		{
 			if (!renderer.TryGetBoneTransformAnimation(in upperBodyBone, out var animatedTransform))
@@ -173,6 +179,12 @@ public sealed class CharacterLocomotion : Component
 				spineTransform: spineTransform,
 				torsoRotation: torsoRotation
 			);
+			if (meleeGrip.HasValue)
+			{
+				_posedBones[upperBodyBone.Index] = rotatedTransform;
+				continue;
+			}
+
 			var isArm = _armBones.Contains(upperBodyBone.Index);
 			rotatedTransform = ApplyRecoil(
 				transform: rotatedTransform,
@@ -181,7 +193,26 @@ public sealed class CharacterLocomotion : Component
 			);
 			renderer.SceneModel.SetBoneWorldTransform(upperBodyBone.Index, rotatedTransform);
 		}
+
+		if (meleeGrip is not { } grip || _posedBones.Count != _upperBodyBones.Count)
+		{
+			return;
+		}
+
+		_meleeUpperBody.Apply(
+			bones: _posedBones,
+			grip: grip,
+			aimRotation: Rotation.FromYaw(Controller.EyeAngles.yaw),
+			pose: _swing.At(Time.Now)
+		);
+		foreach (var (index, transform) in _posedBones)
+		{
+			renderer.SceneModel.SetBoneWorldTransform(index, transform);
+		}
 	}
+
+	private bool IsHoldingMelee => _canPoseMelee && _pawn != null && !_pawn.IsDead
+		&& _pawn.EquippedWeapon?.Attack == GameWeaponAttack.Melee;
 
 	/// <summary>Kicks the upper body back for a shot. Aiming ignores it, so accuracy is unaffected.</summary>
 	public void PlayRecoil()
@@ -189,12 +220,28 @@ public sealed class CharacterLocomotion : Component
 		_recoil.Fire(Time.Now);
 	}
 
-	/// <summary>Moves an aimed hand transform to where the current recoil visibly puts it.</summary>
+	/// <summary>Sweeps the upper body and held weapon through a melee swing. Aiming ignores it.</summary>
+	public void PlaySwing(float attackInterval)
+	{
+		_swing.Start(time: Time.Now, attackInterval: attackInterval);
+	}
+
+	/// <summary>Moves an aimed hand transform to where the current recoil or swing visibly puts it.</summary>
 	public Transform ApplyHandRecoil(Transform transform)
 	{
 		if (!TryGetUpperBodyAim(out var spineTransform, out _))
 		{
 			return transform;
+		}
+
+		if (IsHoldingMelee)
+		{
+			return MeleeUpperBody.MoveGrip(
+				grip: transform,
+				spinePosition: spineTransform.Position,
+				aimRotation: Rotation.FromYaw(Controller.EyeAngles.yaw),
+				pose: _swing.At(Time.Now)
+			);
 		}
 
 		return ApplyRecoil(
@@ -480,6 +527,12 @@ public sealed class CharacterLocomotion : Component
 				_armBones.Add(bone.Index);
 			}
 		}
+
+		_canPoseMelee = _meleeUpperBody.Initialize(bones: bones, upperBodyBones: _upperBodyBones);
+		if (!_canPoseMelee)
+		{
+			Log.Error("Melee weapons require neck, upper arm, lower arm and hand bones on the player model.");
+		}
 	}
 
 	private void ReleasePlayerGraph()
@@ -507,6 +560,8 @@ public sealed class CharacterLocomotion : Component
 		_upperBodyBones.Clear();
 		_armBones.Clear();
 		_recoil = default;
+		_swing = default;
+		_canPoseMelee = false;
 	}
 
 	private static string DirectionalSequence(Vector3 velocity)

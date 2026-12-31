@@ -44,6 +44,16 @@ GamePickupPrompt {
 		color: #101218;
 	}
 
+	.pickup-glyph {
+		width: 36px;
+		height: 36px;
+		margin-right: 10px;
+		flex-shrink: 0;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
+	}
+
 	.pickup-label {
 		font-size: 14px;
 		letter-spacing: 0.5px;

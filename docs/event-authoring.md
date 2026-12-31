@@ -199,6 +199,8 @@ The existing horde supplies the surrounding danger.
 The green objective marker leads to the survivor. Within 96 units and with clear
 line of sight, press the bound **Use** key to recruit them. Rescue takes priority
 over weapon pickup when both are available; the shared prompt shows that action.
+The same action supports controller input and its glyph; keyboard prompts retain
+the keyboard binding when a controller is connected.
 The host validates the requesting player's ownership through the player RPC,
 round state, distance, sight line, life state, and unclaimed survivor. The first
 valid claim wins; repeated or competing requests cannot recruit it again.
@@ -215,6 +217,9 @@ damaged by enemy death explosions. At zero health they are removed, record
 formation. Player/companion bullets never damage other survivors or players;
 companions target only `GameEnemy`, not crates or dropships. Existing player
 projectile and enemy-projectile targeting otherwise remain unchanged.
+Player grenades also spare survivors while retaining their enemy, crate, and
+dropship targets. Enemy blasts can damage mortal recruited companions;
+companion-origin blasts affect enemies only.
 
 Each survivor independently receives a uniformly random stock pistol, rifle,
 or shotgun at spawn and retains it. Stock weapon cadence, damage, fan, projectile,

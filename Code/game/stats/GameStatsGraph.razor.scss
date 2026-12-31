@@ -79,6 +79,12 @@ GameStatsGraph {
 			background-color: #304357;
 			opacity: 1;
 		}
+
+		&.controller-focus {
+			background-color: #304357;
+			border-color: #4de38a;
+			opacity: 1;
+		}
 	}
 
 	.graph-caption, .moment-detail {
@@ -265,8 +271,8 @@ GameStatsGraph {
 		pointer-events: all;
 		cursor: pointer;
 
-		&:hover {
-			background-color: #ffffff15;
+		&:hover, &.controller-focus {
+			background-color: #ffffff30;
 		}
 	}
 }
