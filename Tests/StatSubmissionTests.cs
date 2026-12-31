@@ -72,6 +72,84 @@ internal static class StatSubmissionTests
 		throw new InvalidOperationException("A corrupt checkpoint must not produce an invalid platform delta.");
 	}
 
+	internal static void RevivalsAndLevels()
+	{
+		const string oldCheckpoint = "{\"Kills\":18,\"BossKills\":1,\"HasCompletion\":true}";
+		var previous = JsonSerializer.Deserialize<GameStatSubmission>(oldCheckpoint);
+		var next = previous.Advance(
+			kills: 18d,
+			bossKills: 1d,
+			hasCompletion: true,
+			timesRevived: 2d,
+			level: 20d
+		);
+		Check(next.Kills == previous.Kills && next.BossKills == previous.BossKills
+			&& next.HasCompletion == previous.HasCompletion,
+			"Upgrading an existing checkpoint must not replay kills or completion.");
+		Check(next.TimesRevived - previous.TimesRevived == 2d && next.Level == 20d,
+			"New revival progress and the actual peak level must be independently checkpointed.");
+		var json = JsonSerializer.Serialize(next);
+		var restored = JsonSerializer.Deserialize<GameStatSubmission>(json);
+		var stale = restored.Advance(
+			kills: 18d,
+			bossKills: 1d,
+			hasCompletion: true,
+			timesRevived: 1d,
+			level: 10d
+		);
+		Check(stale == next, "Rejoining with stale revival/level snapshots must not resubmit either stat.");
+		var continued = stale.Advance(
+			kills: 18d,
+			bossKills: 1d,
+			hasCompletion: true,
+			timesRevived: 3d,
+			level: 20d
+		);
+		Check(continued.TimesRevived - stale.TimesRevived == 1d && continued.Level == stale.Level,
+			"Another received revival must submit only its delta without repeating the peak level.");
+
+		var anotherRound = new GameStatSubmission().Advance(
+			kills: 0d,
+			bossKills: 0d,
+			hasCompletion: false,
+			timesRevived: 0d,
+			level: 10d
+		);
+		Check(anotherRound.Level == 10d && anotherRound.TimesRevived == 0d,
+			"Levels from separate runs must never be added together.");
+	}
+
+	internal static void InvalidProgress()
+	{
+		foreach (var invalid in new[] { -1d, double.NaN, double.PositiveInfinity })
+		{
+			ExpectInvalidProgress(timesRevived: invalid, level: 1d);
+			ExpectInvalidProgress(timesRevived: 0d, level: invalid);
+		}
+
+		ExpectInvalidProgress(timesRevived: 0d, level: 1.5d);
+	}
+
+	private static void ExpectInvalidProgress(double timesRevived, double level)
+	{
+		try
+		{
+			new GameStatSubmission().Advance(
+				kills: 0d,
+				bossKills: 0d,
+				hasCompletion: false,
+				timesRevived: timesRevived,
+				level: level
+			);
+		}
+		catch (ArgumentOutOfRangeException)
+		{
+			return;
+		}
+
+		throw new InvalidOperationException("Invalid revival/level progress must be rejected before persistence.");
+	}
+
 	private static void ExpectInvalid(double kills, double bossKills)
 	{
 		try

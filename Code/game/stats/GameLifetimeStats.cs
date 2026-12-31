@@ -48,11 +48,20 @@ public static class GameLifetimeStats
 			throw new JsonException("The local stats checkpoint is invalid; refusing to resubmit round totals.");
 		}
 
+		var pawn = player.GetComponent<GamePlayer>();
+		double level = player.HistoryLevels.Count > 0 ? player.HistoryLevels[^1].Value : 0d;
+		if (pawn.IsValid())
+		{
+			level = Math.Max(level, pawn.Level);
+		}
+
 		var next = previous.Advance(
 			kills: player.Get(GameStatKeys.Kills),
 			bossKills: player.Get(BossKills),
 			hasCompletion: round.State == GameState.Ended && round.BossDefeated
-				&& round.CompletionPlayers.Contains(player.OwnerSteamId)
+				&& round.CompletionPlayers.Contains(player.OwnerSteamId),
+			timesRevived: player.Get(GameStatKeys.TimesRevived),
+			level: level
 		);
 		if (next == previous)
 		{
@@ -69,6 +78,20 @@ public static class GameLifetimeStats
 		if (next.BossKills > previous.BossKills)
 		{
 			Stats.Increment(name: BossKills, amount: next.BossKills - previous.BossKills);
+		}
+
+		if (next.TimesRevived > previous.TimesRevived)
+		{
+			Stats.Increment(name: GameStatKeys.TimesRevived, amount: next.TimesRevived - previous.TimesRevived);
+		}
+
+		if (next.Level > previous.Level)
+		{
+			Stats.SetValue(
+				name: GameStatKeys.Level,
+				amount: next.Level,
+				data: null
+			);
 		}
 
 		if (next.HasCompletion && !previous.HasCompletion)

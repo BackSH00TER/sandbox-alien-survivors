@@ -7,6 +7,8 @@ var tests = new (string Name, Action Run)[]
 	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
 	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
 	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
+	("stat submission upgrades revival and single-run level checkpoints without replay", StatSubmissionTests.RevivalsAndLevels),
+	("stat submission rejects invalid revival totals and levels", StatSubmissionTests.InvalidProgress),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),

@@ -22,6 +22,14 @@ This uses established s&box `Sandbox.Services.Stats` and
 
 - `kills`: submit only newly credited kills; leaderboard uses Sum, descending.
 - `kills.enemy.Boss`: submit only newly credited boss kills; totals use Sum.
+- `times_revived`: submit only new received revivals from the existing round
+  counter; the platform definition must use Sum.
+- `level`: submit actual reached levels as individual values; the platform
+  definition must use Max, not Sum. The adapter reads `GamePlayer.Level` and
+  the last host-authored `HistoryLevels` entry, never `Get(GameStatKeys.Level)`
+  because level history is not stored in the round totals dictionary. Peak
+  levels are not added across runs. When the pawn has already been destroyed,
+  recorded level history remains available for final submission.
 - `boss_completion_seconds`: one value per connected participant per victory,
   with `players` metadata; the personal completion query uses Last.
 
@@ -64,8 +72,18 @@ updated. A stronger guarantee needs platform support, not a local imitation.
 
 Trello66 owns this adapter, existing stat instrumentation and round metadata.
 Trello115 owns achievement definitions/consumers only; it needs no new combat
-hooks. `kills` Sum is the shared platform contract. Achievement criteria and any
-additional stat publication remain separate approvals, not implicit scope here.
+hooks. `kills` Sum, `times_revived` Sum and actual `level` Max are the shared
+platform contract. The latter two are approved persistence extensions for the
+user-created achievement definitions, not new gameplay counters. Trello115 owns
+its separate life-state/manual achievement consumer and flare launcher/success
+attribution in `GameReviveFlare` plus `GamePlayer.FireReviveFlare`; Trello66 does
+not add alive-time fields or edit those hooks.
+
+The existing checkpoint format upgrades without replaying submitted kills or
+completion records; absent revival/level fields start with no submitted progress.
+Stat-mode achievement unlocking still requires the real published package and
+platform definitions. The repository alone does not establish their identity,
+correct configuration or successful ingestion.
 
 ## Validation
 
