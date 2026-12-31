@@ -8,6 +8,9 @@ weapon-only. One kit can be carried; a full slot leaves further kits unclaimed
 for teammates. No new asset, weapon variant, alien gadget or healing station is
 included.
 Collection uses the shared pickup notification and shows `+1 Sentry`.
+For testing without changing drop rates, open the debug panel with **B** and
+click **GRANT SENTRY KIT**. It grants one kit through the host's normal inventory
+path and is disabled while already carrying one. Close the panel before placing.
 
 The existing bound **Reload** action (default R) toggles a placement preview.
 Aim the cursor at the ground; green means locally valid, red means invalid.

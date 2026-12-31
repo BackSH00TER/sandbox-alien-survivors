@@ -109,6 +109,35 @@ internal static class SentryTests
 			"Sentry death removes the object without spawning a second reward or refund.");
 	}
 
+	internal static void DebugGrant()
+	{
+		var player = ReadSource("GamePlayer.cs").Replace("\r\n", "\n");
+		var isOwnerOnly = player.Contains("[Rpc.Host(NetFlags.OwnerOnly)]\n\tpublic void DebugGiveSentryKit()", StringComparison.Ordinal);
+		Check(isOwnerOnly, "A sentry debug grant must run on the host for the requesting owner.");
+
+		var tools = ReadSource("GameDebugTools.cs");
+		Check(tools.Contains("ILootCollector collector = player;", StringComparison.Ordinal)
+			&& tools.Contains("collector.AddSentryKit();", StringComparison.Ordinal),
+			"Debug grants must reuse inventory authority, active-round validation, carry limits and revision tracking.");
+
+		var panel = ReadSource("GameDebugPanel.razor");
+		Check(panel.Contains("disabled=\"@(!CanGiveSentryKit)\" onclick=@GiveSentryKit", StringComparison.Ordinal)
+			&& panel.Contains("_player.DebugGiveSentryKit();", StringComparison.Ordinal)
+			&& panel.Contains("_player.GetComponent<GameSentryDeployment>()?.HasKit != true", StringComparison.Ordinal)
+			&& panel.Contains("value8: CanGiveSentryKit", StringComparison.Ordinal),
+			"The grant button must disable when full and refresh when the carried kit changes.");
+	}
+
+	private static string ReadSource(string name)
+	{
+		var path = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "SentrySources",
+			path3: name
+		);
+		return File.ReadAllText(path);
+	}
+
 	private static void Check(bool condition, string message)
 	{
 		if (!condition)

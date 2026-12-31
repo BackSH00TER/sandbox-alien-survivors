@@ -878,6 +878,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void DebugGiveSentryKit()
+	{
+		GameDebugTools.GiveSentryKit(this);
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
 	public void DebugSpawnCrate()
 	{
 		GameDebugTools.SpawnCrate(this);
