@@ -120,6 +120,14 @@ bullets to the weapon's normal pellet count on success. Extra bullets keep the w
 its fan (up to 120 degrees) instead of packing it tighter. The shotgun fires 7 pellets
 across 50 degrees; weapons with no spread fire bonus bullets along the same line.
 Its chance caps at 100%, but bullet count continues growing.
+
+Melee weapons (`Attack = Melee`, such as the baseball bat) hit the nearest
+`SwingTargets` targets within `SwingDegrees` and `Range`, measured to the target's
+hitbox. Walls block a swing; crates and other enemies do not. One swing rolls
+upgrades once, like one bullet, and applies them to every target hit. Each bonus
+bullet widens the swing by 30 degrees (up to a full circle) and adds one target;
+a piercing roll adds its extra targets.
+
 Power Shot always doubles all bullet damage in an eligible trigger pull,
 then resets the interval. It does not roll a random chance. Only actual trigger
 pulls count, not pellets or bonus bullets; progress starts after acquiring the
@@ -340,14 +348,14 @@ modifier/event rarity tables and weapon-only crates remain unchanged.
 | Health | 45% | 57.142857% (4/7) | 33.75% | 42.857143% (3/7) |
 | Reroll dice | 45% | 21.428571% (3/14) | 33.75% | 16.071429% (9/56) |
 | Revive flare | 0% | 0% | 25% | 25% |
-| Rifle / shotgun | 0% | 0% | 0% | 0% |
+| Rifle / shotgun / baseball bat | 0% | 0% | 0% | 0% |
 
 For any contextual flare chance `f`, armor and dice each receive
 `(1 - f) * 3 / 14`; health receives `(1 - f) * 4 / 7`.
 These are per-item rates, not
 the probability of at least one armor pickup in a multi-item crate. Supply crates
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
-the separate `RollWeapon` pool (50% rifle / 50% shotgun, no armor or flares).
+the separate `RollWeapon` pool (one third each for rifle, shotgun and baseball bat, no armor or flares).
 Normal enemies drop XP only; explicit dropship reward counts and debug-spawned
 armor bypass the random supply draw and remain unchanged. Armor remains
 uncapped for gameplay, subject to integer capacity and the existing boosted

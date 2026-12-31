@@ -19,11 +19,14 @@ public sealed class CharacterLocomotion : Component
 	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
 	private readonly HashSet<int> _armBones = new();
 	private WeaponRecoil _recoil;
+	private WeaponSwing _swing;
 
 	// Kick at full recoil for a weapon with a strength of 1.
 	private const float RecoilTorsoLean = 4f;
 	private const float RecoilArmLift = 4f;
 	private const float RecoilArmPush = 7f;
+	// How far the torso follows the arms through a melee swing.
+	private const float SwingTorsoShare = 0.5f;
 
 	// Slow motion, as if the UFO beam is holding the character up.
 	private const float FallPlaybackRate = 0.4f;
@@ -187,7 +190,13 @@ public sealed class CharacterLocomotion : Component
 		_recoil.Fire(Time.Now);
 	}
 
-	/// <summary>Moves an aimed hand transform to where the current recoil visibly puts it.</summary>
+	/// <summary>Sweeps the upper body and held weapon through a melee swing. Aiming ignores it.</summary>
+	public void PlaySwing(float attackInterval)
+	{
+		_swing.Start(time: Time.Now, attackInterval: attackInterval);
+	}
+
+	/// <summary>Moves an aimed hand transform to where the current recoil or swing visibly puts it.</summary>
 	public Transform ApplyHandRecoil(Transform transform)
 	{
 		if (!TryGetUpperBodyAim(out var spineTransform, out _))
@@ -208,6 +217,17 @@ public sealed class CharacterLocomotion : Component
 		bool isArm
 	)
 	{
+		if (_player.EquippedWeapon?.Attack == GameWeaponAttack.Melee)
+		{
+			var swingAngle = _swing.Angle(Time.Now) * (isArm ? 1f : SwingTorsoShare);
+			var swingPivot = new Transform(spinePosition);
+			return RotateUpperBodyTransform(
+				transform: transform,
+				spineTransform: swingPivot,
+				torsoRotation: Rotation.FromYaw(swingAngle)
+			);
+		}
+
 		var amount = _recoil.Amount(Time.Now) * (_player.EquippedWeapon?.Recoil ?? 0f);
 		if (amount <= 0f)
 		{

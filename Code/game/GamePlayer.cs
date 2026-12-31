@@ -730,6 +730,16 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			stacks: ModifierStacks,
 			shotsSincePowerShot: ref _shotsSincePowerShot
 		);
+		if (EquippedWeapon.Attack == GameWeaponAttack.Melee)
+		{
+			SwingWeapon(
+				forward: forward,
+				bonusBullets: extraBullets,
+				damageMultiplier: damageMultiplier
+			);
+			return;
+		}
+
 		for (var i = 0; i < bulletCount; i++)
 		{
 			var angle = GameShotModifiers.BulletAngle(
@@ -751,6 +761,29 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		PlayFire((int)EquippedWeapon.HoldType);
+	}
+
+	private void SwingWeapon(
+		Vector3 forward,
+		int bonusBullets,
+		float damageMultiplier
+	)
+	{
+		var swingDegrees = MeleeArc.SwingDegrees(baseDegrees: EquippedWeapon.SwingDegrees, bonusBullets: bonusBullets);
+		GameMeleeAttack.Swing(
+			player: this,
+			weapon: EquippedWeapon,
+			forward: forward,
+			swingDegrees: swingDegrees,
+			bonusBullets: bonusBullets,
+			damageMultiplier: damageMultiplier
+		);
+		PlaySwing(
+			forward: forward,
+			range: EffectiveAttackRange,
+			swingDegrees: swingDegrees,
+			attackInterval: EffectiveAttackInterval
+		);
 	}
 
 	/// <summary>The shooter detects its own hits so they match what it sees; the host applies the results.</summary>
@@ -930,6 +963,31 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Controller.Renderer.Set("holdtype", holdType);
 		Controller.Renderer.Set("b_attack", true);
 		GetComponent<CharacterLocomotion>()?.PlayRecoil();
+	}
+
+	[Rpc.Broadcast(NetFlags.OwnerOnly)]
+	private void PlaySwing(
+		Vector3 forward,
+		float range,
+		float swingDegrees,
+		float attackInterval
+	)
+	{
+		var fireSound = EquippedWeapon?.FireSound;
+		if (fireSound != null)
+		{
+			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+		}
+
+		GetComponent<CharacterLocomotion>()?.PlaySwing(attackInterval);
+		var duration = System.MathF.Min(WeaponSwing.MaximumDuration, attackInterval);
+		MeleeSwingVisual.Spawn(
+			player: this,
+			forward: forward,
+			range: range,
+			swingDegrees: swingDegrees,
+			duration: duration
+		);
 	}
 
 	protected override void OnPreRender()
