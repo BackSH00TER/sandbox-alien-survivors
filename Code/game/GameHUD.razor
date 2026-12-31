@@ -62,6 +62,8 @@
 	{
 		<GameScoreboard />
 	}
+
+	<GamePauseMenu />
 </root>
 
 @code
@@ -70,7 +72,7 @@
 	private bool _isHoveringModifier;
 	private bool _hasStickReticle;
 	private bool ShowScoreboard => ScoreboardPreview.IsActive || GamePlayerStats.HasRoundEnded(Scene);
-	private bool ShowCustomCursor => !ShowScoreboard && LocalPlayer.IsValid() && !LocalPlayer.IsRoundOver
+	private bool ShowCustomCursor => !ShowScoreboard && !GamePauseMenu.IsOpen && LocalPlayer.IsValid() && !LocalPlayer.IsRoundOver
 		&& (!ControllerInput.IsActive || _hasStickReticle);
 	private string CursorLeft => _cursorPosition.x.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
 	private string CursorTop => _cursorPosition.y.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
@@ -96,6 +98,7 @@
 
 	protected override void OnUpdate()
 	{
+		GamePauseMenu.UpdateToggle();
 		_hasStickReticle = false;
 		if (ControllerInput.IsActive)
 		{
