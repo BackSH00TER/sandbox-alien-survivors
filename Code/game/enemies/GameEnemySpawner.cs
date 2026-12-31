@@ -105,7 +105,7 @@ public sealed class GameEnemySpawner : Component
 			return false;
 		}
 
-		var kind = dueSpawn == 1 ? MinibossAttackKind.SplitArc : MinibossAttackKind.FanVolley;
+		var kind = MinibossAttackRules.PromotionKind(manager.Round.RoundId, dueSpawn);
 		var enemy = SpawnAt(
 			spawnPosition: position,
 			prefab: EnemyPrefab,
@@ -337,13 +337,32 @@ public sealed class GameEnemySpawner : Component
 		if (minibossKind.HasValue)
 		{
 			component.IsMiniboss = true;
-			component.MaxHealth = 180f;
+			component.MaxHealth = minibossKind == MinibossAttackKind.ArmoredBruiser ? 240f : 180f;
 			component.ExperienceDrop = 12;
-			component.MoveSpeed = 80f;
-			var attack = enemy.AddComponent<GameMinibossAttack>();
-			attack.Kind = minibossKind.Value;
-			enemy.Name = minibossKind.Value == MinibossAttackKind.SplitArc
-				? "Split Arc Miniboss (Temporary Model)" : "Fan Volley Miniboss (Temporary Model)";
+			component.MoveSpeed = minibossKind == MinibossAttackKind.ArmoredBruiser ? 55f : 80f;
+			if (minibossKind == MinibossAttackKind.ArmoredBruiser)
+			{
+				component.Armor = 18;
+				component.HitStaggerDuration = 0f;
+			}
+
+			if (minibossKind == MinibossAttackKind.ShieldBearer)
+			{
+				component.HitStaggerDuration = 0f;
+			}
+
+			if (minibossKind is MinibossAttackKind.SplitArc or MinibossAttackKind.FanVolley)
+			{
+				var attack = enemy.AddComponent<GameMinibossAttack>();
+				attack.Kind = minibossKind.Value;
+			}
+			else
+			{
+				var ability = enemy.AddComponent<GameMinibossAbility>();
+				ability.Kind = minibossKind.Value;
+			}
+
+			enemy.Name = $"{minibossKind.Value} Miniboss (Temporary Model)";
 		}
 
 		if (fromDropship)

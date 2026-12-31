@@ -78,6 +78,65 @@ internal static class MinibossAttackTests
 		ExpectInvalid(() => MinibossAttackRules.VolleyYaw(3));
 	}
 
+	public static void RosterSelection()
+	{
+		var selected = new System.Collections.Generic.HashSet<MinibossAttackKind>();
+		for (var seed = 0; seed < 49; seed++)
+		{
+			var bytes = new byte[16];
+			bytes[0] = (byte)seed;
+			var roundId = new Guid(bytes);
+			var first = MinibossAttackRules.PromotionKind(roundId, 1);
+			var second = MinibossAttackRules.PromotionKind(roundId, 2);
+			Check(first != second, "A round cannot promote the same miniboss twice.");
+			Check(first == MinibossAttackRules.PromotionKind(roundId, 1)
+				&& second == MinibossAttackRules.PromotionKind(roundId, 2),
+				"Promotion types survive a host resume without new random draws.");
+			selected.Add(first);
+			selected.Add(second);
+		}
+
+		Check(selected.SetEquals(Enum.GetValues<MinibossAttackKind>()), "Every approved kind can appear in the two-opportunity roster.");
+		ExpectInvalid(() => MinibossAttackRules.PromotionKind(Guid.Empty, 0));
+		ExpectInvalid(() => MinibossAttackRules.PromotionKind(Guid.Empty, 3));
+	}
+
+	public static void EscapeAndShieldRules()
+	{
+		Check(!MinibossAttackRules.ShouldTeleport(0.71f, 0), "The first escape cannot start above seventy percent health.");
+		Check(MinibossAttackRules.ShouldTeleport(0.7f, 0), "The first escape begins at seventy percent.");
+		Check(!MinibossAttackRules.ShouldTeleport(0.36f, 1), "The second escape cannot repeat at the first threshold.");
+		Check(MinibossAttackRules.ShouldTeleport(0.35f, 1), "The second escape begins at thirty-five percent.");
+		Check(!MinibossAttackRules.ShouldTeleport(0.1f, 2), "A hunter has at most two escapes.");
+		Check(!MinibossAttackRules.ShouldTeleport(0f, 0)
+			&& !MinibossAttackRules.ShouldTeleport(float.NaN, 0), "Dead or invalid hunters cannot escape.");
+		Check(MinibossAttackRules.ExtractionInterruptDamage(1) == 20f
+			&& MinibossAttackRules.ExtractionInterruptDamage(2) == 40f
+			&& MinibossAttackRules.ExtractionInterruptDamage(10) == 80f,
+			"Extraction interruptions scale with living players but remain bounded.");
+		ExpectInvalid(() => MinibossAttackRules.ExtractionInterruptDamage(0));
+		Check(MinibossAttackRules.ShieldBlocks(
+			facingDot: 0.5f,
+			damageType: GameDamageType.Physical,
+			isRaised: true
+		), "A raised shield covers its inclusive frontal arc.");
+		Check(!MinibossAttackRules.ShieldBlocks(
+			facingDot: 0.49f,
+			damageType: GameDamageType.Physical,
+			isRaised: true
+		), "Flanking gets around the shield.");
+		Check(!MinibossAttackRules.ShieldBlocks(
+			facingDot: 1f,
+			damageType: GameDamageType.Explosive,
+			isRaised: true
+		), "Explosions counter frontal shielding.");
+		Check(!MinibossAttackRules.ShieldBlocks(
+			facingDot: 1f,
+			damageType: GameDamageType.Physical,
+			isRaised: false
+		), "Windup and recovery expose the shield bearer.");
+	}
+
 	private static bool ArcContains(
 		float distance,
 		float yaw,

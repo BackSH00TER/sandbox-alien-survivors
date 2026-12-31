@@ -7,6 +7,8 @@ var tests = new (string Name, Action Run)[]
 	("miniboss promotions are bounded, ordered and resume without duplicates", MinibossAttackTests.Promotions),
 	("miniboss split arcs sweep both curves while leaving a body-sized dodge gap", MinibossAttackTests.ArcFootprint),
 	("miniboss fan volley leaves symmetric dodge lanes", MinibossAttackTests.VolleyLanes),
+	("miniboss roster selects distinct repeatable kinds without extra spawns", MinibossAttackTests.RosterSelection),
+	("miniboss escape thresholds, extraction interrupts and shield counters are bounded", MinibossAttackTests.EscapeAndShieldRules),
 	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
 	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
 	("sentry debug grants retain host authority, carry limits and menu refresh", SentryTests.DebugGrant),

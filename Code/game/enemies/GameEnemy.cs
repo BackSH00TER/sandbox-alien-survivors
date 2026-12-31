@@ -3,7 +3,14 @@ using Sandbox;
 /// <summary>Shared enemy lifecycle and default melee combat. Variants override only their specialized behavior.</summary>
 public class GameEnemy : GameEntity
 {
-	public override bool CanTakeDamage => Health > 0f && !IsDescending;
+	public override bool CanTakeDamage
+	{
+		get
+		{
+			var ability = GetComponent<GameMinibossAbility>();
+			return Health > 0f && !IsDescending && (!ability.IsValid() || !ability.Active || !ability.IsHidden);
+		}
+	}
 	[Sync(SyncFlags.FromHost)] private float SlowEndTime { get; set; }
 	public float MovementMultiplier => Time.Now < SlowEndTime ? GameShotModifiers.SlowMultiplier : 1f;
 
@@ -271,6 +278,13 @@ public class GameEnemy : GameEntity
 			: float.PositiveInfinity;
 		var minibossAttack = GetComponent<GameMinibossAttack>();
 		if (minibossAttack.IsValid() && minibossAttack.Active && minibossAttack.TryAttack(_pursuitTarget))
+		{
+			CancelMeleeAttack();
+			return;
+		}
+
+		var minibossAbility = GetComponent<GameMinibossAbility>();
+		if (minibossAbility.IsValid() && minibossAbility.Active && minibossAbility.TryAttack(_pursuitTarget))
 		{
 			CancelMeleeAttack();
 			return;
@@ -613,7 +627,28 @@ public class GameEnemy : GameEntity
 			minibossAttack.Cancel();
 		}
 
+		var minibossAbility = GetComponent<GameMinibossAbility>();
+		if (minibossAbility.IsValid())
+		{
+			minibossAbility.Cancel();
+		}
+
 		CancelMeleeAttack();
+	}
+
+	protected override bool BlocksIncomingDamage(GameEntity attacker, GameDamageType type)
+	{
+		var ability = GetComponent<GameMinibossAbility>();
+		return ability.IsValid() && ability.Active && ability.BlocksDamage(attacker: attacker, type: type);
+	}
+
+	protected override void OnDamageApplied(float healthDamage, int armorSpent)
+	{
+		var ability = GetComponent<GameMinibossAbility>();
+		if (ability.IsValid() && ability.Active)
+		{
+			ability.DamageApplied(healthDamage: healthDamage, armorSpent: armorSpent);
+		}
 	}
 
 	private void CancelMeleeAttack()

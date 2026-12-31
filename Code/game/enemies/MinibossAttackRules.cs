@@ -3,7 +3,12 @@ using System;
 public enum MinibossAttackKind
 {
 	SplitArc = 0,
-	FanVolley = 1
+	FanVolley = 1,
+	ArmoredBruiser = 2,
+	TeleportHunter = 3,
+	Extraction = 4,
+	Burrower = 5,
+	ShieldBearer = 6
 }
 
 /// <summary>Fixed, bounded promotions and shared attack geometry; no extra random draws.</summary>
@@ -23,6 +28,49 @@ public static class MinibossAttackRules
 	public const float VolleyRange = 600f;
 	public const float VolleySpeed = 240f;
 	public const float VolleySpreadDegrees = 22f;
+	public const int RosterSize = 7;
+	public const float ExtractionTriggerFraction = 0.4f;
+	public const float ExtractionHealFraction = 0.25f;
+
+	public static MinibossAttackKind PromotionKind(Guid roundId, int opportunity)
+	{
+		if (opportunity < 1 || opportunity > 2)
+		{
+			throw new ArgumentOutOfRangeException(nameof(opportunity));
+		}
+
+		var bytes = roundId.ToByteArray();
+		var seed = (uint)(bytes[0] | bytes[1] << 8 | bytes[2] << 16 | bytes[3] << 24);
+		var first = (int)(seed % RosterSize);
+		var step = 1 + (int)((seed / RosterSize) % (RosterSize - 1));
+		return (MinibossAttackKind)(opportunity == 1 ? first : (first + step) % RosterSize);
+	}
+
+	public static bool ShouldTeleport(float healthFraction, int escapes)
+	{
+		return float.IsFinite(healthFraction) && healthFraction > 0f
+			&& escapes >= 0 && escapes < 2 && healthFraction <= (escapes == 0 ? 0.7f : 0.35f);
+	}
+
+	public static float ExtractionInterruptDamage(int livingPlayers)
+	{
+		if (livingPlayers < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(livingPlayers));
+		}
+
+		return MathF.Min(80f, 20f * livingPlayers);
+	}
+
+	public static bool ShieldBlocks(
+		float facingDot,
+		GameDamageType damageType,
+		bool isRaised
+	)
+	{
+		return isRaised && damageType == GameDamageType.Physical
+			&& float.IsFinite(facingDot) && facingDot >= 0.5f;
+	}
 
 	public static int DueSpawn(float elapsedSeconds, int completedSpawns)
 	{
