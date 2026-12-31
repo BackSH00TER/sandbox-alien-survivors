@@ -37,6 +37,20 @@ public sealed class GamePlayerStats : Component
 
 	public float Get(string key) => Values.TryGetValue(key, out float value) ? value : 0f;
 
+	/// <summary>Copies the results for the end of round scoreboard.</summary>
+	public ScoreboardPlayer ToScoreboardPlayer()
+	{
+		return new ScoreboardPlayer
+		{
+			Name = PlayerName,
+			IsLocal = !IsProxy,
+			Totals = Values.ToDictionary(pair => pair.Key, pair => pair.Value),
+			Buckets = HistoryBuckets.ToList(),
+			Moments = HistoryMoments.ToList(),
+			Levels = HistoryLevels.ToList()
+		};
+	}
+
 	/// <summary>Changes whenever any stat changes, so UI can tell when to redraw.</summary>
 	public int ContentHash()
 	{
