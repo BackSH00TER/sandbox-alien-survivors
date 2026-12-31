@@ -34,12 +34,6 @@
 							<div class="rank-after">@(ownedPicks + 1 >= definition.MaxPicks ? "MAX" : (ownedPicks + 1).ToString())</div>
 						}
 					</div>
-					<div class="modifier-pips">
-						@for (int pip = 0; pip < PipCount(definition: definition, ownedPicks: ownedPicks); pip++)
-						{
-							<div class="pip @PipClass(pip: pip, ownedPicks: ownedPicks)"></div>
-						}
-					</div>
 					<div class="modifier-type">
 						<div class="modifier-icon">@definition.Icon</div>
 						@if (definition.Category != ModifierCategory.Other)
@@ -48,6 +42,12 @@
 						}
 					</div>
 					<div class="modifier-rarity">@definition.Rarity</div>
+					<div class="modifier-pips">
+						@for (int pip = 0; pip < PipCount(definition: definition, ownedPicks: ownedPicks); pip++)
+						{
+							<div class="pip @PipClass(pip: pip, ownedPicks: ownedPicks)"></div>
+						}
+					</div>
 					<div class="modifier-name">@definition.Name</div>
 					<div class="modifier-stat">
 						<div class="stat-before">@stat.Before</div>
