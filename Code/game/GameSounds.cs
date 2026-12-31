@@ -12,6 +12,9 @@ public static class GameSounds
 	public const string PlayerDeath = "sounds/player_death.sound";
 	public const string PlayerRevive = "sounds/player_revive.sound";
 	public const string Explosion = "sounds/explosion.sound";
+	public const string GrenadeThrow = "sounds/grenade_throw.sound";
+	public const string GrenadeBounce = "sounds/grenade_bounce.sound";
+	public const string GrenadeStick = "sounds/grenade_stick.sound";
 	public const string CrateBreak = "sounds/crate_break.sound";
 	public const string LootPickup = "sounds/loot_pickup.sound";
 	public const string ExperiencePickup = "sounds/xp_pickup.sound";

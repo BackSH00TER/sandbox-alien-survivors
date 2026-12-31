@@ -1,10 +1,11 @@
 using Sandbox;
+using Sandbox.Navigation;
 
 public sealed class GameCrateSpawner : Component
 {
-	[Property, Range(1, 50), Description("Maximum live crates. Each broken crate frees one slot after the respawn delay.")] public int MaxCrates { get; set; } = 5;
+	[Property, Range(1, 50), Description("Live crates in the reference spawn area. Larger connected maps scale this density up to 50.")] public int MaxCrates { get; set; } = 5;
 	[Property, Range(0.1f, 120f), Description("Delay after a crate breaks, independent of when its loot is collected.")] public float RespawnDelay { get; set; } = 10f;
-	[Property, Range(100f, 5000f)] public float SpawnRadius { get; set; } = 900f;
+	[Property, Range(100f, 5000f), Description("Reference radius for crate density, not a placement boundary.")] public float SpawnRadius { get; set; } = 900f;
 	[Property] public GameWeaponDefinition Rifle { get; set; }
 	[Property] public GameWeaponDefinition Shotgun { get; set; }
 
@@ -23,6 +24,9 @@ public sealed class GameCrateSpawner : Component
 	}
 
 	private readonly List<Slot> _slots = new();
+	private CrateSpawnCoverage _coverage;
+	private Vector3 _coverageOrigin;
+	private float _coverageRetryAt;
 	private bool _spawnFailureLogged;
 
 	protected override void OnStart()
@@ -43,11 +47,6 @@ public sealed class GameCrateSpawner : Component
 			Enabled = false;
 			return;
 		}
-
-		for (var i = 0; i < MaxCrates; i++)
-		{
-			_slots.Add(new Slot());
-		}
 	}
 
 	protected override void OnUpdate()
@@ -61,6 +60,17 @@ public sealed class GameCrateSpawner : Component
 		if (manager != null && manager.State != GameState.InProgress)
 		{
 			return;
+		}
+
+		if (!PrepareCoverage())
+		{
+			return;
+		}
+
+		var targetCount = _coverage.GetCrateCount(referenceCount: MaxCrates, referenceRadius: SpawnRadius);
+		while (_slots.Count < targetCount)
+		{
+			_slots.Add(new Slot());
 		}
 
 		foreach (var slot in _slots)
@@ -98,7 +108,7 @@ public sealed class GameCrateSpawner : Component
 			}
 			else if (!_spawnFailureLogged)
 			{
-				Log.Warning("CrateSpawner could not find clear ground within its radius; retrying in one second.");
+				Log.Warning("CrateSpawner could not find clear connected ground; retrying in one second.");
 				_spawnFailureLogged = true;
 			}
 
@@ -132,20 +142,21 @@ public sealed class GameCrateSpawner : Component
 
 	internal bool TryFindPosition(out Vector3 position)
 	{
+		position = default;
+		if (!PrepareCoverage())
+		{
+			return false;
+		}
+
 		for (var attempt = 0; attempt < 24; attempt++)
 		{
-			var angle = Game.Random.Float(0f, System.MathF.PI * 2f);
-			var distance = SpawnRadius * System.MathF.Sqrt(Game.Random.Float(0f, 1f));
-			var candidate = WorldPosition + new Vector3(System.MathF.Cos(angle), System.MathF.Sin(angle), 0f) * distance;
-			var ground = Scene.Trace.FromTo(candidate + Vector3.Up * 512f, candidate - Vector3.Up * 2000f)
-				.IgnoreDynamic().Run();
-			if (!ground.Hit || ground.StartedSolid || ground.Normal.z < 0.9f
-				|| (ground.GameObject.IsValid() && ground.GameObject.GetComponentInParent<GameEntity>().IsValid()))
+			var cellIndex = Game.Random.Int(0, _coverage.RemainingCellCount - 1);
+			var cell = _coverage.TakeCell(cellIndex);
+			if (!TryFindNavigableGround(cell, out var candidate))
 			{
 				continue;
 			}
 
-			candidate = ground.EndPosition;
 			var hasNearbyCrate = Scene.GetAllComponents<GameSupplyCrate>()
 				.Any(crate => (crate.WorldPosition - candidate).Length < 100f);
 			if (hasNearbyCrate)
@@ -167,8 +178,12 @@ public sealed class GameCrateSpawner : Component
 				continue;
 			}
 
-			var bounds = new BBox(new Vector3(-21f, -21f, 1f), new Vector3(21f, 21f, 46f));
-			var clearance = Scene.Trace.Box(bounds, candidate, candidate).Run();
+			var bounds = ClearanceBounds;
+			var clearance = Scene.Trace.Box(
+				bbox: bounds,
+				from: candidate,
+				to: candidate
+			).Run();
 			if (clearance.Hit || clearance.StartedSolid)
 			{
 				continue;
@@ -180,5 +195,157 @@ public sealed class GameCrateSpawner : Component
 
 		position = default;
 		return false;
+	}
+
+	private static BBox ClearanceBounds
+	{
+		get
+		{
+			var minimum = new Vector3(
+				x: -21f,
+				y: -21f,
+				z: 1f
+			);
+			var maximum = new Vector3(
+				x: 21f,
+				y: 21f,
+				z: 64f
+			);
+			return new BBox(minimum, maximum);
+		}
+	}
+
+	private bool PrepareCoverage()
+	{
+		if (Time.Now < _coverageRetryAt)
+		{
+			return false;
+		}
+
+		if (!Scene.NavMesh.IsEnabled)
+		{
+			if (!_spawnFailureLogged)
+			{
+				Log.Warning("CrateSpawner requires an enabled navigation mesh; retrying in one second.");
+				_spawnFailureLogged = true;
+			}
+
+			_coverageRetryAt = Time.Now + 1f;
+			return false;
+		}
+
+		if (Scene.NavMesh.IsGenerating || Scene.NavMesh.IsDirty)
+		{
+			_coverage = null;
+			return false;
+		}
+
+		if (_coverage == null)
+		{
+			var spawn = Scene.GetAllComponents<SpawnPoint>().FirstOrDefault();
+			_coverageOrigin = spawn.IsValid() ? spawn.WorldPosition : WorldPosition;
+			var bounds = Scene.NavMesh.Bounds;
+			if (!float.IsFinite(bounds.Size.x) || !float.IsFinite(bounds.Size.y)
+				|| bounds.Size.x <= 0f || bounds.Size.y <= 0f)
+			{
+				if (!_spawnFailureLogged)
+				{
+					Log.Warning("CrateSpawner requires valid navigation bounds; retrying in one second.");
+					_spawnFailureLogged = true;
+				}
+
+				_coverageRetryAt = Time.Now + 1f;
+				return false;
+			}
+
+			_coverage = new CrateSpawnCoverage(bounds);
+		}
+
+		_coverage.Advance(budget: 16, resolve: TryFindNavigableGround);
+		if (!_coverage.IsComplete)
+		{
+			return false;
+		}
+
+		if (_coverage.Positions.Count == 0)
+		{
+			if (!_spawnFailureLogged)
+			{
+				Log.Warning("CrateSpawner found no reachable navigation ground; retrying in one second.");
+				_spawnFailureLogged = true;
+			}
+
+			_coverage = null;
+			_coverageRetryAt = Time.Now + 1f;
+			return false;
+		}
+
+		return true;
+	}
+
+	private bool TryFindNavigableGround(BBox bounds, out Vector3 ground)
+	{
+		ground = default;
+		var point = Scene.NavMesh.GetRandomPoint(bounds);
+		if (!point.HasValue)
+		{
+			return false;
+		}
+
+		var pathRequest = new CalculatePathRequest
+		{
+			Start = _coverageOrigin,
+			Target = point.Value
+		};
+		var path = Scene.NavMesh.CalculatePath(pathRequest);
+		if (path.Status != NavMeshPathStatus.Complete
+			|| !TryFindGround(
+				candidate: point.Value,
+				up: 8f,
+				down: 32f,
+				ground: out ground
+			))
+		{
+			return false;
+		}
+
+		for (var x = -20f; x <= 20f; x += 40f)
+		{
+			for (var y = -20f; y <= 20f; y += 40f)
+			{
+				var offset = new Vector3(
+					x: x,
+					y: y,
+					z: 0f
+				);
+				var corner = ground + offset;
+				if (!TryFindGround(
+					candidate: corner,
+					up: 4f,
+					down: 4f,
+					ground: out _
+				))
+				{
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	private bool TryFindGround(
+		Vector3 candidate,
+		float up,
+		float down,
+		out Vector3 ground
+	)
+	{
+		var start = candidate + Vector3.Up * up;
+		var end = candidate - Vector3.Up * down;
+		var trace = Scene.Trace.FromTo(start, end).IgnoreDynamic().Run();
+		ground = trace.EndPosition;
+		return trace.Hit && !trace.StartedSolid && trace.Normal.z >= 0.9f
+			&& (!trace.GameObject.IsValid() || !trace.GameObject.GetComponentInParent<GameEntity>().IsValid());
 	}
 }

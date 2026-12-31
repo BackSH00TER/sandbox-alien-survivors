@@ -8,6 +8,8 @@ public enum GameState
 
 public sealed class GameManager : Component, IGameEventWorld
 {
+	public const string BossDefeatedMoment = "Boss defeated";
+
 	[Group("Game Settings"), Description("Ends the game as soon as every player is dead, since nobody is left to fire a revive flare. Turn off while debugging revives.")][Property] public bool ShouldEndWhenAllDead { get; set; } = true;
 	public GameState State => Round.IsValid() ? Round.State : GameState.InProgress;
 
@@ -199,7 +201,7 @@ public sealed class GameManager : Component, IGameEventWorld
 				Occurred = true
 			};
 			_nextEventAttempts.Remove(i);
-			RecordRoundMoment(definition.ArrivalMoment ?? $"{definition.Label} arrived");
+			RecordRoundMoment(definition.ArrivalLabel);
 		}
 	}
 
@@ -239,7 +241,7 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
-		RecordRoundMoment("Boss defeated");
+		RecordRoundMoment(BossDefeatedMoment);
 		var participants = Scene.GetAllComponents<GamePlayer>()
 			.Where(player => player.Active && player.GameObject.Network.Owner is { IsActive: true })
 			.Select(player => (ulong)player.GameObject.Network.Owner.SteamId)

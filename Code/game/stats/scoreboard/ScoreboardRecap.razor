@@ -1,0 +1,44 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	<div class="tabs">
+		<button class="tab @(!_showTimeline ? "selected" : "")" @onclick="@(() => _showTimeline = false)">Summary</button>
+		<button class="tab @(_showTimeline ? "selected" : "")" @onclick="@(() => _showTimeline = true)">Timeline</button>
+	</div>
+	@if (_showTimeline)
+	{
+		<ScoreboardTimeline Round="@Round" />
+	}
+	else
+	{
+		<div class="recap-summary">
+			<ScoreboardStandings Round="@Round" />
+			<div class="recap-awards">
+				@foreach (var player in Round.Players)
+				{
+					var award = Round.Awards[player];
+					<div class="recap-award rise" style="animation-delay: 0.9s;">
+						<div class="icon">@award.Icon</div>
+						<div class="recap-award-text">
+							<div>@award.Title</div>
+							<div class="recap-award-player" style="color: @player.Color;">@player.Name</div>
+							<div class="caption">@award.Reason</div>
+						</div>
+					</div>
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private bool _showTimeline;
+
+	public ScoreboardRound Round { get; set; }
+
+	protected override int BuildHash() => System.HashCode.Combine(Round.Version, _showTimeline);
+}

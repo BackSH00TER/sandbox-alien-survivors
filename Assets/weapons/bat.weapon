@@ -1,0 +1,27 @@
+{
+  "DisplayName": "Baseball Bat",
+  "Attack": "Melee",
+  "SwingDegrees": 130,
+  "SwingTargets": 4,
+  "FireRate": 1.5,
+  "BulletsPerShot": 1,
+  "SpreadDegrees": 0,
+  "Damage": 24,
+  "Range": 110,
+  "ProjectileSpeed": 450,
+  "ProjectileRadius": 2,
+  "Recoil": 0,
+  "HoldType": "Swing",
+  "FireSound": "sounds/weapon_bat.sound",
+  "WorldModel": {
+    "Id": "c4fc2595-d4f4-4386-bd0c-f2cb84579b90",
+    "Path": "models/weapons/mod_weapon_bat.vmdl"
+  },
+  "HoldOffset": {
+    "Position": "0,0,3",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1"
+  },
+  "__references": [],
+  "__version": 0
+}

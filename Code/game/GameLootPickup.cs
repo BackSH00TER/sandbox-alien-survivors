@@ -190,10 +190,14 @@ public sealed class GameLootPickup : Component
 			}
 
 			var definition = Definition;
+			var heldBefore = definition.GetHeld?.Invoke(player) ?? 0f;
 			if (!definition.Collect(player, definition.Amount))
 			{
 				continue;
 			}
+
+			var heldAfter = definition.GetHeld?.Invoke(player) ?? 0f;
+			player.ShowPickupText(kind: Kind, gained: heldAfter - heldBefore);
 
 			Claimed = true;
 			GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
@@ -245,9 +249,27 @@ public sealed class GameLootPickup : Component
 			return false;
 		}
 
-		var trace = Scene.Trace.FromTo(player.WorldPosition + Vector3.Up * 36f, WorldPosition)
-			.IgnoreGameObjectHierarchy(player.GameObject).IgnoreGameObjectHierarchy(GameObject).Run();
-		return !trace.Hit && !trace.StartedSolid;
+		return HasClearPath(player);
+	}
+
+	// Only the world blocks loot. Enemies, corpses, teammates and crates are often in the way, so they are ignored.
+	private bool HasClearPath(GamePlayer player)
+	{
+		var hits = Scene.Trace.FromTo(player.WorldPosition + Vector3.Up * 36f, WorldPosition)
+			.IgnoreGameObjectHierarchy(player.GameObject)
+			.IgnoreGameObjectHierarchy(GameObject)
+			.WithoutTags(GameEntity.EnemyRagdollCollisionTag)
+			.RunAll();
+		foreach (var hit in hits)
+		{
+			var entity = hit.GameObject.IsValid() ? hit.GameObject.GetComponentInParent<GameEntity>() : null;
+			if (!entity.IsValid())
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private bool GameInProgress()

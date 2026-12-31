@@ -95,6 +95,79 @@ internal static class PlayerAimTests
 		}
 	}
 
+	internal static void Stick()
+	{
+		var directions = new (Vector2 Stick, float Yaw)[]
+		{
+			(new Vector2(0f, -1f), 0f),
+			(new Vector2(-1f, 0f), 90f),
+			(new Vector2(1f, 0f), -90f),
+			(new Vector2(0.7f, 0.7f), -135f)
+		};
+		foreach (var (stick, expected) in directions)
+		{
+			var yaw = Turn(
+				yaw: 10f,
+				stick: stick,
+				maxTurn: 360f
+			);
+			Near(yaw, expected);
+		}
+
+		var up = new Vector2(0f, -1f);
+		var rotated = PlayerAim.TurnTowardStick(
+			yaw: 0f,
+			stick: up,
+			cameraYaw: 90f,
+			maxTurn: 360f
+		);
+		Near(rotated, 90f);
+	}
+
+	internal static void StickSpeed()
+	{
+		var left = new Vector2(-1f, 0f);
+		var full = Turn(
+			yaw: 0f,
+			stick: left,
+			maxTurn: 10f
+		);
+		Near(full, 10f);
+		var light = Turn(
+			yaw: 0f,
+			stick: left * 0.5f,
+			maxTurn: 10f
+		);
+		Check(light > 0f && light < full * 0.5f, "A light push must turn slower than a full push.");
+		var resting = Turn(
+			yaw: 25f,
+			stick: left * 0.3f,
+			maxTurn: 10f
+		);
+		Near(resting, 25f);
+		// From 170 to -135 the short way is 55 degrees forward, past 180.
+		var wrapped = Turn(
+			yaw: 170f,
+			stick: new Vector2(0.7f, 0.7f),
+			maxTurn: 10f
+		);
+		Check(wrapped > 170f, "The aim must turn the short way around.");
+	}
+
+	private static float Turn(
+		float yaw,
+		Vector2 stick,
+		float maxTurn
+	)
+	{
+		return PlayerAim.TurnTowardStick(
+			yaw: yaw,
+			stick: stick,
+			cameraYaw: 0f,
+			maxTurn: maxTurn
+		);
+	}
+
 	internal static void VisualHeights()
 	{
 		Near(Height(0f), 14f);
