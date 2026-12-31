@@ -91,7 +91,7 @@
 	{
 		base.Tick();
 		_player = Game.ActiveScene.GetAllComponents<GamePlayer>().FirstOrDefault(x => !x.IsProxy);
-		if (!_player.IsValid() || _player.PendingModifierChoices <= 0)
+		if (!_player.IsValid() || _player.PendingModifierChoices <= 0 || GamePauseMenu.IsOpen)
 		{
 			_focus.Clear();
 			return;

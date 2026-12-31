@@ -4,6 +4,7 @@
 @inherits PanelComponent
 
 <root>
+	<LobbyLeaderboard />
 	@if (Networking.IsHost)
 	{
 		<button class="start-button @(AreAllPlayersReady ? "" : "is-disabled")" onclick=@StartGame>

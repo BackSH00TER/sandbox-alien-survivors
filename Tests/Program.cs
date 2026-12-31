@@ -4,6 +4,11 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
+	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
+	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
+	("stat submission upgrades revival and single-run level checkpoints without replay", StatSubmissionTests.RevivalsAndLevels),
+	("stat submission rejects invalid revival totals and levels", StatSubmissionTests.InvalidProgress),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
@@ -29,6 +34,8 @@ var tests = new (string Name, Action Run)[]
 	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
 	("the right stick aims in screen directions", PlayerAimTests.Stick),
 	("the right stick turns the aim at a limited speed", PlayerAimTests.StickSpeed),
+	("the right stick feels the same at any frame rate", PlayerAimTests.StickFrameRate),
+	("aim assist fades in and never traps the aim", PlayerAimTests.Assist),
 	("controller card cycling wraps around", ControllerNavigationTests.Cycle),
 	("controller menus move to the nearest row and button", ControllerNavigationTests.Directions),
 	("controller menus stop at the edges", ControllerNavigationTests.Edges),
