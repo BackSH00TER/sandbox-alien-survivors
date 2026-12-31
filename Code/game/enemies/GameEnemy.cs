@@ -62,6 +62,7 @@ public class GameEnemy : GameEntity
 	private TractorBeamVisual _spawnBeam;
 	private GameEnemyFlail _flail;
 	private bool _descentVisualsActive;
+	private bool _arrivalPrepared;
 
 	[Sync(SyncFlags.FromHost)] private float NextPunchTime { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool IsWindingUp { get; set; }
@@ -120,21 +121,12 @@ public class GameEnemy : GameEntity
 			return;
 		}
 
-		var ground = Scene.Trace
-			.FromTo(WorldPosition + Vector3.Up * 64f, WorldPosition - Vector3.Up * 2000f)
-			.IgnoreGameObjectHierarchy(GameObject)
-			.Run();
-		if (!ground.Hit)
+		if (!_arrivalPrepared && !TryPrepareArrival())
 		{
-			Log.Error("Enemy spawn requires ground beneath its spawn position.");
 			GameObject.Destroy();
 			return;
 		}
 
-		LandingPosition = ground.EndPosition;
-		DescentStartTime = Time.Now;
-		IsDescending = DescendOnSpawn;
-		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
 		_navigation = GameObject.AddComponent<NavMeshAgent>();
 		_navigation.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
 		_navigation.Height = Controller.BodyHeight;
@@ -145,6 +137,30 @@ public class GameEnemy : GameEntity
 		_navigation.UpdateRotation = false;
 		_navigation.Separation = 0f;
 		_navigation.Stop();
+	}
+
+	/// <summary>
+	/// Host only. Finds the landing spot and starts the descent. Call before network spawning, so clients never see
+	/// the enemy without them.
+	/// </summary>
+	public bool TryPrepareArrival()
+	{
+		var ground = Scene.Trace
+			.FromTo(WorldPosition + Vector3.Up * 64f, WorldPosition - Vector3.Up * 2000f)
+			.IgnoreGameObjectHierarchy(GameObject)
+			.Run();
+		if (!ground.Hit)
+		{
+			Log.Error("Enemy spawn requires ground beneath its spawn position.");
+			return false;
+		}
+
+		LandingPosition = ground.EndPosition;
+		DescentStartTime = Time.Now;
+		IsDescending = DescendOnSpawn;
+		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
+		_arrivalPrepared = true;
+		return true;
 	}
 
 	protected override void OnUpdate()
