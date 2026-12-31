@@ -3,8 +3,12 @@ using Sandbox;
 /// <summary>Local-only placeholder flames, shown from the enemy's synchronized fire stack count.</summary>
 public sealed class BurningVisual : Component
 {
-	private const int FlameCount = 5;
-	private const float FlameRadius = 14f;
+	private const int OuterFlameCount = 7;
+	private const int CoreFlameCount = 3;
+	private const float OuterFlameRadius = 17f;
+	private const float CoreFlameRadius = 6f;
+	private const float SizePerExtraStack = 0.15f;
+	private const float MaximumSize = 1.5f;
 	private GameEnemy _enemy;
 	private GameObject _visualRoot;
 	private readonly List<LineRenderer> _flames = new();
@@ -48,7 +52,7 @@ public sealed class BurningVisual : Component
 		_visualRoot.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 
 		// Line renderers stay separate from the model's blood and hit-flash material passes.
-		for (int flameIndex = 0; flameIndex < FlameCount; flameIndex++)
+		for (int flameIndex = 0; flameIndex < OuterFlameCount + CoreFlameCount; flameIndex++)
 		{
 			var flameObject = new GameObject(_visualRoot, true, $"Flame {flameIndex + 1}");
 			flameObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
@@ -67,21 +71,55 @@ public sealed class BurningVisual : Component
 
 	private void UpdateFlames()
 	{
+		var extraStacks = _enemy.EffectStackCount(GameDamageType.Fire) - 1;
+		var size = System.MathF.Min(MaximumSize, 1f + extraStacks * SizePerExtraStack);
 		for (int flameIndex = 0; flameIndex < _flames.Count; flameIndex++)
 		{
-			var flame = _flames[flameIndex];
-			var angle = flameIndex * (2f * System.MathF.PI / FlameCount);
-			var outward = new Vector3(System.MathF.Cos(angle), System.MathF.Sin(angle), 0f);
-			var rise = (Time.Now * 1.6f + (float)flameIndex / FlameCount) % 1f;
-			var flicker = System.MathF.Sin(Time.Now * 11f + flameIndex * 2.7f);
-			var basePosition = WorldPosition + outward * FlameRadius + Vector3.Up * (4f + rise * 24f);
-
-			flame.VectorPoints[0] = basePosition;
-			flame.VectorPoints[1] = basePosition + Vector3.Up * 14f + outward * (flicker * 3f);
-			flame.VectorPoints[2] = basePosition + Vector3.Up * (28f + flicker * 6f) - outward * 2f;
-			flame.Width = (8f + flicker * 1.5f) * (1f - rise * 0.4f);
-			flame.Color = new Color(1f, 0.25f + rise * 0.5f, 0.03f, 0.85f * (1f - rise));
+			UpdateFlame(flameIndex: flameIndex, size: size);
 		}
+	}
+
+	private void UpdateFlame(int flameIndex, float size)
+	{
+		var isCore = flameIndex >= OuterFlameCount;
+		var ringIndex = isCore ? flameIndex - OuterFlameCount : flameIndex;
+		var ringCount = isCore ? CoreFlameCount : OuterFlameCount;
+		var ringRadius = isCore ? CoreFlameRadius : OuterFlameRadius;
+		var angle = ringIndex * (2f * System.MathF.PI / ringCount);
+		var outward = Rotation.FromYaw(angle.RadianToDegree()).Forward;
+
+		// Neighboring flames start at different heights, so the whole body stays covered while each one rises.
+		var rise = (Time.Now * 1.3f + ringIndex * 0.38f) % 1f;
+		var flicker = System.MathF.Sin(Time.Now * 13f + flameIndex * 2.7f);
+		var basePosition = WorldPosition + outward * ringRadius + Vector3.Up * (2f + rise * 44f);
+		var height = (34f + flicker * 8f) * size;
+
+		var flame = _flames[flameIndex];
+		flame.VectorPoints[0] = basePosition;
+		flame.VectorPoints[1] = basePosition + Vector3.Up * height * 0.45f + outward * (3f + flicker * 4f);
+		flame.VectorPoints[2] = basePosition + Vector3.Up * height - outward * 4f;
+
+		var width = isCore ? 9f : 13f;
+		var fade = 0.75f * (1f - rise * rise);
+		var baseWidth = (width + flicker * 2f) * (1f - rise * 0.5f) * size;
+		flame.Width = new Curve(
+			new Curve.Frame(0f, baseWidth * 0.6f),
+			new Curve.Frame(0.35f, baseWidth),
+			new Curve.Frame(1f, 0f)
+		);
+		flame.Color = isCore
+			? new Color(
+				r: 1f,
+				g: 0.65f,
+				b: 0.12f,
+				a: fade
+			)
+			: new Color(
+				r: 1f,
+				g: 0.22f + rise * 0.2f,
+				b: 0.02f,
+				a: fade
+			);
 	}
 
 	protected override void OnDisabled()

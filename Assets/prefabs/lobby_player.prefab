@@ -83,7 +83,7 @@
         "ShowRigidbodyComponent": false,
         "ThirdPerson": true,
         "ToggleCameraModeButton": "view",
-        "UseAnimatorControls": true,
+        "UseAnimatorControls": false,
         "UseButton": "use",
         "UseCameraControls": false,
         "UseFovFromPreferences": true,

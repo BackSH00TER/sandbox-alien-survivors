@@ -8,7 +8,9 @@ rolls. Poison and ice remain reserved and are not implemented or offered yet.
 ## Explosion behavior
 
 Explosion uses the existing `Explosive` damage type for armor and statistics.
-Its catalog defaults are a 3-second fuse, 100-unit radius and 40 blast damage.
+Its catalog defaults and shipped exploding-enemy prefab use a 1.5-second fuse,
+100-unit radius and 40 blast damage. The warning ring and pulsing light provide
+a short escape window without the former 3-second wait.
 `Duration` is the actual fuse, `InstantDamage` is the damage at detonation, and
 `BlastRadius` distinguishes area explosions from instant chains and timed stacks.
 Explosions never tick damage, spread fire-style stacks, or chain shock-style hops.
@@ -17,8 +19,10 @@ A zero-duration fuse detonates on the first fixed update after the minimum
 
 `GameExplosionEffect.Apply` attaches the reusable effect to an origin object.
 The exploding enemy captures its existing prefab-tunable fuse, radius and damage
-into these shared settings on death, then attaches the effect to its ragdoll.
-The warning follows the corpse, and the corpse is removed 0.4 seconds after the
+into these shared settings immediately on death, then attaches the effect to its
+corpse. The fuse runs independently of the ragdoll; it never waits for the body to
+settle or the corpse hold time before detonating.
+The warning stays where the enemy died, and the corpse is removed 0.4 seconds after the
 blast (or immediately on round end), preserving the existing behavior.
 Other callers can leave the origin alive; only the effect and its visual are
 removed. `GameEnemy.ApplyDamageEffect` also dispatches explosion settings through
@@ -36,7 +40,7 @@ fire/shock selection probabilities, upgrade offers and projectile colors are unc
 
 ## Common combat and survival modifiers
 
-Existing Rapid Strikes (+100% attack rate) and
+Existing Rapid Strikes (+50% base attack rate, capped at 5 picks) and
 Vitality (+100 maximum health and healing) retain their behavior. New modifiers
 are all Common; no damage-type conversion modifiers were added.
 These combat and survival upgrades use explicit `ModifierDefinition` initializers
@@ -52,28 +56,35 @@ rarity weights or modifier eligibility.
 
 | Upgrade | Benefit per pick |
 | --- | --- |
-| Heavy Rounds | +20% base weapon damage |
-| Fleet Footed | +10% base player movement speed |
-| Better Medicine | +25% base health pickup healing |
-| Regeneration | +1 health/second while alive and the round is in progress |
-| Armor Salvager | +25% base armor pickup amount, rounded up |
-| Splash Rounds | +10 percentage points splash chance per bullet; capped at 10 picks |
-| Bigger Splash | Requires Splash Rounds; +25 percentage points splash damage |
-| Piercing Rounds | +10 percentage points piercing chance per bullet; capped at 10 picks |
+| Heavy Rounds | +50% base weapon damage |
+| Fleet Footed | +15% base player movement speed |
+| Better Medicine | +50% base health pickup healing |
+| Regeneration | +2 health/second while alive and the round is in progress |
+| Armor Salvager | +50% base armor pickup amount, rounded up |
+| Splash Rounds | +50 percentage points splash chance per bullet; capped at 2 picks |
+| Bigger Splash | Requires Splash Rounds; +50 percentage points splash damage |
+| Piercing Rounds | +25 percentage points piercing chance per bullet; capped at 4 picks |
 | Deep Penetration | Requires Piercing Rounds; +1 additional pierced enemy |
 | Slowing Rounds | One-time unlock; direct hits slow movement by 50% for 2 seconds |
-| Bonus Volley | +10 percentage points chance per trigger pull and +1 bonus bullet |
-| Power Shot | First pick guarantees double damage every 10th trigger pull; each further pick shortens the interval by 1, capped at 10 picks |
+| Bonus Volley | +50 percentage points chance per trigger pull and +1 bonus bullet |
+| Power Shot | First pick guarantees double damage every 5th trigger pull; each further pick shortens the interval by 1, capped at 5 picks |
 | Critical Chance | +20 percentage points critical chance per bullet; capped at 5 picks with chance clamped to 100% |
 | Critical Damage | +50 percentage points critical damage: 200% to 250%, then 300%, with no pick cap |
 
 Every player starts with `CritChance` of 5% and `CritDamage` of 200% (double
 normal damage), without needing an unlock. Each bullet, including weapon pellets
-and Bonus Volley bullets, rolls independently once on the host when spawned.
+and Bonus Volley bullets, rolls independently once on the shooter's client when spawned.
 Critical damage multiplies its direct and splash damage, and its fire or shock
 effect damage. Pierced hits, all fire ticks and spreading flames, and shock chain
 hops retain the original bullet's critical multiplier without rerolling.
-Settings stay captured even if the player later picks another upgrade.
+Damage, splash, pierce and critical settings stay captured even if the player later
+picks another upgrade. Fire and shock settings use the picks owned when the bullet hits.
+
+Player bullets are aimed, simulated and hit-tested by the player who fired them, so
+aiming has no network delay. Each hit is reported to the host, which applies all
+damage and effects. The host trusts the reported damage. Enemy bullets stay on the host.
+The laser and visible bullet run from the muzzle to the reticle, then level along the
+bullet's collision path, 36 units above the shooter's feet.
 Critical hits do not change effect application/spread/chain chances, duration,
 stack limits, range, or damage types. Enemy attacks do not roll critical chance.
 Heavy Rounds and Power Shot stack multiplicatively with critical bullet damage;
@@ -85,20 +96,16 @@ Player health text displays whole numbers, rounded down; fractional health and
 regeneration remain unchanged internally, and the health bar still fills smoothly.
 Better Medicine affects pickups only, not regeneration, Vitality, or revives.
 Armor eligibility and collection both use the boosted, rounded amount and reject
-integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 7.
+integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
-their settings for its lifetime. Splash deals 50% of that bullet's damage by
-default to **other enemies** within 60 units of each direct enemy hit, using
+their settings for its lifetime. Splash deals 100% of that bullet's damage by
+default to **other enemies** within 120 units of each direct enemy hit, using
 Explosive damage and respecting walls. It does not trigger effects, slowing,
 additional splash, or additional bullets. Heavy Rounds and Power Shots
 increase bullet damage and therefore splash damage, not fire/shock effect damage.
 
-Every successful splash impact flashes a thick white ring at the full 60-unit
-radius for 0.6 seconds. It appears even when there are no nearby secondary
-targets and survives lethal hits. The host broadcasts the impact through the
-shooter; each client creates its own temporary, non-networked visual, independent
-of debug hitboxes. The ring marks the radius, not guaranteed damage through walls.
+Splash has no area marker; damage numbers and hit flashes show which enemies it hit.
 
 A successful piercing bullet can initially hit two enemies (one additional
 target); each Deep Penetration pick adds another. It retains full bullet damage
@@ -109,7 +116,9 @@ duration on surviving direct-hit enemies, affects pursuit and ranged wandering,
 and does not stop attacks or stack movement reductions.
 
 Bonus Volley rolls once per successful trigger pull, adding its current rank in
-bullets to the weapon's normal pellet count on success, using the weapon's spread.
+bullets to the weapon's normal pellet count on success. Extra bullets keep the weapon's spacing, so they widen
+its fan (up to 120 degrees) instead of packing it tighter. The shotgun fires 7 pellets
+across 50 degrees; weapons with no spread fire bonus bullets along the same line.
 Its chance caps at 100%, but bullet count continues growing.
 Power Shot always doubles all bullet damage in an eligible trigger pull,
 then resets the interval. It does not roll a random chance. Only actual trigger
@@ -131,15 +140,17 @@ participate in bullet rolls. Other types are not implemented or offered yet.
 | Upgrade | Prerequisite | Benefit |
 | --- | --- | --- |
 | Fire Rounds | None | Unlock fire bullets; one-time pick |
-| Ignition Chance | Fire Rounds | +10 percentage points bullet chance, up to 100% |
+| Ignition Chance | Fire Rounds | +25 percentage points bullet chance, up to 100% |
 | Lasting Flames | Fire Rounds | +2 seconds per application |
-| Hotter Flames | Fire Rounds | +5 damage/second per application |
+| Hotter Flames | Fire Rounds | +10 damage on impact and per second, per application |
 | Layered Flames | Fire Rounds | +1 simultaneous stack |
 | Spreading Flames | Fire Rounds | Unlock spread; one-time pick |
-| Wildfire | Spreading Flames | +10 percentage points spread chance, up to 100% |
+| Wildfire | Spreading Flames | +25 percentage points spread chance, up to 100% |
 
-Initial fire: 20% bullet chance, 5 seconds, 5 damage/second, one stack.
-Spread starts at 10% per second within 120 world units (s&box units are inches).
+Initial fire: 50% bullet chance, 5 seconds, 20 damage/second, one stack.
+A fire bullet also deals one second of burn damage on impact, because enemies often
+die before the first tick. Spread starts at 50%, rolled each second and again when a
+burning enemy dies, within 120 world units (s&box units are inches).
 Defaults and bullet color live in `DamageEffectCatalog`; upgrade increments,
 pick caps, prerequisites, effects, presentation and rarity buckets live in `ModifierCatalog`.
 Upgrade factory calls use C# named arguments (`stat:`, `amount:`, `prerequisite:`)
@@ -154,15 +165,15 @@ by its pick count; these player picks are distinct from effect stacks on a targe
 | Upgrade | Prerequisite | Benefit |
 | --- | --- | --- |
 | Shock Rounds | None | Unlock shock bullets and one possible chain; one-time pick |
-| Static Charge | Shock Rounds | +10 percentage points shock bullet chance, up to 100% |
-| High Voltage | Shock Rounds | +5 base electric damage before chain falloff |
-| Conductivity | Shock Rounds | +10 percentage points chain chance per hop, up to 100% |
+| Static Charge | Shock Rounds | +25 percentage points shock bullet chance, up to 100% |
+| High Voltage | Shock Rounds | +10 base electric damage before chain falloff |
+| Conductivity | Shock Rounds | +25 percentage points chain chance per hop, up to 100% |
 | Chain Reaction | Shock Rounds | +1 additional enemy and +60 units chain range per hop |
 
-Initial shock: 20% bullet chance, 10 instant electric damage, and a 20% chance
+Initial shock: 50% bullet chance, 10 instant electric damage, and a 50% chance
 to chain to one additional enemy within 180 units. Chaining is included in the
 initial unlock, not gated behind a separate modifier. All shock modifiers are Common.
-Chance upgrades each stop appearing after eight picks; the other upgrades repeat.
+Chance upgrades each stop appearing after two picks; the other upgrades repeat.
 
 The shared bullet draw chooses one unlocked effect with equal default weight, then
 rolls only that effect's application chance. Owning both fire and shock therefore
@@ -267,7 +278,7 @@ the normal pickup range, line-of-sight and expiration rules.
 
 Health, armor, reroll dice and flare drops also use the XP magnet's 150-unit base
 attraction range and proximity-based movement speed. Vacuum upgrades increase this
-range by 20% per rank, up to 300 units at rank five, just like XP. Loot only moves
+range by 50% per rank, up to 375 units at rank three, just like XP. Loot only moves
 toward active, living players with line of sight; its existing contact collection
 rules still apply. Attraction and contact collection share eligibility checks:
 full-health players do not attract health, flares stay put while nobody is dead,
@@ -357,9 +368,10 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
 - Bosses take damage and show hit feedback without interrupting movement, punch
   windup, or their charged stun attack. Their zero `HitStaggerDuration` disables
   gameplay stagger; regular enemies retain their configured hit stagger.
-- Burning enemies show five flickering orange/yellow wisps as placeholder flames.
+- Burning enemies are wrapped in flickering orange flames around a bright yellow core,
+  from their feet to above their head. More fire stacks make the flames larger.
   `BurningVisual` builds these locally from the synchronized fire stack count, so
-  bullet ignition and spread use the same visual on every client. The wisps follow
+  bullet ignition and spread use the same visual on every client. The flames follow
   the enemy, disappear when fire expires or the enemy dies, and are cleaned up on
   disable. They have no collision and do not alter blood or hit-flash materials.
 - Each projectile snapshots its effect settings when fired. Later upgrades affect
@@ -379,7 +391,7 @@ it is hidden if every player has zero. Rejected requests and dice pickups do not
   each application's damage tick spends `FireArmorCost`, with partial protection
   controlled by `ArmorDamageOverflow`. Physical bullet impact spends physical armor
   separately; a surviving enemy can still ignite after armor blocks that impact.
-- Once per second, each burning enemy rolls spread once per effect type, using
+- Once per second and on death, each burning enemy rolls spread once per effect type, using
   its newest spread-enabled application's settings and original attacker. On
   success, one randomly selected living, damageable enemy within range and line of
   sight receives a fresh application. Already burning enemies qualify only below
@@ -398,12 +410,23 @@ object has one enemy component, not a base component plus variant components.
 Existing `GameEnemy` prefab references remain valid.
 
 The base owns descent, target selection, aggro, slowing, hit reactions, crowd
-spacing, melee combat and ordinary XP/animated death. Variants override
+spacing, melee combat and ordinary XP/ragdoll death. On death every peer replaces the
+animated body with its own un-networked ragdoll, launched by the synchronized
+`DeathVelocity` and removed with the enemy after four seconds. Ragdolls collide with
+the world but not with characters or each other. Enemy models therefore need a
+`PhysicsShapeList` and `PhysicsJointList` in their `.vmdl`; re-exporting a model with
+renamed bones or a different scale means updating both lists. Joint friction torque is
+baked at the authored model size, so models exported at a large scale (the boss and
+exploding enemies) need a far smaller `friction` or their joints lock. Variants override
 `UpdateCombat`, `CancelAttack`, `ConfigureCorpse` or `OnHealthDepleted` as needed.
 Ranged enemies own their projectile charge and wandering; exploders attach the
 shared explosion effect to their corpse; bosses add their stun attack and end
 the match without dropping XP. `Kind` is polymorphic, so
 damage and kill statistics still see every variant through `GameEnemy`.
+
+After each shot a ranged enemy strafes away from the side of its target where other
+ranged enemies are most crowded (`RangedEnemySpacing`), so a group fans out around
+the player. Shot intervals vary by 25% either way so groups do not fire in volleys.
 
 The replacement models play idle and movement clips through
 `CharacterLocomotion`. In gameplay, the player's neutral pistol-aim clip is
@@ -414,13 +437,12 @@ punch, and exploding enemies bite, when their melee lunge starts; ranged enemies
 headbutt when releasing a projectile, and bosses also punch at stun impact.
 Existing damage, projectile,
 charge and recovery timings are unchanged. Stagger/cancel interrupts attack poses.
-Dead enemies immediately stop moving and colliding, play their full-body death
-sequence, and remain in its final pose for one second before removal. Exploding
-enemies instead remain until their existing fuse and blast visual finish; their
-fuse timing is unchanged even if it is shorter than the death animation. The
-host owns cleanup and damage, while each client starts the death sequence from
-the synchronized health state. Bosses end the round immediately and play their
-death sequence without dropping XP. Player shooting, player death and character
+Dead enemies immediately stop moving and colliding, collapse into a ragdoll, and
+are removed after four seconds. Exploding enemies instead remain until their
+existing fuse and blast visual finish, and are not launched, so the body stays near
+the blast. The host owns cleanup and damage, while each client starts its own
+ragdoll from the synchronized health state. Bosses end the round immediately and
+ragdoll without dropping XP. Player shooting, player death and character
 hit-reaction animations are not yet connected.
 Gameplay blends the eight directional movement clips continuously using smoothed
 velocity relative to cursor-facing; cursor aim and firing remain immediate.
@@ -466,7 +488,7 @@ one enemy component: the base for melee, or the appropriate subclass for a varia
 Edit inherited health, movement, melee and XP settings on that component, alongside
 the subclass's projectile, explosion or stun settings. Edit the prefab hierarchy
 for models, clothing, colliders and scale; the boss prefab owns its 1.8 scale,
-1000 health, 25 punch damage and reduced hit-reaction strength.
+3000 health, 25 punch damage and reduced hit-reaction strength.
 
 The spawner selects a prefab using the existing exploder-first probability rules,
 then clones it disabled, applies deployment settings, enables it and network-spawns
@@ -536,8 +558,12 @@ and caps, small eligible pools, rare-modifier offer frequency,
 proc thresholds, mixed fire/shock draws without retries, shock progression, per-hop
 chance thresholds, unique targets, exact chain limits, post-hit eligibility,
 independent expiries, exact damage, stack replacement, spread capacity, source
-attribution and cleanup, explosion defaults, bullet-pool exclusion, and rejection
-of mixed explosion/stack/chain settings.
+attribution and cleanup, explosion defaults, serialized enemy warning timing,
+bullet-pool exclusion, and rejection of mixed explosion/stack/chain settings.
+Explosion source-contract checks also protect immediate death arming,
+host-only/single-blast guards, round-end cancellation ordering and corpse cleanup.
+These structural checks do not replace live network/rendering verification.
+Use `-- --filter explosion` after the test runner command to run these checks alone.
 Enemy prefab checks also verify one correctly typed enemy component per prefab,
 local controller references, health/XP/scale tuning and all four gameplay spawner
 references.
@@ -549,7 +575,8 @@ Pick Shock Rounds to check blue bullets and brief cyan arcs. With Conductivity
 maxed, the base shock must hit at most two enemies; each Chain Reaction pick adds
 one target and 60 units of range per hop. Check walls, range, armor, lethal hops, round end, original-player electric
 damage credit, and that shocks never leave timed stacks or lingering arc objects.
-Kill an exploding enemy to verify its 3-second corpse warning and single blast:
+Kill an exploding enemy to verify its 1.5-second corpse warning and single blast,
+including while its ragdoll is still moving:
 nearby enemies and players take 40 explosive damage, targets beyond 100 units
 or behind walls remain unharmed, and five armor blocks the hit. Check that the
 corpse disappears after the 0.4-second blast visual and that round end cancels

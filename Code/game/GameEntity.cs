@@ -37,7 +37,7 @@ public abstract class GameEntity : Component
 	private readonly Dictionary<GameDamageType, float> _nextSpreadTimes = new();
 	private GameManager _roundManager;
 
-	private GameManager RoundManager
+	protected GameManager RoundManager
 	{
 		get
 		{
@@ -168,15 +168,26 @@ public abstract class GameEntity : Component
 			{
 				GamePlayerStats.RecordDamage(attacker, this, dealtHealthDamage, type, wasKill);
 				ShowDamageNumber(dealtHealthDamage);
+				OnHealthDamaged(hitDirection: hitDirection, isKill: wasKill);
 			}
 		}
 		FlashHit();
 		OnDamaged(hitDirection);
 		if (wasKill)
 		{
+			if (this is GameEnemy && IsDamageRoundInProgress)
+			{
+				SpreadDamageEffects(isDying: true);
+			}
+
 			ClearDamageEffects();
 			OnHealthDepleted();
 		}
+	}
+
+	/// <summary>Called on the host when damage gets through armor and removes health.</summary>
+	protected virtual void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]
@@ -340,7 +351,7 @@ public abstract class GameEntity : Component
 
 		if (allowSpread && this is GameEnemy && CanTakeDamage)
 		{
-			SpreadDamageEffects();
+			SpreadDamageEffects(isDying: false);
 		}
 	}
 
@@ -356,7 +367,7 @@ public abstract class GameEntity : Component
 		TakeDamage(amount, type: effectStack.Settings.Type, attacker: attacker);
 	}
 
-	private void SpreadDamageEffects()
+	private void SpreadDamageEffects(bool isDying)
 	{
 		var spreadEffectStacks = _damageEffects.Stacks
 			.Where(effectStack => effectStack.Settings.SpreadChance > 0f)
@@ -364,18 +375,18 @@ public abstract class GameEntity : Component
 			.Select(stacksByType => stacksByType.Last())
 			.ToArray();
 
-		// Each effect type gets one chance to spread per second, regardless of stack count.
+		// Each effect type gets one chance to spread per second and one on death, regardless of stack count.
 		// The newest spread-enabled application supplies the settings and original attacker.
 		foreach (var effectStack in spreadEffectStacks)
 		{
-			TrySpreadDamageEffect(effectStack);
+			TrySpreadDamageEffect(effectStack: effectStack, isDying: isDying);
 		}
 	}
 
-	private void TrySpreadDamageEffect(TimedDamageStack<GameEntity> effectStack)
+	private void TrySpreadDamageEffect(TimedDamageStack<GameEntity> effectStack, bool isDying)
 	{
 		var settings = effectStack.Settings;
-		if (Time.Now < _nextSpreadTimes[settings.Type])
+		if (!isDying && Time.Now < _nextSpreadTimes[settings.Type])
 		{
 			return;
 		}
@@ -538,6 +549,18 @@ public abstract class GameEntity : Component
 		return true;
 	}
 
+	/// <summary>Host only. Restores saved health and armor, including zero health for a dead entity.</summary>
+	protected void RestoreVitals(
+		float maxHealth,
+		float health,
+		int armor
+	)
+	{
+		MaxHealth = maxHealth;
+		Health = health.Clamp(0f, maxHealth);
+		Armor = armor;
+	}
+
 	protected void IncreaseMaxHealth(float amount)
 	{
 		if (!Networking.IsHost || !float.IsFinite(amount) || amount <= 0f)
@@ -556,6 +579,9 @@ public abstract class GameEntity : Component
 	protected virtual void OnDamaged(Vector3 hitDirection)
 	{
 	}
+
+	/// <summary>Host only. True while a punch is dealing its damage, since the punch has its own impact sound.</summary>
+	protected bool IsTakingPunch { get; private set; }
 
 	protected void Punch<T>(PlayerController controller, float range, float damage) where T : GameEntity
 	{
@@ -597,7 +623,16 @@ public abstract class GameEntity : Component
 
 		if (target != null)
 		{
-			target.TakeDamage(damage, (target.WorldPosition - WorldPosition).Normal, GameDamageType.Physical, this);
+			GameSounds.Broadcast(path: GameSounds.EnemyPunch, position: target.WorldPosition);
+			var hitDirection = (target.WorldPosition - WorldPosition).Normal;
+			target.IsTakingPunch = true;
+			target.TakeDamage(
+				amount: damage,
+				hitDirection: hitDirection,
+				type: GameDamageType.Physical,
+				attacker: this
+			);
+			target.IsTakingPunch = false;
 		}
 	}
 

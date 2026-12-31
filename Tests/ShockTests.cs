@@ -23,24 +23,24 @@ internal static class ShockTests
 		var settings = definition.Resolve(Stacks);
 		Check(settings.IsInstant && settings.MaxChains == 1, "Shock must be instant with one extra target by default.");
 		Near(settings.InstantDamage, 10f);
-		Near(settings.ApplicationChance, 0.2f);
-		Near(settings.ChainChance, 0.2f);
+		Near(settings.ApplicationChance, 0.5f);
+		Near(settings.ChainChance, 0.5f);
 		Near(settings.ChainRadius, 180f);
 		Near(settings.ChainDamageFalloff, 0.1f);
 		Near(settings.MinimumChainDamageMultiplier, 0.1f);
 		Near(settings.Duration, 0f);
 		Near(settings.DamagePerSecond, 0f);
 		Near(settings.SpreadChance, 0f);
-		for (int rank = 0; rank <= 8; rank++)
+		for (int rank = 0; rank <= 2; rank++)
 		{
 			picks[GameModifier.ShockApplicationChance] = rank;
 			picks[GameModifier.ShockChainChance] = rank;
 			picks[GameModifier.ShockChains] = rank;
 			picks[GameModifier.ShockDamage] = rank;
 			var upgraded = definition.Resolve(Stacks);
-			Near(upgraded.ApplicationChance, 0.2f + rank * 0.1f);
-			Near(upgraded.ChainChance, 0.2f + rank * 0.1f);
-			Near(upgraded.InstantDamage, 10f + rank * 5f);
+			Near(upgraded.ApplicationChance, 0.5f + rank * 0.25f);
+			Near(upgraded.ChainChance, 0.5f + rank * 0.25f);
+			Near(upgraded.InstantDamage, 10f + rank * 10f);
 			Near(upgraded.ChainRadius, 180f + rank * 60f);
 			Check(upgraded.MaxChains == 1 + rank, "Each chain pick must add exactly one additional enemy.");
 		}
@@ -56,7 +56,7 @@ internal static class ShockTests
 		Check(withoutChainUpgrades.MaxChains == 1, "Other shock upgrades must not increase chain count or range.");
 		var fire = DamageEffectCatalog.Get(GameDamageType.Fire).Resolve(Stacks);
 		Check(!fire.IsInstant && fire.MaxStacks == 1, "Shock picks cannot change fire.");
-		Near(fire.DamagePerSecond, 5f);
+		Near(fire.DamagePerSecond, 20f);
 		Near(fire.ChainDamageFalloff, 0f);
 		var scorecard = GameStatCatalog.Sections.Single(section => section.Title == "Upgrades");
 		foreach (var modifier in upgrades.Append(unlock))
@@ -82,13 +82,13 @@ internal static class ShockTests
 			return result;
 		}
 
-		Check(Roll(0f, 0.1999f)?.Type == GameDamageType.Electricity, "Shock-only unlock must select electricity.");
-		Check(Roll(1f, 0.2f) == null, "A failed shock chance must leave the bullet physical.");
+		Check(Roll(0f, 0.4999f)?.Type == GameDamageType.Electricity, "Shock-only unlock must select electricity.");
+		Check(Roll(1f, 0.5f) == null, "A failed shock chance must leave the bullet physical.");
 		picks[GameModifier.FireRounds] = 1;
 		Check(Roll(0.4999f, 0f)?.Type == GameDamageType.Fire, "First half of equal-weight draws must choose fire.");
 		Check(Roll(0.5f, 0f)?.Type == GameDamageType.Electricity, "Second half must choose shock.");
-		Check(Roll(1f, 0.2f) == null, "A failed shock roll must not retry fire.");
-		picks[GameModifier.ShockApplicationChance] = 8;
+		Check(Roll(1f, 0.5f) == null, "A failed shock roll must not retry fire.");
+		picks[GameModifier.ShockApplicationChance] = 2;
 		Check(Roll(1f)?.Type == GameDamageType.Electricity, "100% shock must skip the chance roll.");
 	}
 
@@ -170,7 +170,7 @@ internal static class ShockTests
 			var picks = new Dictionary<GameModifier, int>
 			{
 				[GameModifier.ShockRounds] = 1,
-				[GameModifier.ShockChainChance] = 8,
+				[GameModifier.ShockChainChance] = 2,
 				[GameModifier.ShockChains] = 11,
 				[GameModifier.ShockDamage] = damagePicks
 			};
@@ -185,7 +185,7 @@ internal static class ShockTests
 				random: () => throw new InvalidOperationException("Guaranteed chains must not roll.")
 			);
 			Check(hits.Count == expectedDamage.Length, "The damage floor must not stop a chain with targets and hops remaining.");
-			var upgradeMultiplier = damagePicks == 0 ? 1f : 2f;
+			var upgradeMultiplier = damagePicks == 0 ? 1f : 3f;
 			for (int index = 0; index < expectedDamage.Length; index++)
 			{
 				Near(hits[index], expectedDamage[index] * upgradeMultiplier);

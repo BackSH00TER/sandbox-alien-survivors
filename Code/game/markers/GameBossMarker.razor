@@ -37,8 +37,8 @@
 			return;
 		}
 
-		var bossEvent = manager.GetComponent<GameBossEvent>();
-		var currentBoss = bossEvent.IsValid() && bossEvent.Spawned ? bossEvent.Boss : null;
+		var round = manager.Round;
+		var currentBoss = round.IsValid() && round.BossSpawned ? round.Boss : null;
 		System.Guid? currentBossId = currentBoss.IsValid() ? currentBoss.GameObject.Id : null;
 		var candidates = scene.GetAllComponents<GameEnemyBoss>().Select(boss => new BossMarkerTarget(
 			Id: boss.GameObject.Id,

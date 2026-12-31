@@ -134,12 +134,32 @@ one built-in `Fog` component; the `GameFog` component on the round manager
 references it and implements `IGameEventAction` directly. Configure the fog's
 height gradient and color in the editor, and baseline/peak opacity on `GameFog`.
 Keep the fog's authored `HeightColor` alpha equal to the baseline for editor previews.
-The host synchronizes the active flag and event clock; each peer interpolates
-the referenced fog's height-color alpha. Expiry, round end, and disabling the controller
-restore the baseline rather than destroying fog. Baseline mist remains between
-rounds. There are no custom shaders, generated banks, ground traces, or spawned
-weather objects. Missing/disabled height fog and invalid opacity settings are
-reported explicitly and fail through the shared retry path.
+The host creates a lightweight network-spawned `GameFogState` child on the first
+successful start. The scene-authored manager uses snapshot networking, which
+does not transmit live `[Sync]` changes; keep the active flag and `TimeSince`
+clock on this separate network object. Spawn it with `AlwaysTransmit` so global
+weather updates do not depend on object visibility. Each peer reads that state and interpolates
+the referenced fog's height-color alpha. A late join resumes at the replicated
+event age, not at the start of the fade. Do not replace persistent state with a
+start-only broadcast, which would miss late joins.
+
+Expiry and round end clear the host-owned active flag and restore baseline.
+Disabling or destroying the controller also restores baseline on each peer and
+destroys the state child on the host. A subsequent start recreates it. Missing
+state always means ambient mist, never an indefinitely active event. Lifecycle
+updates run even if the native fog configuration becomes invalid during an event.
+There are no custom shaders, generated banks, ground traces, or spawned weather
+geometry; the native fog itself remains scene-authored. Missing/disabled height
+fog and invalid opacity settings are reported explicitly and fail through the
+shared retry path.
+
+Run the focused automated regressions with
+`dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory=<engine> -- --filter fog`.
+These cover the shared fade envelope, scene/source replication contracts, and
+cleanup wiring; they do not simulate the engine transport. In a two-peer game,
+start fog on the host, compare both fades, join during the plateau and fade-out,
+then verify expiry, round end, controller disable/re-enable, and controller
+removal restore ambient mist without restarting the event.
 
 Record lifecycle moments, such as landing or destruction, through
 `GameManager.RecordRoundMoment` on the host when they happen. Stop event activity

@@ -9,22 +9,47 @@ public enum GameState
 public sealed class GameManager : Component, IGameEventWorld
 {
 	[Group("Game Settings"), Description("Ends the game as soon as every player is dead, since nobody is left to fire a revive flare. Turn off while debugging revives.")] [Property] public bool ShouldEndWhenAllDead { get; set; } = true;
-	[Sync(SyncFlags.FromHost)] public GameState State { get; set; } = GameState.InProgress;
+	public GameState State => Round.IsValid() ? Round.State : GameState.InProgress;
 
 	[Group("Scene Transition")] [Property] public string LobbyScene { get; set; }
 	[Group("Scene Transition")] [Property] public string GameScene { get; set; } = "scenes/game.scene";
 
-	[Sync(SyncFlags.FromHost)] public TimeSince RoundClock { get; private set; }
-	[Sync(SyncFlags.FromHost)] public bool TimelineReady { get; private set; }
-	[Sync(SyncFlags.FromHost)] public NetList<GameStatMoment> RoundMoments { get; private set; } = new();
-	[Sync(SyncFlags.FromHost)] public NetList<GameScheduledEvent> ScheduledEvents { get; private set; } = new();
-	[Sync(SyncFlags.FromHost)] private float RoundEndedAt { get; set; }
+	/// <summary>False on a client until the host's round state has arrived.</summary>
+	public bool TimelineReady => Round.IsValid();
+	public IReadOnlyList<GameStatMoment> RoundMoments => Round.IsValid() ? Round.RoundMoments : [];
+	public IReadOnlyList<GameScheduledEvent> ScheduledEvents => Round.IsValid() ? Round.ScheduledEvents : [];
+	private const float RejoinGraceSeconds = 15f;
+	private GameRoundState _round;
 	private bool _isChangingScene;
 	private GameEventSchedule _eventSchedule;
 	private IReadOnlyDictionary<GameEventKind, IGameEventAction> _eventActions;
 	private readonly Dictionary<int, float> _nextEventAttempts = new();
 
-	public float ElapsedSeconds => State == GameState.Ended ? RoundEndedAt : System.Math.Max(0f, RoundClock.Relative);
+	public GameRoundState Round
+	{
+		get
+		{
+			if (!_round.IsValid())
+			{
+				_round = GetComponentInChildren<GameRoundState>();
+			}
+
+			return _round;
+		}
+	}
+
+	public float ElapsedSeconds
+	{
+		get
+		{
+			if (!Round.IsValid())
+			{
+				return 0f;
+			}
+
+			return Round.State == GameState.Ended ? Round.RoundEndedAt : System.Math.Max(0f, Round.RoundClock.Relative);
+		}
+	}
 
 	public IEnumerable<GameTimelineEvent> TimelineEvents
 	{
@@ -52,12 +77,47 @@ public sealed class GameManager : Component, IGameEventWorld
 	{
 		if (Networking.IsHost)
 		{
-			_eventSchedule = new GameEventSchedule();
-			_eventActions = GameEventActions.Create(GameObject);
-			RoundClock = 0f;
-			TimelineReady = true;
-			RecordRoundMoment("Round started");
-			ScheduleEvents();
+			PrepareHost();
+		}
+	}
+
+	/// <summary>Set up host-only state, continuing the current round when a previous host left it running.</summary>
+	private void PrepareHost()
+	{
+		_eventSchedule = new GameEventSchedule();
+		_eventActions = GameEventActions.Create(GameObject);
+		if (Round.IsValid())
+		{
+			_eventSchedule.Resume(slotRollSeconds: Round.SlotRollSeconds);
+		}
+		else
+		{
+			StartRound();
+		}
+	}
+
+	private void StartRound()
+	{
+		// The scene-authored manager is snapshot-only; sync properties need a network object.
+		var roundObject = new GameObject(
+			parent: GameObject,
+			enabled: true,
+			name: "Round State"
+		);
+		roundObject.NetworkMode = NetworkMode.Object;
+		_round = roundObject.AddComponent<GameRoundState>();
+		_round.RoundClock = 0f;
+		RecordRoundMoment("Round started");
+		ScheduleEvents();
+
+		var spawnOptions = new NetworkSpawnOptions
+		{
+			AlwaysTransmit = true
+		};
+		if (!roundObject.NetworkSpawn(spawnOptions))
+		{
+			// The host can still play the round, so keep its local state.
+			Log.Error("Failed to network-spawn the round state; clients will not see the event timeline.");
 		}
 	}
 
@@ -68,8 +128,15 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
+		// Clients skip host setup in OnStart, so do it here if one takes over the round.
+		if (_eventSchedule == null)
+		{
+			PrepareHost();
+		}
+
 		if (ShouldEndWhenAllDead && AreAllPlayersDead())
 		{
+			GameSounds.Broadcast(path: GameSounds.RoundLost, position: WorldPosition);
 			EndGame();
 			return;
 		}
@@ -79,10 +146,20 @@ public sealed class GameManager : Component, IGameEventWorld
 
 	private void ScheduleEvents()
 	{
+		var previousRoll = _eventSchedule.NextRollSeconds;
 		var newlyScheduled = _eventSchedule.Advance(elapsedSeconds: ElapsedSeconds, random: () => Game.Random.Float());
 		foreach (var scheduled in newlyScheduled)
 		{
-			ScheduledEvents.Add(scheduled);
+			Round.ScheduledEvents.Add(scheduled);
+		}
+
+		if (_eventSchedule.NextRollSeconds != previousRoll || Round.SlotRollSeconds.Count == 0)
+		{
+			Round.SlotRollSeconds.Clear();
+			foreach (var rollSeconds in _eventSchedule.SlotRollSeconds)
+			{
+				Round.SlotRollSeconds.Add(rollSeconds);
+			}
 		}
 	}
 
@@ -115,7 +192,7 @@ public sealed class GameManager : Component, IGameEventWorld
 				continue;
 			}
 
-			ScheduledEvents[i] = scheduled with
+			Round.ScheduledEvents[i] = scheduled with
 			{
 				Seconds = ElapsedSeconds,
 				Occurred = true
@@ -155,27 +232,33 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
-		var bossEvent = GetComponent<GameBossEvent>();
-		if (!bossEvent.IsValid() || !bossEvent.Spawned || !enemy.IsValid() || enemy != bossEvent.Boss || enemy.Health > 0f)
+		if (!Round.BossSpawned || !enemy.IsValid() || enemy != Round.Boss || enemy.Health > 0f)
 		{
 			Log.Warning("Rejected a boss defeat for an enemy that is not the defeated match boss.");
 			return;
 		}
 
 		RecordRoundMoment("Boss defeated");
+		GameSounds.Broadcast(path: GameSounds.RoundWon, position: WorldPosition);
 		EndGame();
 	}
 
 	private bool AreAllPlayersDead()
 	{
 		List<GamePlayer> players = Scene.GetAllComponents<GamePlayer>().ToList();
-		return players.Count > 0 && players.All(x => x.IsDead);
+		return players.Count > 0 && players.All(x => x.IsDead) && !IsLivingPlayerRejoining();
+	}
+
+	/// <summary>The other clients are briefly missing after the host changes, so do not end the round without them.</summary>
+	private bool IsLivingPlayerRejoining()
+	{
+		return Round.DepartedPlayers.Values.Any(record => record.Health > 0f && record.SinceLeft < RejoinGraceSeconds);
 	}
 
 	private void EndGame()
 	{
-		RoundEndedAt = ElapsedSeconds;
-		State = GameState.Ended;
+		Round.RoundEndedAt = ElapsedSeconds;
+		Round.State = GameState.Ended;
 		RecordRoundMoment("Round ended");
 		GamePlayerStats.EndRound(Scene);
 	}
@@ -189,7 +272,7 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
-		RoundMoments.Add(new GameStatMoment(
+		Round.RoundMoments.Add(new GameStatMoment(
 			Seconds: ElapsedSeconds,
 			Kind: "world",
 			Label: label

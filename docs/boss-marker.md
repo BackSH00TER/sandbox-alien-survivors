@@ -7,8 +7,10 @@ in the lobby (no active game manager), after round end, or without a living,
 enabled boss. Target state is rebuilt every UI tick, never retained as an
 entity reference across deaths, removal, replacement, or scene changes.
 
-The living boss owned by `GameBossEvent` takes priority. If that reference has
-not replicated yet or is unavailable, the nearest living `GameEnemyBoss` is
+The living event boss recorded in `GameManager.Round.Boss` takes priority
+when `BossSpawned` is true. This uses the replicated `GameRoundState` that
+survives host migration. If that reference has not replicated yet or is
+unavailable, the nearest living `GameEnemyBoss` is
 selected by horizontal distance, with object GUID breaking equal-distance
 ties deterministically. The local player's own object is always excluded.
 

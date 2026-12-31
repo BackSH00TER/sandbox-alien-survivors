@@ -31,8 +31,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 	[Property, Group("Debug")] public bool ShowAttackDebug { get; set; } = true;
 
-	[Group("Experience")][Property, Range(1, 1000)] public int BaseExperienceToLevel { get; set; } = 5;
-	[Group("Experience")][Property, Range(0, 1000)] public int ExperienceGrowthPerLevel { get; set; } = 5;
+	[Group("Experience")][Property, Range(1, 1000)] public int BaseExperienceToLevel { get; set; } = 3;
+	[Group("Experience")][Property, Range(0, 1000)] public int ExperienceGrowthPerLevel { get; set; } = 2;
 
 	[Sync(SyncFlags.FromHost)] public int Level { get; private set; } = 1;
 	[Sync(SyncFlags.FromHost)]
@@ -114,7 +114,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	public float EffectiveAttackInterval => EquippedWeapon == null ? 0f
-		: System.MathF.Max(0.1f, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
+		: System.MathF.Max(MinimumAttackInterval, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
 	public float EffectiveAttackRange => EquippedWeapon?.Range ?? 0f;
 	public float CritChance => GameShotModifiers.CritChance(ModifierStacks);
 	public float CritDamage => GameShotModifiers.CritDamage(ModifierStacks);
@@ -170,21 +170,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	[Sync(SyncFlags.FromHost)]
-	private float NextAttackTime
-	{
-		get; set;
-	}
-	[Sync]
-	private Vector3 CursorRayOrigin
-	{
-		get; set;
-	}
-	[Sync]
-	private Vector3 CursorRayDirection
-	{
-		get; set;
-	}
-	[Sync(SyncFlags.FromHost)]
 	private float StunEndTime
 	{
 		get; set;
@@ -196,11 +181,22 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		y: 0f,
 		z: 1200f
 	);
+	// Low enough that a fully upgraded rifle still benefits from every attack rate pick.
+	private const float MinimumAttackInterval = 0.05f;
+	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
+	private const float MinimumConvergeDistance = 40f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
+	private int _heardLevel;
+	private int _heardExperience;
 	private float _invulnerableUntil; // host clock, only the host checks it
 	private float _baseWalkSpeed;
 	private int _shotsSincePowerShot;
+	// Only the owner aims and fires, so shots leave on the frame they see instead of after a trip to the host.
+	private float _nextAttackTime;
+	private GameWeaponDefinition _attackWeapon;
+	private Vector3 _aimPoint;
+	private bool _hasAim;
 
 	protected override void OnStart()
 	{
@@ -222,12 +218,85 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Controller.AltMoveButton = "";
 		Controller.RunSpeed = Controller.WalkSpeed;
 		_baseWalkSpeed = Controller.WalkSpeed;
+		_heardLevel = Level;
+		_heardExperience = Experience;
 
-		if (Networking.IsHost)
+		if (Networking.IsHost && !TryRestoreProgress())
 		{
 			EquipWeapon(StartingWeapon ?? ResourceLibrary.Get<GameWeaponDefinition>("weapons/pistol.weapon"));
 			QueueModifierChoice();
 		}
+	}
+
+	/// <summary>Every peer keeps the record, since a client only learns it is the next host around when this runs.</summary>
+	protected override void OnDestroy()
+	{
+		base.OnDestroy();
+		var steamId = Stats?.OwnerSteamId ?? 0;
+		if (steamId == 0 || !RoundManager.IsValid() || !RoundManager.TimelineReady)
+		{
+			return;
+		}
+
+		RoundManager.Round.DepartedPlayers[steamId] = new GamePlayerRecord
+		{
+			Weapon = EquippedWeapon,
+			MaxHealth = MaxHealth,
+			Health = Health,
+			Armor = Armor,
+			BloodOffset = BloodOffset,
+			Level = Level,
+			Experience = Experience,
+			RerollDice = RerollDice,
+			PendingModifierChoices = PendingModifierChoices,
+			ModifierOptions = ModifierOptions.ToList(),
+			AttackSpeedStacks = AttackSpeedStacks,
+			VitalityStacks = VitalityStacks,
+			EffectModifierStacks = EffectModifierStacks.ToDictionary(pair => pair.Key, pair => pair.Value)
+		};
+	}
+
+	/// <summary>Host only. Gives a player who rejoins the round what they had when they left.</summary>
+	private bool TryRestoreProgress()
+	{
+		var owner = GameObject.Network.Owner;
+		if (owner == null || !RoundManager.IsValid() || !RoundManager.TimelineReady)
+		{
+			return false;
+		}
+
+		// A record without a weapon was taken before the host had set the player up, so start them normally.
+		if (!RoundManager.Round.DepartedPlayers.Remove(owner.SteamId, out var record) || record.Weapon == null)
+		{
+			return false;
+		}
+
+		AttackSpeedStacks = record.AttackSpeedStacks;
+		VitalityStacks = record.VitalityStacks;
+		foreach (var stacks in record.EffectModifierStacks)
+		{
+			EffectModifierStacks[stacks.Key] = stacks.Value;
+		}
+
+		Level = record.Level;
+		Experience = record.Experience;
+		RerollDice = record.RerollDice;
+		PendingModifierChoices = record.PendingModifierChoices;
+		ModifierOptions.AddRange(record.ModifierOptions);
+		ModifierOfferId++;
+		RestoreVitals(
+			maxHealth: record.MaxHealth,
+			health: record.Health,
+			armor: record.Armor
+		);
+		BloodOffset = record.BloodOffset;
+		if (IsDead)
+		{
+			DeathTime = Time.Now;
+		}
+
+		EquipWeapon(record.Weapon);
+		return true;
 	}
 
 	protected override void OnUpdate()
@@ -239,8 +308,10 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
+		PlayProgressSounds();
 		Mouse.Visibility = MouseVisibility.Visible;
 		Mouse.CursorType = IsRoundOver ? "default" : "none";
+		_hasAim = false;
 		if (IsRoundOver)
 		{
 			return;
@@ -282,51 +353,77 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		camera.WorldPosition = WorldPosition + BaseCameraOffset / Zoom.Clamp(0.25f, 4f);
 		camera.WorldRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 
-		var ray = camera.ScreenPixelToRay(Mouse.Position);
-		CursorRayOrigin = ray.Position;
-		CursorRayDirection = ray.Forward;
+		UpdateAim(camera);
+		UpdateAttack();
+	}
 
-		var aimOrigin = WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+	private void UpdateAim(CameraComponent camera)
+	{
+		// Aim on the plane bullets travel along.
+		var ray = camera.ScreenPixelToRay(Mouse.Position);
+		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
+		var hasPoint = PlayerAim.TryGetPoint(
+			rayOrigin: ray.Position,
+			rayDirection: ray.Forward,
+			height: aimHeight,
+			point: out var aimPoint
+		);
+		if (!hasPoint)
+		{
+			return;
+		}
+
+		var muzzleOffset = Vector3.Zero;
 		var heldWeapon = GetComponent<GamePlayerHeldWeaponModel>();
 		if (heldWeapon.IsValid() && heldWeapon.TryGetMuzzlePosition(out var muzzlePosition))
 		{
-			aimOrigin = WorldPosition.WithZ(muzzlePosition.z);
+			var currentAim = Rotation.FromYaw(Controller.EyeAngles.yaw);
+			muzzleOffset = currentAim.Inverse * (muzzlePosition - WorldPosition);
 		}
 
-		if (TryGetAimDirection(aimOrigin, out var direction))
+		var hasYaw = PlayerAim.TryGetYaw(
+			targetOffset: aimPoint - WorldPosition,
+			muzzleOffset: muzzleOffset,
+			yaw: out var yaw
+		);
+		if (!hasYaw)
 		{
-			var bodyRotation = Rotation.LookAt(direction, Vector3.Up);
-			Controller.EyeAngles = bodyRotation.Angles();
-			// Character locomotion uses the cursor direction to rotate the upper body
-			// independently from the legs while the player is moving.
+			return;
 		}
+
+		_aimPoint = aimPoint;
+		_hasAim = true;
+		// Character locomotion uses the cursor direction to rotate the upper body
+		// independently from the legs while the player is moving.
+		var aimRotation = Rotation.FromYaw(yaw);
+		Controller.EyeAngles = aimRotation.Angles();
 	}
 
-	private bool TryGetAimDirection(Vector3 origin, out Vector3 direction)
+	private void UpdateAttack()
 	{
-		direction = default;
-		if (System.MathF.Abs(CursorRayDirection.z) < 0.0001f)
+		if (EquippedWeapon == null)
 		{
-			return false;
+			_attackWeapon = null;
+			return;
 		}
 
-		// Intersect the cursor ray at shot height, without snapping to scene geometry.
-		var distance = (origin.z - CursorRayOrigin.z) / CursorRayDirection.z;
-		if (distance < 0f)
+		var readyTime = Time.Now + EffectiveAttackInterval;
+		if (_attackWeapon != EquippedWeapon)
 		{
-			return false;
+			_attackWeapon = EquippedWeapon;
+			_nextAttackTime = readyTime;
 		}
 
-		var aimPosition = CursorRayOrigin + CursorRayDirection * distance;
-		var offset = aimPosition - origin;
-		var horizontal = new Vector3(offset.x, offset.y, 0f);
-		if (horizontal.LengthSquared <= 0.001f)
+		// Attack speed upgrades also shorten a cooldown that is already running.
+		_nextAttackTime = System.MathF.Min(_nextAttackTime, readyTime);
+		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (Time.Now < _nextAttackTime || (gameManager != null && gameManager.State != GameState.InProgress))
 		{
-			return false;
+			return;
 		}
 
-		direction = horizontal.Normal;
-		return true;
+		_nextAttackTime = readyTime;
+		FireWeapon();
 	}
 
 	protected override void OnFixedUpdate()
@@ -366,12 +463,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		{
 			RestoreHealth(regeneration * Time.Delta);
 		}
-
-		if (!IsDead && EquippedWeapon != null && Time.Now >= NextAttackTime)
-		{
-			NextAttackTime = Time.Now + EffectiveAttackInterval;
-			FireWeapon();
-		}
 	}
 
 	public void ApplyStun(float duration)
@@ -400,6 +491,22 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			Controller.Body.Velocity = new Vector3(0f, 0f, velocity.z);
 		}
 	}
+	// The owner hears their own progress as the synced values change.
+	private void PlayProgressSounds()
+	{
+		if (Level > _heardLevel)
+		{
+			GameSounds.Play(GameSounds.LevelUp);
+		}
+		else if (Experience > _heardExperience)
+		{
+			GameSounds.Play(GameSounds.ExperiencePickup);
+		}
+
+		_heardLevel = Level;
+		_heardExperience = Experience;
+	}
+
 	// Runs on every client so everyone hides the dead player's body and the owner takes off as a UAV.
 	private void UpdateDeadState()
 	{
@@ -410,6 +517,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		_wasDead = isDead;
+		GameSounds.Play(path: isDead ? GameSounds.PlayerDeath : GameSounds.PlayerRevive, position: WorldPosition);
 		Controller.Enabled = !isDead;
 		if (Controller.Body.IsValid())
 		{
@@ -466,7 +574,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		EquippedWeapon = weapon;
-		NextAttackTime = Time.Now + EffectiveAttackInterval;
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
@@ -519,6 +626,14 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		GameDebugTools.GrantModifier(this, modifier);
 	}
 
+	protected override void OnDamaged(Vector3 hitDirection)
+	{
+		if (!IsDead && !IsTakingPunch)
+		{
+			GameSounds.Broadcast(path: GameSounds.PlayerHurt, position: WorldPosition);
+		}
+	}
+
 	protected override void OnHealthDepleted()
 	{
 		DeathTime = Time.Now;
@@ -567,10 +682,18 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		pickup.TryEquip(this);
 	}
 
-	public bool TryGetShotTransform(out Vector3 origin, out Vector3 forward)
+	/// <summary>
+	/// Owner only. Gets the shot's muzzle position, its flat direction, and how far along it the cursor is.
+	/// </summary>
+	public bool TryGetShotTransform(
+		out Vector3 origin,
+		out Vector3 forward,
+		out float aimDistance
+	)
 	{
 		origin = default;
 		forward = default;
+		aimDistance = 0f;
 		var heldWeapon = GetComponent<GamePlayerHeldWeaponModel>();
 		if (!heldWeapon.IsValid())
 		{
@@ -578,19 +701,25 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return false;
 		}
 
-		if (!heldWeapon.TryGetMuzzlePosition(out origin)
-			|| !TryGetAimDirection(WorldPosition.WithZ(origin.z), out _))
+		if (!_hasAim || !heldWeapon.TryGetMuzzlePosition(out origin))
 		{
 			return false;
 		}
 
 		forward = Rotation.FromYaw(Controller.EyeAngles.yaw).Forward;
+		var cursorDistance = (_aimPoint - origin).Dot(forward);
+		aimDistance = System.MathF.Max(MinimumConvergeDistance, cursorDistance);
 		return true;
 	}
 
 	private void FireWeapon()
 	{
-		if (!TryGetShotTransform(out var origin, out var forward))
+		var hasShot = TryGetShotTransform(
+			origin: out var origin,
+			forward: out var forward,
+			aimDistance: out var aimDistance
+		);
+		if (!hasShot)
 		{
 			return;
 		}
@@ -603,8 +732,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		);
 		for (var i = 0; i < bulletCount; i++)
 		{
-			var angle = bulletCount == 1 ? 0f
-				: -EquippedWeapon.SpreadDegrees * 0.5f + EquippedWeapon.SpreadDegrees * i / (bulletCount - 1);
+			var angle = GameShotModifiers.BulletAngle(
+				index: i,
+				bulletCount: bulletCount,
+				baseBulletCount: EquippedWeapon.BulletsPerShot,
+				spreadDegrees: EquippedWeapon.SpreadDegrees
+			);
 			var direction = Rotation.FromYaw(angle) * forward;
 			GameWeaponProjectile.Spawn(
 				shooter: this,
@@ -612,6 +745,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 				position: origin,
 				direction: direction,
 				range: EffectiveAttackRange,
+				convergeDistance: aimDistance,
 				damageMultiplier: damageMultiplier
 			);
 		}
@@ -619,13 +753,35 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		PlayFire((int)EquippedWeapon.HoldType);
 	}
 
-	[Rpc.Broadcast(NetFlags.HostOnly)]
-	internal void ShowSplashImpact(Vector3 position)
+	/// <summary>The shooter detects its own hits so they match what it sees; the host applies the results.</summary>
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	internal void ReportBulletHit(
+		GameEntity target,
+		Vector3 direction,
+		float damage,
+		float splashDamage,
+		float slowDuration,
+		float criticalDamageMultiplier,
+		GameDamageType effectType
+	)
 	{
-		SplashVisual.Spawn(
-			scene: Scene,
-			center: position,
-			radius: GameShotModifiers.SplashRadius
+		// Another bullet may have removed the target while this report was in transit.
+		if (!target.IsValid())
+		{
+			return;
+		}
+
+		var effectDefinition = DamageEffectCatalog.All.FirstOrDefault(effect => effect.Type == effectType
+			&& effect.Unlock.HasValue && ModifierStacks(effect.Unlock.Value) > 0);
+		var effect = effectDefinition?.Resolve(ModifierStacks).WithDamageMultiplier(criticalDamageMultiplier);
+		GameBulletHit.Apply(
+			shooter: this,
+			target: target,
+			direction: direction,
+			damage: damage,
+			splashDamage: splashDamage,
+			slowDuration: slowDuration,
+			effect: effect
 		);
 	}
 
@@ -751,19 +907,20 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 	}
 
-	void IModifierRecipient.RefreshAttackCooldown()
-	{
-		NextAttackTime = System.MathF.Min(NextAttackTime, Time.Now + EffectiveAttackInterval);
-	}
-
 	void IModifierRecipient.IncreaseMaxHealth(float amount)
 	{
 		IncreaseMaxHealth(amount);
 	}
 
-	[Rpc.Broadcast(NetFlags.HostOnly)]
+	[Rpc.Broadcast(NetFlags.OwnerOnly)]
 	private void PlayFire(int holdType)
 	{
+		var fireSound = EquippedWeapon?.FireSound;
+		if (fireSound != null)
+		{
+			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+		}
+
 		if (!Controller.Renderer.IsValid())
 		{
 			Log.Error("GamePlayer requires an animated renderer to fire.");
@@ -772,6 +929,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		Controller.Renderer.Set("holdtype", holdType);
 		Controller.Renderer.Set("b_attack", true);
+		GetComponent<CharacterLocomotion>()?.PlayRecoil();
 	}
 
 	protected override void OnPreRender()
