@@ -76,7 +76,48 @@ public sealed class GameEnemySpawner : Component
 		}
 
 		_spawnTimer = 0f;
+		if (TrySpawnMiniboss(gameManager))
+		{
+			return;
+		}
+
 		SpawnEnemy();
+	}
+
+	private bool TrySpawnMiniboss(GameManager manager)
+	{
+		if (!manager.IsValid() || !manager.Round.IsValid() || !CanSpawnRegularEnemy())
+		{
+			return false;
+		}
+
+		var elapsedSeconds = manager.ElapsedSeconds;
+		var dueSpawn = MinibossAttackRules.DueSpawn(elapsedSeconds, manager.Round.MinibossSpawns);
+		var isReserved = GameEventSchedule.DefaultFixedEvents.Any(item => item.Contains(elapsedSeconds));
+		if (dueSpawn == 0 || isReserved)
+		{
+			return false;
+		}
+
+		var foundPosition = TryFindPositionNearPlayer(isBoss: false, position: out var position);
+		if (!foundPosition)
+		{
+			return false;
+		}
+
+		var kind = MinibossAttackRules.PromotionKind(manager.Round.RoundId, dueSpawn);
+		var enemy = SpawnAt(
+			spawnPosition: position,
+			prefab: EnemyPrefab,
+			minibossKind: kind
+		);
+		if (!enemy.IsValid())
+		{
+			return false;
+		}
+
+		manager.Round.MinibossSpawns = dueSpawn;
+		return true;
 	}
 
 	private void SpawnEnemy()
@@ -260,7 +301,8 @@ public sealed class GameEnemySpawner : Component
 	private GameEnemy SpawnAt(
 		Vector3 spawnPosition,
 		GameObject prefab,
-		bool fromDropship = false
+		bool fromDropship = false,
+		MinibossAttackKind? minibossKind = null
 	)
 	{
 		if (!prefab.IsValid())
@@ -292,6 +334,37 @@ public sealed class GameEnemySpawner : Component
 		}
 
 		var component = components[0];
+		if (minibossKind.HasValue)
+		{
+			component.IsMiniboss = true;
+			component.MaxHealth = minibossKind == MinibossAttackKind.ArmoredBruiser ? 240f : 180f;
+			component.ExperienceDrop = 12;
+			component.MoveSpeed = minibossKind == MinibossAttackKind.ArmoredBruiser ? 55f : 80f;
+			if (minibossKind == MinibossAttackKind.ArmoredBruiser)
+			{
+				component.Armor = 18;
+				component.HitStaggerDuration = 0f;
+			}
+
+			if (minibossKind == MinibossAttackKind.ShieldBearer)
+			{
+				component.HitStaggerDuration = 0f;
+			}
+
+			if (minibossKind is MinibossAttackKind.SplitArc or MinibossAttackKind.FanVolley)
+			{
+				var attack = enemy.AddComponent<GameMinibossAttack>();
+				attack.Kind = minibossKind.Value;
+			}
+			else
+			{
+				var ability = enemy.AddComponent<GameMinibossAbility>();
+				ability.Kind = minibossKind.Value;
+			}
+
+			enemy.Name = $"{minibossKind.Value} Miniboss (Temporary Model)";
+		}
+
 		if (fromDropship)
 		{
 			component.DescendOnSpawn = false;
@@ -309,6 +382,11 @@ public sealed class GameEnemySpawner : Component
 			enemy.Destroy();
 			Log.Error("Failed to network-spawn enemy.");
 			return null;
+		}
+
+		if (minibossKind.HasValue)
+		{
+			enemy.Network.SetOrphanedMode(NetworkOrphaned.Host);
 		}
 
 		return component;

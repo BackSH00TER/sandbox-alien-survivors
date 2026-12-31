@@ -17,6 +17,7 @@ public sealed class GameRoundState : Component
 	[Sync(SyncFlags.FromHost)] public NetList<float> SlotRollSeconds { get; private set; } = new();
 	[Sync(SyncFlags.FromHost)] public GameEnemy Boss { get; set; }
 	[Sync(SyncFlags.FromHost)] public bool BossSpawned { get; set; }
+	[Sync(SyncFlags.FromHost)] public int MinibossSpawns { get; set; }
 
 	/// <summary>
 	/// Players who left, by Steam ID. Not synced: when the host changes, the other clients rejoin with new players,

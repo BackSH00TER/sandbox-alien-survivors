@@ -136,6 +136,12 @@ public abstract class GameEntity : Component
 			return;
 		}
 
+		if (!bypassArmor && BlocksIncomingDamage(attacker: attacker, type: type))
+		{
+			return;
+		}
+
+		var previousArmor = Armor;
 		float healthDamage = amount;
 		if (Armor > 0 && !bypassArmor)
 		{
@@ -173,6 +179,7 @@ public abstract class GameEntity : Component
 				OnHealthDamaged(hitDirection: hitDirection, isKill: wasKill);
 			}
 		}
+		OnDamageApplied(healthDamage: healthDamage, armorSpent: previousArmor - Armor);
 		FlashHit();
 		OnDamaged(hitDirection);
 		if (wasKill)
@@ -185,6 +192,15 @@ public abstract class GameEntity : Component
 			ClearDamageEffects();
 			OnHealthDepleted();
 		}
+	}
+
+	protected virtual bool BlocksIncomingDamage(GameEntity attacker, GameDamageType type)
+	{
+		return false;
+	}
+
+	protected virtual void OnDamageApplied(float healthDamage, int armorSpent)
+	{
 	}
 
 	/// <summary>Called on the host when damage gets through armor and removes health.</summary>
