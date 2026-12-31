@@ -66,7 +66,7 @@ internal static class TeammateIndicatorTests
 		Near(left.Position.x, ScreenIndicatorLayout.EdgeInset / viewport.x);
 		Near(MathF.Abs(left.ArrowAngle), 180f);
 		var top = Place(new Vector2(0.5f, -1f), viewport);
-		Near(top.Position.y, ScreenIndicatorLayout.EdgeInset / viewport.y);
+		Near(top.Position.y, ScreenIndicatorLayout.TopInset / viewport.y);
 		Near(top.ArrowAngle, -90f);
 		var bottom = Place(new Vector2(0.5f, 2f), viewport);
 		Near(bottom.Position.y, 1f - ScreenIndicatorLayout.EdgeInset / viewport.y);
@@ -104,7 +104,9 @@ internal static class TeammateIndicatorTests
 				Near(placement.ArrowAngle, angle);
 				Near(offset.x / offset.y, direction.x / direction.y);
 				float horizontalMargin = MathF.Min(placement.Position.x, 1f - placement.Position.x) * viewport.x;
-				float verticalMargin = MathF.Min(placement.Position.y, 1f - placement.Position.y) * viewport.y;
+				float topMargin = placement.Position.y * viewport.y - ScreenIndicatorLayout.TopInset + ScreenIndicatorLayout.EdgeInset;
+				float bottomMargin = (1f - placement.Position.y) * viewport.y;
+				float verticalMargin = MathF.Min(topMargin, bottomMargin);
 				Check(horizontalMargin >= ScreenIndicatorLayout.EdgeInset - 0.001f, "Avatar and arrow must fit horizontally.");
 				Check(verticalMargin >= ScreenIndicatorLayout.EdgeInset - 0.001f, "Avatar and arrow must fit vertically.");
 				Near(MathF.Min(horizontalMargin, verticalMargin), ScreenIndicatorLayout.EdgeInset);

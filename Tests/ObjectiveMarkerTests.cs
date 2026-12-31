@@ -20,9 +20,16 @@ internal static class ObjectiveMarkerTests
 			direction: Vector2.Zero,
 			viewport: viewport
 		);
-		Near(nearTop.Position.y * viewport.y, 166f);
+		Near(nearTop.Position.y * viewport.y, ObjectiveMarkerLayout.TopInset);
 		Near(nearTop.ArrowAngle, -90f);
-		Check(nearTop.Position.y * viewport.y >= 80f, "A visible top-edge boss must retain a fully visible arrow.");
+
+		var belowTimeline = Place(
+			screen: new Vector2(0.5f, 180f / 1080f),
+			direction: Vector2.Zero,
+			viewport: viewport
+		);
+		Near(belowTimeline.Position.y * viewport.y, 256f);
+		Near(belowTimeline.ArrowAngle, -90f);
 	}
 
 	public static void EdgesAndAspect()
@@ -207,10 +214,11 @@ internal static class ObjectiveMarkerTests
 		float insetX = MathF.Min(64f, viewport.x * 0.25f);
 		float insetY = MathF.Min(80f, viewport.y * 0.25f);
 		Check(pixelPosition.x >= insetX - 0.01f && pixelPosition.x <= viewport.x - insetX + 0.01f, "Marker must stay horizontally inside the safe area.");
-		Check(pixelPosition.y >= insetY - 0.01f && pixelPosition.y <= viewport.y - insetY + 0.01f, "Marker must stay vertically inside the safe area.");
+		float topInset = MathF.Min(ObjectiveMarkerLayout.TopInset, viewport.y * 0.25f);
+		Check(pixelPosition.y >= topInset - 0.01f && pixelPosition.y <= viewport.y - insetY + 0.01f, "Marker must stay vertically inside the safe area.");
 		float leftDistance = MathF.Abs(pixelPosition.x - insetX);
 		float rightDistance = MathF.Abs(pixelPosition.x - viewport.x + insetX);
-		float topDistance = MathF.Abs(pixelPosition.y - insetY);
+		float topDistance = MathF.Abs(pixelPosition.y - topInset);
 		float bottomDistance = MathF.Abs(pixelPosition.y - viewport.y + insetY);
 		float horizontalEdgeDistance = MathF.Min(leftDistance, rightDistance);
 		float verticalEdgeDistance = MathF.Min(topDistance, bottomDistance);

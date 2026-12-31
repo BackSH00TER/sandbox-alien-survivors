@@ -7,6 +7,11 @@ internal static class ScreenIndicatorLayout
 {
 	public const float EdgeInset = 48f;
 
+	// Bottom of the event timeline and the boss status line below it, plus a small gap.
+	public const float TopHudClearance = 140f;
+	private const float IndicatorHalfHeight = 38f;
+	public const float TopInset = TopHudClearance + IndicatorHalfHeight;
+
 	public static ScreenIndicatorPlacement? Calculate(
 		Vector2 screenPosition,
 		Vector2 cameraDirection,
@@ -44,7 +49,8 @@ internal static class ScreenIndicatorLayout
 		return ClampToEdge(
 			direction: direction,
 			viewportSize: viewportSize,
-			edgeInset: new Vector2(inset, inset)
+			edgeInset: new Vector2(inset, inset),
+			topInset: MathF.Min(TopInset, viewportSize.y * 0.25f)
 		);
 	}
 
@@ -76,9 +82,16 @@ internal static class ScreenIndicatorLayout
 		Vector2 direction,
 		Vector2 viewportSize,
 		Vector2 edgeInset,
-		float minimumScale = 0f
+		float minimumScale = 0f,
+		float? topInset = null
 	)
 	{
+		float top = topInset ?? edgeInset.y;
+		if (!float.IsFinite(top) || top < 0f || top >= viewportSize.y * 0.5f)
+		{
+			return null;
+		}
+
 		if (!IsFinite(direction) || !IsFinite(viewportSize) || !IsFinite(edgeInset)
 			|| viewportSize.x <= 0f || viewportSize.y <= 0f
 			|| edgeInset.x < 0f || edgeInset.y < 0f
@@ -88,6 +101,11 @@ internal static class ScreenIndicatorLayout
 		}
 
 		Vector2 halfExtent = viewportSize * 0.5f - edgeInset;
+		if (direction.y < 0f)
+		{
+			halfExtent.y = viewportSize.y * 0.5f - top;
+		}
+
 		float horizontalScale = MathF.Abs(direction.x) / halfExtent.x;
 		float verticalScale = MathF.Abs(direction.y) / halfExtent.y;
 		float scale = MathF.Max(horizontalScale, verticalScale);

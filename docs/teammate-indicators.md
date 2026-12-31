@@ -22,7 +22,8 @@ without duplicating projection, placement, arrow rendering or avatar styling.
 `ScreenIndicatorLayout` intersects the direction with an inset viewport rectangle.
 Both objective markers and avatar markers share its `ClampToEdge` implementation.
 The 48 UI-pixel inset keeps the 76-pixel avatar/arrow assembly inside normal
-viewports. Pixel-space direction preserves arrow angles on ultrawide and portrait
+viewports. The top inset is 178 UI pixels so the assembly stays below the event
+timeline and the boss status line. Pixel-space direction preserves arrow angles on ultrawide and portrait
 displays. The inset scales down for tiny/minimized windows. Behind-camera and
 camera-plane targets use camera-space right/up instead of mirrored/singular
 perspective projection; exactly behind falls back to the bottom edge. The engine

@@ -3,6 +3,10 @@ using Sandbox;
 
 internal static class ObjectiveMarkerLayout
 {
+	// Half of the arrow, label and distance stacked together.
+	private const float MarkerHalfHeight = 60f;
+	public const float TopInset = ScreenIndicatorLayout.TopHudClearance + MarkerHalfHeight;
+
 	public static ScreenIndicatorPlacement? Calculate(
 		Vector2 screenPosition,
 		Vector2 cameraDirection,
@@ -17,6 +21,7 @@ internal static class ObjectiveMarkerLayout
 
 		float insetX = MathF.Min(64f, viewportSize.x * 0.25f);
 		float insetY = MathF.Min(80f, viewportSize.y * 0.25f);
+		float topInset = MathF.Min(TopInset, viewportSize.y * 0.25f);
 		var inset = new Vector2(insetX, insetY);
 		var halfExtent = viewportSize * 0.5f - inset;
 		bool hasProjection = IsFinite(screenPosition);
@@ -27,8 +32,9 @@ internal static class ObjectiveMarkerLayout
 		if (isOnScreen)
 		{
 			float gap = MathF.Min(76f, viewportSize.y * 0.15f);
-			bool fitsAbove = offset.y - gap >= -halfExtent.y;
-			float markerY = offset.y + (fitsAbove ? -gap : gap);
+			float highestY = topInset - viewportSize.y * 0.5f;
+			bool fitsAbove = offset.y - gap >= highestY;
+			float markerY = fitsAbove ? offset.y - gap : MathF.Max(offset.y + gap, highestY);
 			var position = new Vector2(screenPosition.x, 0.5f + markerY / viewportSize.y);
 			return new ScreenIndicatorPlacement(position, fitsAbove ? 90f : -90f);
 		}
@@ -52,7 +58,8 @@ internal static class ObjectiveMarkerLayout
 		return ScreenIndicatorLayout.ClampToEdge(
 			direction: direction,
 			viewportSize: viewportSize,
-			edgeInset: inset
+			edgeInset: inset,
+			topInset: topInset
 		);
 	}
 

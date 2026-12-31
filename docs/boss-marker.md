@@ -34,7 +34,8 @@ so diagonals stay correct on wide and portrait viewports.
 
 Shared objective markers (weapon crates, dropships, revive flares, and bosses)
 now use safe logical-pixel insets of 64 horizontally and 80 vertically,
-capped at one quarter of very small viewports. Onscreen separation is 76
+capped at one quarter of very small viewports. The top inset is 200 so markers
+stay below the event timeline and the boss status line. Onscreen separation is 76
 logical pixels, capped at 15% of viewport height. Other marker content and
 eligibility are unchanged. Existing HUD children keep their relative paint
 order: the new marker is before crate/revive/dropship markers, modifier
@@ -43,7 +44,7 @@ selection, and end-of-round stats, and never intercepts input.
 `ObjectiveMarkerLayout` delegates edge intersection to the generic
 `ScreenIndicatorLayout.ClampToEdge` primitive and uses its shared placement
 type. The helper is shared with the teammate indicators from PR #51:
-teammates retain their avatar, 48-pixel margins, and offscreen-only layout,
+teammates retain their avatar, 48-pixel side and bottom margins, and offscreen-only layout,
 while bosses retain their larger margins and always-visible behavior.
 `GameObjectiveMarker` uses `ScreenIndicatorLayout.Calculate` in its
 `OffscreenOnly` branch and `ObjectiveMarkerLayout.Calculate` in its normal
