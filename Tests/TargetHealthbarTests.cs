@@ -115,12 +115,17 @@ internal static class TargetHealthbarTests
 			&& view.Contains("manager.State != GameState.InProgress");
 		Check(guardsSceneAndRound, "Unavailable scenes/cameras and ended rounds must hide bars.");
 		var guardsTargetLifecycle = view.Contains("!enemy.IsValid() || !enemy.Active || !enemy.CanTakeDamage")
-			&& view.Contains("!ship.IsValid() || !ship.Active || !ship.CanTakeDamage");
+			&& view.Contains("!ship.IsValid() || !ship.Active || !ship.CanTakeDamage")
+			&& view.Contains("!sentry.IsValid() || !sentry.Active || !sentry.CanTakeDamage");
 		Check(guardsTargetLifecycle, "Disabled, dead, and invulnerable targets must not produce bars.");
-		var selectsOnlyHostileTypes = view.Contains("scene.GetAllComponents<GameEnemy>()")
+		var selectsDamageableTypes = view.Contains("scene.GetAllComponents<GameEnemy>()")
 			&& view.Contains("scene.GetAllComponents<GameDropship>()")
+			&& view.Contains("scene.GetAllComponents<GameSentry>()")
+			&& view.Contains("entity: sentry,")
+			&& view.Contains("label: \"SENTRY\"")
+			&& view.Contains("kind: \"sentry\"")
 			&& !view.Contains("GameWeaponAirdrop");
-		Check(selectsOnlyHostileTypes, "Show all eligible hostile targets, never fake support-aircraft health.");
+		Check(selectsDamageableTypes, "Show eligible hostile targets and allied sentries using real entity vitals, never fake support-aircraft health.");
 		var usesTestedRules = view.Contains("GameTargetHealthbarRules.ShowsEnemy(enemy.Kind, enemy.IsMiniboss)")
 			&& view.Contains("GameTargetHealthbarRules.TryGetHealthFraction")
 			&& view.Contains("GameTargetHealthbarRules.IsOnScreen");

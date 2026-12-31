@@ -9,7 +9,7 @@ internal static class ProjectileCollisionTests
 	{
 		var source = ReadSource();
 		var traceStart = source.IndexOf("private SceneTrace CreateCollisionTrace()", StringComparison.Ordinal);
-		var traceEnd = source.IndexOf("private void ApplyHit(", StringComparison.Ordinal);
+		var traceEnd = source.IndexOf("private bool CanDamageTarget(", StringComparison.Ordinal);
 		Check(traceStart >= 0 && traceEnd > traceStart, "The shared projectile collision trace must exist.");
 		var trace = source[traceStart..traceEnd];
 		var expected = """
@@ -100,6 +100,16 @@ internal static class ProjectileCollisionTests
 	{
 		var source = ReadSource();
 		var contract = Normalize(source);
+		var alliedStart = source.IndexOf("public static void SpawnAlly(", StringComparison.Ordinal);
+		var alliedEnd = source.IndexOf("private static void Spawn(", alliedStart, StringComparison.Ordinal);
+		var alliedSpawn = source[alliedStart..alliedEnd];
+		Check(alliedSpawn.Contains("!Networking.IsHost", StringComparison.Ordinal)
+			&& alliedSpawn.Contains("!shooter.IsValid()", StringComparison.Ordinal)
+			&& alliedSpawn.Contains("!shooter.Active", StringComparison.Ordinal)
+			&& alliedSpawn.Contains("shooter.Health <= 0f", StringComparison.Ordinal)
+			&& !alliedSpawn.Contains("CanBeTargetedByEnemies", StringComparison.Ordinal)
+			&& !alliedSpawn.Contains("CanTakeDamage", StringComparison.Ordinal),
+			"Host allied shooting must require a living active shooter, not enemy targetability or mortality; immortal companions must still fire.");
 		Require(
 			contract: contract,
 			expected: """
@@ -135,9 +145,27 @@ internal static class ProjectileCollisionTests
 			contract: contract,
 			expected: """
 				var canDamage = target.IsValid() && target.CanTakeDamage && target.Health > 0f
-					&& (IsEnemyProjectile ? target is GamePlayer : target is GameEnemy or GameSupplyCrate or GameDropship);
+					&& CanDamageTarget(target);
 				""",
 			message: "Passing through teammates must not grant friendly fire or change either projectile's damage targets."
+		);
+		Require(
+			contract: contract,
+			expected: """
+				private bool CanDamageTarget(GameEntity target)
+				{
+					if (IsEnemyProjectile)
+					{
+						return target.CanBeTargetedByEnemies;
+					}
+					if (Shooter is not GamePlayer)
+					{
+						return target is GameEnemy;
+					}
+					return target is GameEnemy or GameSupplyCrate or GameDropship;
+				}
+				""",
+			message: "Enemy shots may hit opted-in allies; autonomous allied shots hit only enemies, never teammates or reward crates."
 		);
 		Require(
 			contract: contract,

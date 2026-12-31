@@ -228,9 +228,10 @@ equally chosen from the rifle, shotgun and baseball bat, plus **0–3 XP orbs**.
 possible. They never drop consumables or revive flares, and do not consume regular
 crate respawn slots. Regular supply crates now exclude weapons: after the
 unchanged contextual flare roll, Common contains health and Uncommon contains
-armor/dice equally likely. Configured rarity weights are 40/30/15/10/5; currently
-empty Rare/Epic/Legendary supply tiers are excluded, normalizing populated weights
-to 40:30. Thus health receives 4/7 and armor/dice each receive 3/14 per item
+armor/dice equally likely. Rare contains frag grenades, sticky grenades and sentry kits,
+equally likely. Configured rarity weights are 40/30/15/10/5; currently
+empty Epic/Legendary supply tiers are excluded, normalizing populated weights
+to 40:30:15. Thus health receives 8/17, armor/dice each receive 3/17, and each Rare item receives 1/17
 without flares, plus unchanged XP orbs; see the
 [loot tuning table](damage-effects.md#central-loot-catalog) for effective rates
 when the contextual flare roll is enabled.

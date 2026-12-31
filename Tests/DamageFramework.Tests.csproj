@@ -10,6 +10,7 @@
     <Error Condition="!Exists('$(EngineDirectory)\bin\managed\Sandbox.System.dll')" Text="Set FACEPUNCH_ENGINE or pass -p:EngineDirectory to your s&amp;box installation." />
   </Target>
   <ItemGroup>
+    <None Include="..\Code\game\GameSentryDeployment.cs;..\Code\game\GameSentryControls.razor;..\Code\game\GameGrenadeHud.razor;..\Code\game\GameHUD.razor;..\Code\game\GameSentry.cs;..\Code\game\GamePlayer.cs;..\Code\game\GameDebugPanel.razor;..\Code\game\GameDebugTools.cs" Link="SentrySources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="Native\**\*.cs" />
     <None Include="..\Code\game\GameTargetHealthbars.razor;..\Code\game\GameHealthbar.razor;..\Code\game\GamePlayerHealthbar.razor;..\Code\game\GameHUD.razor;..\Code\game\GameEntity.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\events\GameDropship.cs;..\Code\game\events\GameWeaponAirdrop.cs" Link="HealthbarSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\prefabs\game_enemy*.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -35,6 +36,7 @@
     <Compile Include="..\Code\game\enemies\RangedEnemySpacing.cs" Link="RangedEnemySpacing.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
+    <Compile Include="..\Code\game\SentryRules.cs" Link="SentryRules.cs" />
     <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />
     <None Include="..\ProjectSettings\Input.config" Link="Input.config" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />

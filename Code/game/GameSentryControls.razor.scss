@@ -1,0 +1,92 @@
+GameSentryControls
+{
+	pointer-events: none;
+	margin-left: 6px;
+	font-family: Oxanium;
+
+	.sentry-slot
+	{
+		flex-direction: column;
+		align-items: center;
+
+		&.empty
+		{
+			.sentry-type
+			{
+				opacity: 0.35;
+			}
+
+			.sentry-count
+			{
+				color: #ff5a4d;
+			}
+		}
+	}
+
+	.sentry-box
+	{
+		width: 116px;
+		height: 68px;
+		align-items: center;
+		justify-content: center;
+		background-color: #101218cc;
+		border: 2px solid #2a2e38;
+		border-radius: 6px;
+	}
+
+	.sentry-type
+	{
+		flex-direction: column;
+		align-items: center;
+		margin-right: 12px;
+		color: #6cc0ff;
+	}
+
+	.sentry-icon
+	{
+		font-family: Material Icons;
+		font-size: 36px;
+	}
+
+	.sentry-label
+	{
+		font-size: 10px;
+	}
+
+	.sentry-count
+	{
+		font-size: 32px;
+		color: #fff;
+	}
+
+	GameButtonGlyph
+	{
+		width: 34px;
+		height: 34px;
+		margin-bottom: 6px;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
+	}
+
+	.sentry-controls
+	{
+		position: absolute;
+		right: 0;
+		bottom: 114px;
+		flex-direction: column;
+		align-items: center;
+		background-color: rgba(8, 18, 24, 0.85);
+		padding: 10px 18px;
+		border-radius: 6px;
+		color: white;
+		font-size: 16px;
+
+		.sentry-key
+		{
+			width: 24px;
+			height: 24px;
+			margin: 0 5px;
+		}
+	}
+}

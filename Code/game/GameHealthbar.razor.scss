@@ -54,6 +54,14 @@ GameHealthbar {
 		background-color: #21865e;
 	}
 
+	.sentry {
+		width: 120px;
+
+		.fill {
+			background-color: #33bfff;
+		}
+	}
+
 	.value {
 		font-size: 14px;
 		letter-spacing: 0.5px;

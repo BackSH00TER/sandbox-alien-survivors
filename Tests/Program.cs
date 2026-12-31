@@ -4,6 +4,9 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
+	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
+	("sentry debug grants retain host authority, carry limits and menu refresh", SentryTests.DebugGrant),
 	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
 	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
 	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),

@@ -51,7 +51,8 @@
 
 		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(x => !x.IsProxy);
 		var camera = scene.Camera;
-		if (!player.IsValid() || player.IsDead || !camera.IsValid())
+		if (!player.IsValid() || player.IsDead || !camera.IsValid()
+			|| player.GetComponent<GameSentryDeployment>()?.IsPlacing == true)
 		{
 			return;
 		}
