@@ -200,7 +200,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	bool ILootCollector.FireReviveFlare()
 	{
-		var flare = GameReviveFlare.Spawn(WorldPosition);
+		var flare = GameReviveFlare.Spawn(groundPosition: WorldPosition, launcher: this);
 		return flare.IsValid();
 	}
 

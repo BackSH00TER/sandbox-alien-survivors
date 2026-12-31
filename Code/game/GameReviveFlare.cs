@@ -20,6 +20,7 @@ public sealed class GameReviveFlare : Component
 	public float Remaining { get; private set; }
 	[Sync(SyncFlags.FromHost)]
 	public Vector3 GroundPosition { get; private set; }
+	[Sync(SyncFlags.FromHost)] public ulong LauncherSteamId { get; private set; }
 
 	private const float BlinkSeconds = 8f;
 	private const float GlowScale = 0.4f; // sphere model scale of the glowing flare head
@@ -30,11 +31,17 @@ public sealed class GameReviveFlare : Component
 	private float _flickerSeed;
 
 	/// <summary>Host only. Fires a flare straight up from the given ground position.</summary>
-	public static GameReviveFlare Spawn(Vector3 groundPosition)
+	public static GameReviveFlare Spawn(Vector3 groundPosition, GamePlayer launcher)
 	{
 		if (!Networking.IsHost)
 		{
 			Log.Error("Revive flares must be spawned on the host.");
+			return null;
+		}
+
+		if (!launcher.IsValid())
+		{
+			Log.Error("Revive flares require the player who launched them.");
 			return null;
 		}
 
@@ -43,6 +50,13 @@ public sealed class GameReviveFlare : Component
 		var flare = obj.AddComponent<GameReviveFlare>();
 		flare.GroundPosition = groundPosition;
 		flare.Remaining = flare.LifetimeSeconds;
+		var launcherOwner = launcher.GameObject.Network.Owner;
+		flare.LauncherSteamId = launcherOwner == null ? 0UL : (ulong)launcherOwner.SteamId;
+		if (flare.LauncherSteamId == 0)
+		{
+			Log.Warning("Revive flare has no launching account; gameplay revival remains available but rescuer achievement credit is unavailable.");
+		}
+
 		if (!obj.NetworkSpawn())
 		{
 			obj.Destroy();
@@ -153,6 +167,21 @@ public sealed class GameReviveFlare : Component
 		if (claimer == null || !claimer.ReviveAt(GroundPosition))
 		{
 			return false;
+		}
+
+		var revivedOwner = claimer.GameObject.Network.Owner;
+		var revivedSteamId = revivedOwner == null ? 0UL : (ulong)revivedOwner.SteamId;
+		var isTeammateRevive = GameAchievementRules.IsTeammateRevive(
+			rescuerSteamId: LauncherSteamId,
+			revivedSteamId: revivedSteamId
+		);
+		if (isTeammateRevive)
+		{
+			GameAchievementSystem.RecordRevive(
+				scene: Scene,
+				rescuerSteamId: LauncherSteamId,
+				revivedSteamId: revivedSteamId
+			);
 		}
 
 		GameObject.Destroy();
