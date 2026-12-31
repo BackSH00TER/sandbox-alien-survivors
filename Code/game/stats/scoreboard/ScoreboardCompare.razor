@@ -1,0 +1,94 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Globalization;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	<div class="tabs">
+		@for (var index = 0; index < Tabs.Count; index++)
+		{
+			var tab = index;
+			<button class="tab @(_tab == tab ? "selected" : "")" @onclick="@(() => _tab = tab)">@Tabs[tab].Title</button>
+		}
+	</div>
+	<div class="compare-row compare-head">
+		<div class="compare-label"></div>
+		@foreach (var player in Round.Players)
+		{
+			<div class="compare-cell" style="color: @player.Color;">@player.Name</div>
+		}
+	</div>
+	<div class="compare-rows board-scroll" @key="@_tab">
+		@{
+			var rows = VisibleRows();
+		}
+		@for (var index = 0; index < rows.Count; index++)
+		{
+			var row = rows[index];
+			var best = Round.Best(row.Key);
+			var delay = 0.05f + index * 0.07f;
+			<div class="compare-row rise" style="animation-delay: @Number(delay)s;">
+				<div class="compare-label">@row.Label</div>
+				@foreach (var player in Round.Players)
+				{
+					var value = player.Get(row.Key);
+					var isBest = Round.Players.Count > 1 && value > 0f && value == best && !IsBadStat(row.Key);
+					<div class="compare-cell @(isBest ? "best" : "")">
+						<div class="compare-value"><ScoreboardNumber Value="@value" Delay="@delay" /></div>
+						<div class="track">
+							<div class="track-fill" style="width: @Number(best > 0f ? value / best * 100f : 0f)%; background-color: @player.Color; animation-delay: @Number(delay)s;"></div>
+						</div>
+					</div>
+				}
+			</div>
+		}
+		@if (rows.Count == 0)
+		{
+			<div class="empty">Nothing to show here for this round.</div>
+		}
+	</div>
+</root>
+
+@code
+{
+	private static readonly IReadOnlyList<StatSection> Tabs = new List<StatSection>
+	{
+		new("Highlights", new List<StatRow>
+		{
+			new("Damage dealt", GameStatKeys.DamageDealt),
+			new("Boss damage", GameStatKeys.DamageDealtToBoss),
+			new("Enemies killed", GameStatKeys.Kills),
+			new("Damage taken", GameStatKeys.DamageTaken),
+			new("Deaths", GameStatKeys.Deaths)
+		}),
+		new("Damage", RowsStartingWith("damage_dealt.type.").Concat(RowsStartingWith("damage_dealt.enemy.")).ToList(), true),
+		new("Kills", RowsStartingWith("kills.enemy."), true),
+		new("Upgrades", RowsStartingWith("modifier."), true)
+	};
+
+	private int _tab;
+
+	public ScoreboardRound Round { get; set; }
+
+	private static List<StatRow> RowsStartingWith(string prefix)
+	{
+		return GameStatCatalog.Sections
+			.SelectMany(section => section.Rows)
+			.Where(row => row.Key.StartsWith(prefix))
+			.ToList();
+	}
+
+	private List<StatRow> VisibleRows()
+	{
+		var section = Tabs[_tab];
+		return section.Rows.Where(row => !section.ShouldHideEmptyRows || Round.Best(row.Key) > 0f).ToList();
+	}
+
+	// The most deaths is nothing to celebrate, so these rows have no winner.
+	private static bool IsBadStat(string key) => key == GameStatKeys.DamageTaken || key == GameStatKeys.Deaths;
+
+	private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+	protected override int BuildHash() => System.HashCode.Combine(Round.Version, _tab);
+}

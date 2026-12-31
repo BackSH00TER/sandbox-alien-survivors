@@ -1,0 +1,779 @@
+@keyframes board-rise
+{
+	from { opacity: 0; transform: translateY(18px); }
+	to { opacity: 1; transform: translateY(0px); }
+}
+
+@keyframes podium-grow
+{
+	from { opacity: 0; transform: translateY(120px); }
+	to { opacity: 1; transform: translateY(0px); }
+}
+
+@keyframes track-grow
+{
+	from { transform: scaleX(0); }
+	to { transform: scaleX(1); }
+}
+
+@keyframes plot-reveal
+{
+	from { width: 0%; }
+	to { width: 100%; }
+}
+
+GameScoreboard
+{
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	align-items: center;
+	justify-content: center;
+	background-color: #05070bd9;
+	font-family: Oxanium;
+	font-weight: 600;
+	font-size: 18px;
+	color: #fff;
+
+	.rise
+	{
+		animation: board-rise 0.4s ease-out;
+		animation-fill-mode: both;
+	}
+
+	.icon
+	{
+		font-family: Material Icons;
+		font-weight: 400;
+	}
+
+	.caption
+	{
+		font-size: 15px;
+		color: #a9b2c0;
+	}
+
+	.local
+	{
+		color: #4de38a;
+	}
+
+	.board
+	{
+		flex-direction: column;
+		width: 860px;
+		max-width: 96%;
+		max-height: 90%;
+		padding: 32px 40px;
+		background-color: #11151d;
+		border-radius: 12px;
+
+		&.cards, &.compare, &.recap
+		{
+			width: 1100px;
+		}
+	}
+
+	.board-header
+	{
+		flex-shrink: 0;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 24px;
+	}
+
+	.result
+	{
+		font-size: 44px;
+		color: #4de38a;
+
+		&.lost
+		{
+			color: #ff7c91;
+		}
+	}
+
+	.duration
+	{
+		align-items: center;
+		gap: 8px;
+		font-size: 24px;
+		color: #a9b2c0;
+	}
+
+	.board-actions
+	{
+		flex-shrink: 0;
+		justify-content: center;
+		gap: 16px;
+		margin-top: 28px;
+	}
+
+	.board-button
+	{
+		padding: 12px 28px;
+		font-size: 18px;
+		background-color: #242b38;
+		border-radius: 8px;
+		pointer-events: all;
+		cursor: pointer;
+
+		&.primary
+		{
+			background-color: #4de38a;
+			color: #101218;
+		}
+
+		&:hover, &.controller-focus
+		{
+			background-color: #fff;
+			color: #101218;
+		}
+	}
+
+	.waiting, .empty
+	{
+		color: #a9b2c0;
+	}
+
+	.tabs
+	{
+		flex-shrink: 0;
+		gap: 28px;
+		margin-bottom: 18px;
+		border-bottom: 1px solid #ffffff1f;
+	}
+
+	.tab
+	{
+		padding: 8px 2px 10px 2px;
+		font-size: 20px;
+		color: #a9b2c0;
+		border-bottom: 3px solid transparent;
+		pointer-events: all;
+		cursor: pointer;
+
+		&.selected
+		{
+			color: #fff;
+			border-bottom-color: #4de38a;
+		}
+
+		&:hover
+		{
+			color: #fff;
+		}
+
+		&.controller-focus
+		{
+			background-color: #ffffff26;
+			border-radius: 6px 6px 0 0;
+			color: #fff;
+		}
+	}
+
+	ScoreboardStandings
+	{
+		flex-direction: column;
+		flex-shrink: 0;
+		gap: 8px;
+
+		.standing
+		{
+			align-items: center;
+			padding: 14px 22px;
+			font-size: 24px;
+			background-color: #1b212c;
+			border-radius: 8px;
+
+			&.local
+			{
+				background-color: #1d3a2b;
+			}
+
+			&.head
+			{
+				padding: 0 22px;
+				font-size: 16px;
+				background-color: transparent;
+				color: #a9b2c0;
+			}
+		}
+
+		.rank
+		{
+			width: 48px;
+			color: #a9b2c0;
+		}
+
+		.name
+		{
+			flex-grow: 1;
+		}
+
+		.number
+		{
+			width: 140px;
+			justify-content: flex-end;
+		}
+	}
+
+	ScoreboardPodium
+	{
+		flex-direction: column;
+		flex-shrink: 0;
+
+		.podium-steps
+		{
+			height: 450px;
+			align-items: flex-end;
+			justify-content: center;
+			gap: 14px;
+			margin-bottom: 14px;
+			overflow: hidden;
+		}
+
+		.podium-column
+		{
+			flex-direction: column;
+			width: 240px;
+			align-items: center;
+		}
+
+		.podium-player
+		{
+			flex-direction: column;
+			align-items: center;
+			margin-bottom: 12px;
+		}
+
+		.crown
+		{
+			font-size: 44px;
+			color: #f5ce61;
+		}
+
+		.podium-name
+		{
+			font-size: 28px;
+		}
+
+		.award
+		{
+			align-items: center;
+			gap: 6px;
+			color: #f5ce61;
+		}
+
+		.podium-step
+		{
+			flex-direction: column;
+			width: 100%;
+			align-items: center;
+			padding-top: 14px;
+			border-radius: 10px 10px 0 0;
+			animation: podium-grow 0.5s ease-out;
+			animation-fill-mode: both;
+
+			&.place-1
+			{
+				height: 280px;
+				background-color: #6b5520;
+			}
+
+			&.place-2
+			{
+				height: 220px;
+				background-color: #434c5b;
+			}
+
+			&.place-3
+			{
+				height: 175px;
+				background-color: #5a3b2a;
+			}
+		}
+
+		.podium-place
+		{
+			font-size: 40px;
+		}
+
+		.podium-damage
+		{
+			font-size: 32px;
+		}
+
+		.podium-step .caption
+		{
+			color: #ffffffcc;
+		}
+
+		.podium-kills
+		{
+			margin-top: 6px;
+			font-size: 18px;
+		}
+
+		.runner-up
+		{
+			align-items: center;
+			padding: 12px 22px;
+			font-size: 20px;
+			margin-bottom: 6px;
+			background-color: #1b212c;
+			border-radius: 8px;
+		}
+
+		.rank
+		{
+			width: 40px;
+			color: #a9b2c0;
+		}
+
+		.name
+		{
+			flex-grow: 1;
+		}
+
+		.runner-kills
+		{
+			width: 140px;
+			justify-content: flex-end;
+		}
+	}
+
+	ScoreboardCards
+	{
+		flex-shrink: 1;
+		min-height: 0;
+		justify-content: center;
+		gap: 16px;
+		overflow-x: scroll;
+
+		.player-card
+		{
+			flex-direction: column;
+			flex-shrink: 0;
+			width: 243px;
+			padding: 20px;
+			background-color: #1b212c;
+			border-top: 5px solid;
+			border-radius: 10px;
+
+			&.local
+			{
+				background-color: #1d3a2b;
+				color: #fff;
+			}
+		}
+
+		.card-name
+		{
+			font-size: 28px;
+			margin-bottom: 12px;
+		}
+
+		.card-award
+		{
+			align-items: center;
+			gap: 10px;
+			height: 48px;
+			margin-bottom: 18px;
+
+			.icon
+			{
+				font-size: 34px;
+				color: #f5ce61;
+			}
+		}
+
+		.card-award-text
+		{
+			flex-direction: column;
+		}
+
+		.card-award-title
+		{
+			color: #f5ce61;
+		}
+
+		.card-damage
+		{
+			font-size: 44px;
+		}
+
+		.card-facts
+		{
+			justify-content: space-between;
+			margin: 18px 0;
+		}
+
+		.card-fact
+		{
+			flex-direction: column;
+		}
+
+		.fact-value
+		{
+			font-size: 24px;
+		}
+
+		.card-build
+		{
+			gap: 7px;
+		}
+
+		.upgrade
+		{
+			position: relative;
+			width: 35px;
+			height: 35px;
+			align-items: center;
+			justify-content: center;
+			background-color: #ffffff17;
+			border-radius: 6px;
+			pointer-events: all;
+
+			.icon
+			{
+				font-size: 22px;
+			}
+		}
+
+		.upgrade-count
+		{
+			position: absolute;
+			right: -5px;
+			bottom: -7px;
+			padding: 0 4px;
+			font-size: 13px;
+			background-color: #05070b;
+			border-radius: 4px;
+		}
+	}
+
+	ScoreboardCompare
+	{
+		flex-direction: column;
+		flex-shrink: 1;
+		min-height: 0;
+
+		.compare-rows
+		{
+			flex-direction: column;
+			height: 400px;
+			flex-shrink: 1;
+			min-height: 0;
+			overflow-y: scroll;
+		}
+
+		.compare-row
+		{
+			flex-shrink: 0;
+			align-items: center;
+			gap: 24px;
+			padding: 12px 0;
+			border-bottom: 1px solid #ffffff14;
+
+			&.compare-head
+			{
+				font-size: 20px;
+			}
+		}
+
+		.compare-label
+		{
+			width: 190px;
+			flex-shrink: 0;
+			color: #c9d0db;
+		}
+
+		.compare-cell
+		{
+			flex-direction: column;
+			flex-grow: 1;
+			flex-basis: 0;
+			color: #a9b2c0;
+
+			&.best
+			{
+				color: #fff;
+
+				.compare-value
+				{
+					font-size: 26px;
+				}
+			}
+		}
+
+		.compare-value
+		{
+			height: 32px;
+			align-items: center;
+			font-size: 20px;
+		}
+
+		.track
+		{
+			width: 100%;
+			height: 6px;
+			margin-top: 4px;
+			background-color: #ffffff14;
+			border-radius: 3px;
+		}
+
+		.track-fill
+		{
+			height: 100%;
+			border-radius: 3px;
+			transform-origin: 0% 50%;
+			animation: track-grow 0.7s ease-out;
+			animation-fill-mode: both;
+		}
+	}
+
+	ScoreboardRecap
+	{
+		flex-direction: column;
+		flex-shrink: 1;
+		min-height: 0;
+
+		.recap-summary
+		{
+			flex-direction: column;
+		}
+
+		.recap-awards
+		{
+			gap: 12px;
+			margin-top: 20px;
+		}
+
+		.recap-award
+		{
+			flex-grow: 1;
+			flex-basis: 0;
+			align-items: center;
+			gap: 12px;
+			padding: 14px;
+			background-color: #1b212c;
+			border-radius: 8px;
+
+			.icon
+			{
+				font-size: 32px;
+				color: #f5ce61;
+			}
+		}
+
+		.recap-award-text
+		{
+			flex-direction: column;
+		}
+	}
+
+	ScoreboardTimeline
+	{
+		flex-direction: column;
+		flex-shrink: 0;
+
+		.timeline-tools
+		{
+			justify-content: space-between;
+			margin-bottom: 18px;
+		}
+
+		.timeline-metrics
+		{
+			gap: 8px;
+		}
+
+		.chip
+		{
+			align-items: center;
+			gap: 8px;
+			padding: 8px 16px;
+			font-size: 16px;
+			background-color: #1b212c;
+			border-radius: 6px;
+			color: #a9b2c0;
+			pointer-events: all;
+			cursor: pointer;
+
+			&.selected
+			{
+				background-color: #3a4557;
+				color: #fff;
+			}
+
+			&:hover, &.controller-focus
+			{
+				background-color: #fff;
+				color: #101218;
+			}
+
+			.icon
+			{
+				font-size: 20px;
+			}
+		}
+
+		.lane-name
+		{
+			width: 110px;
+			flex-shrink: 0;
+			font-size: 16px;
+		}
+
+		.timeline-plot
+		{
+			position: relative;
+			height: 100%;
+			flex-shrink: 0;
+		}
+
+		.plot-line
+		{
+			position: absolute;
+			left: 0;
+			width: 100%;
+			height: 1px;
+			background-color: #ffffff1a;
+		}
+
+		.plot-value
+		{
+			position: absolute;
+			left: 4px;
+			font-size: 13px;
+			color: #a9b2c0;
+		}
+
+		.plot-reveal
+		{
+			position: absolute;
+			top: -4px;
+			left: 0;
+			bottom: -4px;
+			padding-top: 4px;
+			width: 100%;
+			overflow: hidden;
+			animation: plot-reveal 1s ease-out;
+			animation-fill-mode: both;
+		}
+
+		.plot-segment
+		{
+			position: absolute;
+			height: 3px;
+			margin-top: 2px;
+			transform-origin: 0% 50%;
+		}
+
+		.plot-names
+		{
+			position: relative;
+			flex-grow: 1;
+			margin-left: 12px;
+		}
+
+		.plot-name
+		{
+			position: absolute;
+			font-size: 16px;
+		}
+
+		.lanes
+		{
+			flex-direction: column;
+			margin-top: 16px;
+		}
+
+		.lane
+		{
+			height: 38px;
+			align-items: center;
+
+			&.times
+			{
+				height: 24px;
+			}
+		}
+
+		.lane-track
+		{
+			position: relative;
+			height: 30px;
+			flex-shrink: 0;
+			background-color: #ffffff0a;
+			border-radius: 4px;
+		}
+
+		.times .lane-track
+		{
+			background-color: transparent;
+		}
+
+		.lane-marker
+		{
+			position: absolute;
+			top: 1px;
+			width: 28px;
+			height: 28px;
+			align-items: center;
+			justify-content: center;
+			background-color: #11151d;
+			border: 1px solid;
+			border-radius: 6px;
+			pointer-events: all;
+			cursor: pointer;
+
+			.icon
+			{
+				font-size: 18px;
+			}
+
+			img
+			{
+				width: 18px;
+				height: 18px;
+			}
+
+			&:hover, &.selected, &.controller-focus
+			{
+				background-color: #3a4557;
+				border-color: #fff;
+			}
+		}
+
+		.lane-count
+		{
+			position: absolute;
+			right: -5px;
+			top: -5px;
+			padding: 0 4px;
+			font-size: 12px;
+			background-color: #fff;
+			border-radius: 4px;
+			color: #101218;
+		}
+
+		.lane-time
+		{
+			position: absolute;
+			transform: translateX(-50%);
+			font-size: 14px;
+			color: #a9b2c0;
+		}
+
+		.timeline-detail
+		{
+			margin-top: 10px;
+			height: 24px;
+			color: #c9d0db;
+		}
+	}
+}

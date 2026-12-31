@@ -1,0 +1,65 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root class="board-scroll">
+	@for (var index = 0; index < Round.Players.Count; index++)
+	{
+		var player = Round.Players[index];
+		var award = Round.Awards[player];
+		var upgrades = TopUpgrades(player);
+		var delay = 0.15f + index * 0.18f;
+		<div class="player-card rise @(player.IsLocal ? "local" : "")"
+			 style="border-top-color: @player.Color; animation-delay: @(delay.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))s;">
+			<div class="card-name">@player.Name</div>
+			<div class="card-award">
+				<div class="icon">@award.Icon</div>
+				<div class="card-award-text">
+					<div class="card-award-title">@award.Title</div>
+					<div class="caption">@award.Reason</div>
+				</div>
+			</div>
+			<div class="card-damage" style="color: @player.Color;">
+				<ScoreboardNumber Value="@player.Get(GameStatKeys.DamageDealt)" Delay="@delay" />
+			</div>
+			<div class="caption">damage dealt</div>
+			<div class="card-facts">
+				<div class="card-fact"><div class="fact-value">@ScoreboardNumber.Format(player.Get(GameStatKeys.Kills))</div><div class="caption">kills</div></div>
+				<div class="card-fact"><div class="fact-value">@ScoreboardNumber.Format(player.Get(GameStatKeys.Deaths))</div><div class="caption">deaths</div></div>
+				<div class="card-fact"><div class="fact-value">@ScoreboardNumber.Format(player.Get(GameStatKeys.DamageTaken))</div><div class="caption">taken</div></div>
+			</div>
+			<div class="card-build">
+				@foreach (var (definition, count) in upgrades)
+				{
+					<div class="upgrade" tooltip="@definition.Name">
+						<div class="icon">@definition.Icon</div>
+						@if (count > 1)
+						{
+							<div class="upgrade-count">@count</div>
+						}
+					</div>
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private const int ShownUpgrades = 5;
+
+	public ScoreboardRound Round { get; set; }
+
+	private static List<(ModifierDefinition Definition, int Count)> TopUpgrades(ScoreboardPlayer player)
+	{
+		return ModifierCatalog.All
+			.Select(definition => (Definition: definition, Count: (int)player.Get(GameStatKeys.ModifierPicked(definition.Id))))
+			.Where(upgrade => upgrade.Count > 0)
+			.OrderByDescending(upgrade => upgrade.Count)
+			.Take(ShownUpgrades)
+			.ToList();
+	}
+
+	protected override int BuildHash() => Round.Version;
+}
