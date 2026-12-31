@@ -30,6 +30,7 @@ public interface ILootCollector
 	float Health { get; }
 	float MaxHealth { get; }
 	int Armor { get; }
+	int MaxArmor { get; }
 	int RerollDice { get; }
 	float HealthPickupMultiplier { get; }
 	float ArmorPickupMultiplier { get; }
@@ -145,18 +146,16 @@ public static class GameLootCatalog
 			Amount = 5,
 			CanBeMagnetAttracted = true,
 			Rarity = GameRarity.Uncommon,
-			CanCollect = (collector, amount) =>
-			{
-				var armor = ArmorPickupAmount(collector, amount);
-				return armor <= int.MaxValue - collector.Armor;
-			},
+			CanCollect = (collector, amount) => collector.Armor < collector.MaxArmor,
 			Collect = (collector, amount) =>
 			{
-				var armor = ArmorPickupAmount(collector, amount);
-				if (armor > int.MaxValue - collector.Armor)
+				if (collector.Armor >= collector.MaxArmor)
 				{
 					return false;
 				}
+
+				// Like healing, a pickup only fills what is missing.
+				var armor = Math.Min(ArmorPickupAmount(collector, amount), collector.MaxArmor - collector.Armor);
 				return collector.AddArmor((int)armor);
 			},
 			VisualParts = ArmorParts()
