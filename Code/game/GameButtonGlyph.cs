@@ -14,12 +14,17 @@ public sealed class GameButtonGlyph : Panel
 			return;
 		}
 
-		// The engine picks the device used last, so refresh every frame.
-		var glyph = Input.GetGlyph(
+		// The device in use can change at any time, so refresh every frame.
+		var glyph = ControllerInput.IsInUse ? ControllerInput.GetGlyph(Action) : GetDeviceGlyph();
+		Style.SetBackgroundImage(glyph);
+	}
+
+	private Texture GetDeviceGlyph()
+	{
+		return Input.GetGlyph(
 			name: Action,
 			size: InputGlyphSize.Medium,
 			outline: false
 		);
-		Style.SetBackgroundImage(glyph);
 	}
 }

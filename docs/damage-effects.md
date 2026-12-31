@@ -47,7 +47,8 @@ fire/shock selection probabilities, upgrade offers and projectile colors are unc
 `GameGrenadeCatalog` defines both grenades. Each has its own button and is thrown at
 the cursor: `ThrowFrag` (Q or left trigger) and `ThrowSticky` (E or right trigger).
 Weapon pickup (`Use`) is F, or Y on a controller. `GameGrenadeHud` shows both counts
-and buttons in the bottom-right corner. Each type is carried separately, up to four,
+and buttons in the bottom-right corner. With a controller, throws land on the first
+enemy along the aim, or 300 units out. Each type is carried separately, up to four,
 and counts persist through death, revive and rejoining. Damage modifiers do not
 affect grenades.
 
@@ -659,6 +660,7 @@ Flames to verify stacking and spread; Wildfire must not appear before spread is 
 The editor validates networking and rendering as well as the C# compile.
 Pick More Choices through all five ranks: future offers should grow from three to
 eight cards when enough upgrades are unlocked. Verify keys 4-8, mouse selection,
+controller selection (LB/RB or D-pad and A, with X to reroll),
 wrapped card rows, queued picks, and a remote player's synchronized offer. With fire
 locked, verify the picker shows fewer cards rather than duplicates.
 
