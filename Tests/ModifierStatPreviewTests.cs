@@ -111,6 +111,17 @@ internal static class ModifierStatPreviewTests
 			before: "100%",
 			after: "150%"
 		);
+		var tunedShield = ModifierStatPreview.Create(
+			modifier: GameModifier.ForceField,
+			stacks: _ => 0,
+			sources: Sources with { ForceFieldCapacity = 5, ForceFieldRechargeSeconds = 12f }
+		);
+		Shows(
+			preview: tunedShield,
+			before: "0",
+			after: "5"
+		);
+		Check(tunedShield.Detail == "12s recharge", "Shield cards must show the player's actual tuning.");
 	}
 
 	private static ModifierStatPreview Preview(GameModifier modifier, IReadOnlyDictionary<GameModifier, int> picks)

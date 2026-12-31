@@ -33,7 +33,8 @@ public enum GameModifier
 	ExtraBullets = 27,
 	EmpoweredShots = 28,
 	CritChance = 29,
-	CritDamage = 30
+	CritDamage = 30,
+	ForceField = 40
 }
 
 public enum ModifierCategory
@@ -389,6 +390,15 @@ public static class ModifierCatalog
 			Category = ModifierCategory.Critical,
 			Rarity = GameRarity.Common,
 			Amount = 0.5f
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.ForceField,
+			Icon = "shield",
+			Name = "Alien Force Field",
+			Description = "Absorb 3 incoming hits before armor or health. When depleted, recharge fully after 8 sec.",
+			Rarity = GameRarity.Rare,
+			MaxPicks = 1
 		}
 	});
 

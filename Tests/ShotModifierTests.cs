@@ -13,7 +13,8 @@ internal static class ShotModifierTests
 		}
 		foreach (var definition in ModifierCatalog.All.Where(definition => definition.Id >= GameModifier.AttackDamage))
 		{
-			Check(definition.Rarity == GameRarity.Common, "Every new modifier must be Common.");
+			var expectedRarity = definition.Id == GameModifier.ForceField ? GameRarity.Rare : GameRarity.Common;
+			Check(definition.Rarity == expectedRarity, "Combat upgrades are Common; Alien Force Field is Rare.");
 			Check(definition.IsAvailable(Stacks) == (definition.Prerequisites.Count == 0), "Prerequisites must gate offers.");
 		}
 		foreach (var definition in ModifierCatalog.All.Where(definition => definition.Id >= GameModifier.AttackDamage))

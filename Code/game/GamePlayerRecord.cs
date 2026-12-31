@@ -18,5 +18,9 @@ public sealed class GamePlayerRecord
 	public List<GameModifier> ModifierOptions { get; init; } = new();
 	public int AttackSpeedStacks { get; init; }
 	public int VitalityStacks { get; init; }
+	public int ForceFieldHits { get; init; }
+	public float ForceFieldRechargeRemaining { get; init; }
+	public int ForceFieldCapacity { get; init; } = 3;
+	public float ForceFieldRechargeSeconds { get; init; } = 8f;
 	public Dictionary<GameModifier, int> EffectModifierStacks { get; init; } = new();
 }

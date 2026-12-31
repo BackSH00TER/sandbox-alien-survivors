@@ -37,6 +37,7 @@
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
     <Compile Include="..\Code\game\SentryRules.cs" Link="SentryRules.cs" />
+    <Compile Include="..\Code\game\ForceFieldRules.cs" Link="ForceFieldRules.cs" />
     <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />
     <None Include="..\ProjectSettings\Input.config" Link="Input.config" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />
