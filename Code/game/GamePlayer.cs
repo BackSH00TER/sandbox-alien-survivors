@@ -924,6 +924,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private void TeleportTo(Vector3 position)
 	{
 		WorldPosition = position;
+		// Other players should not see the body slide down from the UAV.
+		GameObject.Network.ClearInterpolation();
 		if (Controller.Body.IsValid())
 		{
 			Controller.Body.Velocity = Vector3.Zero;
