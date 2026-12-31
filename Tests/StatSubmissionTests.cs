@@ -29,7 +29,7 @@ internal static class StatSubmissionTests
 
 	internal static void Deltas()
 	{
-		var previous = new GameStatSubmission { Kills = 10d };
+		var previous = new GameStatSubmission { Kills = 10 };
 		var next = previous.Advance(
 			kills: 15d,
 			bossKills: 1d,
@@ -49,7 +49,7 @@ internal static class StatSubmissionTests
 
 	internal static void Invalid()
 	{
-		foreach (var invalid in new[] { -1d, double.NaN, double.PositiveInfinity })
+		foreach (var invalid in new[] { -1d, double.NaN, double.PositiveInfinity, 1.5d, (double)int.MaxValue + 1d })
 		{
 			ExpectInvalid(kills: invalid, bossKills: 0d);
 			ExpectInvalid(kills: 10d, bossKills: invalid);
@@ -57,7 +57,7 @@ internal static class StatSubmissionTests
 
 		try
 		{
-			new GameStatSubmission { Kills = double.NaN }.Advance(
+			new GameStatSubmission { Kills = -1 }.Advance(
 				kills: 1d,
 				bossKills: 0d,
 				hasCompletion: false
@@ -120,13 +120,21 @@ internal static class StatSubmissionTests
 
 	internal static void InvalidProgress()
 	{
-		foreach (var invalid in new[] { -1d, double.NaN, double.PositiveInfinity })
+		foreach (var invalid in new[] { -1d, double.NaN, double.PositiveInfinity, 1.5d, (double)int.MaxValue + 1d })
 		{
 			ExpectInvalidProgress(timesRevived: invalid, level: 1d);
 			ExpectInvalidProgress(timesRevived: 0d, level: invalid);
 		}
 
-		ExpectInvalidProgress(timesRevived: 0d, level: 1.5d);
+		var largestCount = new GameStatSubmission().Advance(
+			kills: int.MaxValue,
+			bossKills: 0d,
+			hasCompletion: false,
+			timesRevived: int.MaxValue,
+			level: int.MaxValue
+		);
+		Check(largestCount.Kills == int.MaxValue && largestCount.TimesRevived == int.MaxValue
+			&& largestCount.Level == int.MaxValue, "The integer boundary must be preserved without overflow or rounding.");
 	}
 
 	internal static void BossVictories()

@@ -107,6 +107,9 @@ not add alive-time fields or edit those hooks.
 
 The existing checkpoint format upgrades without replaying submitted kills or
 completion records; absent revival/level fields start with no submitted progress.
+Count and level checkpoints use integers. Floating-point totals from the existing
+round/platform API boundary must be finite, nonnegative whole values within the
+integer range; fractional or overflowing inputs are rejected rather than rounded.
 Stat-mode achievement unlocking still requires the actual published package
 and platform definitions. The configured project identifier alone does not
 establish that those definitions are correctly bound or that ingestion succeeds.
