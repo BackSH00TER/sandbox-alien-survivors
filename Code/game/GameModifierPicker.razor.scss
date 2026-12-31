@@ -3,257 +3,269 @@ GameModifierPicker
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 70px;
-	align-items: center;
-	flex-direction: column;
+	bottom: 24px;
+	justify-content: center;
 	pointer-events: none;
 	font-family: Oxanium;
 	font-weight: 600;
 	color: #fff;
 
-	.modifier-type
+	.modifier-options
 	{
-		flex-direction: row;
+		position: relative;
+		flex-wrap: wrap;
+		justify-content: center;
+		// Four cards fit between the level bar and the equipment slots; more wrap into a second row above.
+		max-width: 760px;
+		gap: 10px;
+	}
+
+	.modifier-card
+	{
+		position: relative;
+		width: 180px;
+		height: 210px;
+		padding: 34px 10px 0;
+		flex-direction: column;
 		align-items: center;
-		gap: 6px;
-		margin-top: 12px;
-		margin-bottom: 8px;
+		background-color: #04222ed9;
+		border: 1px solid #7ff3ff99;
+		border-top: 4px solid #c4cbd4;
+		pointer-events: all;
+		cursor: none;
+		transition: transform 0.12s ease-out;
+
+		&:hover, &.controller-focus
+		{
+			background-color: #0b4a5ee6;
+			transform: translateY( -8px );
+		}
+
+		&.controller-focus
+		{
+			border-color: #fff;
+		}
+
+		&.rarity-Uncommon
+		{
+			border-top-color: #4dff8c;
+		}
+
+		&.rarity-Rare
+		{
+			border-top-color: #4080ff;
+		}
+
+		&.rarity-Epic
+		{
+			border-top-color: #bf4dff;
+		}
+
+		&.rarity-Legendary
+		{
+			border-top-color: #ffd933;
+		}
+
+		&.category-Health
+		{
+			.modifier-icon, .stat-after
+			{
+				color: #7df0a5;
+			}
+
+			.pip.filled
+			{
+				background-color: #7df0a5;
+			}
+		}
+
+		&.category-Fire
+		{
+			.modifier-icon, .stat-after
+			{
+				color: #ff9a42;
+			}
+
+			.pip.filled
+			{
+				background-color: #ff9a42;
+			}
+		}
+
+		&.category-Lightning
+		{
+			.modifier-icon, .stat-after
+			{
+				color: #9ce8ff;
+			}
+
+			.pip.filled
+			{
+				background-color: #9ce8ff;
+			}
+		}
+
+		&.category-Critical
+		{
+			.modifier-icon, .stat-after
+			{
+				color: #fff4a8;
+			}
+
+			.pip.filled
+			{
+				background-color: #fff4a8;
+			}
+		}
+	}
+
+	.modifier-rank
+	{
+		position: absolute;
+		top: 8px;
+		left: 10px;
+		align-items: center;
+		font-size: 13px;
+		letter-spacing: 1px;
+	}
+
+	.rank-new
+	{
+		color: #9fc4cc;
+	}
+
+	.rank-before
+	{
+		color: #9fc4cc;
+	}
+
+	.rank-arrow
+	{
+		margin: 0 4px;
+		font-family: Material Icons;
+		font-size: 13px;
+		color: #9fc4cc;
+	}
+
+	.modifier-pips
+	{
+		position: absolute;
+		top: 13px;
+		right: 10px;
+		gap: 3px;
+	}
+
+	.pip
+	{
+		width: 7px;
+		height: 7px;
+		border: 1px solid #7ff3ff99;
+
+		&.filled
+		{
+			background-color: #7ff3ff;
+		}
+
+		&.next
+		{
+			border-color: #fff;
+		}
 	}
 
 	.modifier-icon
 	{
 		font-family: Material Icons;
 		font-size: 34px;
-	}
-
-	.modifier-heading
-	{
-		font-size: 24px;
-		text-shadow: 0 2px 3px #000;
-	}
-
-	.modifier-hint
-	{
-		font-size: 13px;
-		letter-spacing: 0.5px;
-		margin: 8px 0;
-		align-items: center;
-		text-shadow: 0 2px 3px #000;
-	}
-
-	.modifier-options
-	{
-		flex-direction: row;
-		flex-wrap: nowrap;
-		justify-content: center;
-		width: 95%;
-		gap: 12px;
-	}
-
-	.modifier-card
-	{
-		position: relative;
-		width: 250px;
-		min-width: 0;
-		flex-shrink: 1;
-		min-height: 110px;
-		padding: 18px;
-		flex-direction: column;
-		background-color: #181d25f5;
-		border: 2px solid #c4cbd4;
-		border-radius: 8px;
-		pointer-events: all;
-		cursor: none;
-
-		&:hover, &.controller-focus
-		{
-			background-color: #303844;
-		}
-
-		&.controller-focus
-		{
-			box-shadow: 0 0 0 3px #fff;
-
-			.modifier-unlock
-			{
-				opacity: 1;
-			}
-		}
-
-		&.rarity-Common
-		{
-			border-color: #c4cbd4;
-
-			.modifier-rarity
-			{
-				color: #c4cbd4;
-			}
-
-			.modifier-key
-			{
-				border-color: #c4cbd4;
-			}
-		}
-
-		&.rarity-Uncommon
-		{
-			border-color: #4dff8c;
-
-			.modifier-rarity
-			{
-				color: #4dff8c;
-			}
-
-			.modifier-key
-			{
-				border-color: #4dff8c;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #2a4938;
-			}
-		}
-
-		&.rarity-Rare
-		{
-			border-color: #4080ff;
-
-			.modifier-rarity
-			{
-				color: #4080ff;
-			}
-
-			.modifier-key
-			{
-				border-color: #4080ff;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #263d63;
-			}
-		}
-
-		&.rarity-Epic
-		{
-			border-color: #bf4dff;
-
-			.modifier-rarity
-			{
-				color: #bf4dff;
-			}
-
-			.modifier-key
-			{
-				border-color: #bf4dff;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #462e5c;
-			}
-		}
-
-		&.rarity-Legendary
-		{
-			border-color: #ffd933;
-
-			.modifier-rarity
-			{
-				color: #ffd933;
-			}
-
-			.modifier-key
-			{
-				border-color: #ffd933;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #4b4226;
-			}
-		}
-
-		&.category-Health
-		{
-			.modifier-icon, .modifier-category
-			{
-				color: #b0f5c5;
-			}
-		}
-
-		&.category-Fire
-		{
-			.modifier-icon, .modifier-category
-			{
-				color: #ff9a42;
-			}
-		}
-
-		&.category-Lightning
-		{
-			.modifier-icon, .modifier-category
-			{
-				color: #9ce8ff;
-			}
-		}
-
-		&.category-Critical
-		{
-			.modifier-icon, .modifier-category
-			{
-				color: #fff4a8;
-			}
-		}
-
-		&.category-Base
-		{
-			.modifier-icon, .modifier-category
-			{
-				color: #a8a8a8;
-			}
-		}
-	}
-
-	.modifier-rarity, .modifier-category
-	{
-		font-size: 11px;
-		letter-spacing: 1px;
-		text-transform: uppercase;
-		margin: 4px 0;
-	}
-
-	.modifier-category
-	{
-		color: #c4cbd4;
-	}
-
-	.modifier-rarity
-	{
-		position: absolute;
-		top: 8px;
-		left: 10px;
-		margin: 0;
+		color: #7ff3ff;
 	}
 
 	.modifier-name
 	{
-		font-size: 20px;
-		letter-spacing: 1px;
-		margin-bottom: 14px;
+		margin-top: 2px;
+		font-size: 14px;
+		letter-spacing: 0.5px;
+		text-align: center;
+		color: #d9fbff;
+	}
+
+	// The number that improves is the biggest thing on the card.
+	.modifier-stat
+	{
+		align-items: center;
+		margin-top: 8px;
+	}
+
+	.stat-before
+	{
+		font-size: 18px;
+		color: #9fc4cc;
+	}
+
+	.stat-arrow
+	{
+		margin: 0 5px;
+		font-family: Material Icons;
+		font-size: 16px;
+		color: #9fc4cc;
+	}
+
+	.stat-after
+	{
+		font-size: 34px;
+		line-height: 36px;
 		color: #fff;
 	}
 
+	.modifier-stat-label
+	{
+		font-size: 12px;
+		letter-spacing: 0.5px;
+		text-align: center;
+		color: #9fc4cc;
+	}
+
+	.modifier-key
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 6px;
+		height: 24px;
+		align-items: center;
+		justify-content: center;
+		font-size: 16px;
+		color: #7ff3ff;
+	}
+
+	.modifier-glyph
+	{
+		width: 24px;
+		height: 24px;
+		opacity: 0;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
+	}
+
+	.controller-focus .modifier-glyph
+	{
+		opacity: 1;
+	}
+
+	// Sits beside the cards without pushing them off center.
 	.reroll-button
 	{
-		margin-top: 12px;
-		padding: 10px 18px;
-		background-color: #302943;
-		border: 2px solid #d6b5ff;
-		border-radius: 6px;
-		color: #f0deff;
-		font-size: 15px;
+		position: absolute;
+		left: 100%;
+		bottom: 0;
+		width: 68px;
+		height: 68px;
+		margin-left: 10px;
+		align-items: center;
+		justify-content: center;
+		background-color: #04222ed9;
+		border: 1px solid #d6b5ff;
+		color: #d6b5ff;
 		pointer-events: all;
 		cursor: none;
 
@@ -264,89 +276,38 @@ GameModifierPicker
 
 		&.controller-focus
 		{
-			box-shadow: 0 0 0 3px #fff;
+			border-color: #fff;
 		}
 
 		&.unavailable
 		{
-			background-color: #28282d;
-			border-color: #686870;
+			border-color: #68687080;
 			color: #888890;
 			pointer-events: none;
-			cursor: none;
 		}
 	}
 
-	.modifier-count
+	.reroll-icon
 	{
-		position: absolute;
-		top: 8px;
-		right: 10px;
-		font-size: 13px;
-		color: #fff;
+		font-family: Material Icons;
+		font-size: 32px;
 	}
 
-	.modifier-footer
+	.reroll-count
 	{
-		flex-grow: 1;
-		align-items: flex-end;
-		justify-content: center;
-		padding-top: 12px;
-		margin: 0 -18px -18px;
-	}
-
-	.modifier-key
-	{
-		width: 100%;
-		height: 38px;
-		flex-shrink: 0;
-		align-items: center;
-		justify-content: center;
-		background-color: #101218;
-		border-top: 1px solid #c4cbd4;
-		border-radius: 0 0 6px 6px;
-		font-size: 19.5px;
-		color: #fff;
-	}
-
-	.modifier-glyph, .reroll-glyph, .hint-glyph
-	{
-		width: 28px;
-		height: 28px;
-		flex-shrink: 0;
-		background-size: contain;
-		background-position: center;
-		background-repeat: no-repeat;
-	}
-
-	.modifier-unlock
-	{
-		align-items: center;
-		gap: 8px;
-		opacity: 0;
-	}
-
-	.hint-glyph
-	{
-		margin-right: 6px;
-	}
-
-	.hint-label
-	{
-		margin-right: 16px;
+		margin-left: 4px;
+		font-size: 22px;
 	}
 
 	.reroll-glyph
 	{
-		width: 22px;
-		height: 22px;
-		margin-right: 8px;
-	}
-
-	.modifier-description
-	{
-		font-size: 13px;
-		letter-spacing: 0.5px;
-		color: #fff;
+		position: absolute;
+		top: -34px;
+		left: 20px;
+		width: 28px;
+		height: 28px;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
 	}
 }

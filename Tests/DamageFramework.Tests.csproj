@@ -46,6 +46,7 @@
     <Compile Include="..\Code\game\GameRarity.cs" Link="GameRarity.cs" />
     <Compile Include="..\Code\game\GameModifier.cs" Link="GameModifier.cs" />
     <Compile Include="..\Code\game\GameShotModifiers.cs" Link="GameShotModifiers.cs" />
+    <Compile Include="..\Code\game\ModifierStatPreview.cs" Link="ModifierStatPreview.cs" />
     <Compile Include="..\Code\game\GameTimelineEvent.cs" Link="GameTimelineEvent.cs" />
     <None Include="..\Code\game\events\GameFog.cs" Link="FogSources\GameFog.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\events\GameFogState.cs" Link="FogSources\GameFogState.cs" CopyToOutputDirectory="PreserveNewest" />

@@ -186,6 +186,13 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	public float EffectiveAttackInterval => EquippedWeapon == null ? 0f
 		: System.MathF.Max(MinimumAttackInterval, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
+	/// <summary>Current values that upgrade cards compare against.</summary>
+	public ModifierStatSources ModifierStatSources => new(
+		MaxHealth: MaxHealth,
+		WeaponDamage: EquippedWeapon?.Damage,
+		WeaponFireRate: EquippedWeapon?.FireRate,
+		MinimumAttackInterval: MinimumAttackInterval
+	);
 	public float EffectiveAttackRange => EquippedWeapon?.Range ?? 0f;
 	public float CritChance => GameShotModifiers.CritChance(ModifierStacks);
 	public float CritDamage => GameShotModifiers.CritDamage(ModifierStacks);
