@@ -66,17 +66,15 @@ internal static class LootCatalogTests
 		var armor = GameLootCatalog.Get(LootKind.Armor);
 		Check(condition: armor.Collect(collector, armor.Amount) && collector.Armor == 5, message: "An armor pickup must grant five points from zero.");
 		Check(condition: armor.Collect(collector, armor.Amount) && collector.Armor == 10, message: "Another armor pickup must add five more points.");
-		collector.Armor = int.MaxValue - 4;
-		Check(condition: !armor.CanCollect(collector, armor.Amount), message: "Armor eligibility must reject capacity below five points.");
+		collector.Armor = collector.MaxArmor - 2;
+		Check(armor.CanCollect(collector, armor.Amount), "Players just below the armor cap must still be eligible.");
+		Check(armor.Collect(collector, armor.Amount) && collector.Armor == collector.MaxArmor, "Armor must fill up to the cap and never past it.");
 		var effectCalls = collector.EffectCalls;
-		var collectedArmor = armor.Collect(collector, armor.Amount);
-		Check(condition: !collectedArmor, message: "Direct armor collection must also reject capacity below five points.");
-		Check(condition: collector.Armor == int.MaxValue - 4 && collector.EffectCalls == effectCalls, message: "Rejected armor must not change the counter or apply an effect.");
-		collector.Armor = int.MaxValue;
-		Check(!armor.CanCollect(collector, armor.Amount), "Armor eligibility must reject counter overflow.");
-		collector.Armor = int.MaxValue - armor.Amount;
-		Check(armor.CanCollect(collector, armor.Amount), "Exact remaining armor capacity must be eligible.");
-		Check(armor.Collect(collector, armor.Amount) && collector.Armor == int.MaxValue, "Armor callback must forward the configured amount.");
+		Check(!armor.CanCollect(collector, armor.Amount), "Players at the armor cap must leave armor for teammates.");
+		Check(!armor.Collect(collector, armor.Amount), "Direct collection must also reject armor at the cap.");
+		collector.Armor = collector.MaxArmor + 1;
+		Check(!armor.CanCollect(collector, armor.Amount) && !armor.Collect(collector, armor.Amount), "Armor above the cap must be rejected.");
+		Check(collector.Armor == collector.MaxArmor + 1 && collector.EffectCalls == effectCalls, "Rejected armor must not change the counter or apply an effect.");
 
 		var dice = GameLootCatalog.Get(LootKind.RerollDice);
 		collector.RerollDice = int.MaxValue;
@@ -101,6 +99,45 @@ internal static class LootCatalogTests
 		}
 	}
 
+	// A code reload can attach carried-over callbacks to the wrong items, which made dice give armor.
+	internal static void RebuiltOnReload()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+		var itemFields = typeof(GameLootCatalog).GetFields(flags)
+			.Where(field => field.FieldType.ToString().Contains(nameof(LootDefinition)))
+			.ToArray();
+		Check(itemFields.Length >= 4, "The check must find the item list and its lookups.");
+		foreach (var field in itemFields)
+		{
+			var isSkipped = field.IsDefined(attributeType: typeof(Sandbox.SkipHotloadAttribute), inherit: false);
+			Check(isSkipped, $"{field.Name} must be rebuilt when code reloads.");
+		}
+	}
+
+	internal static void PopupTexts()
+	{
+		string Collected(TestCollector collector, LootKind kind)
+		{
+			var item = GameLootCatalog.Get(kind);
+			var before = item.GetHeld?.Invoke(collector) ?? 0f;
+			Check(item.Collect(collector, item.Amount), $"{kind} must collect.");
+			var after = item.GetHeld?.Invoke(collector) ?? 0f;
+			return GameLootCatalog.PopupText(definition: item, gained: after - before);
+		}
+
+		var collector = new TestCollector { Health = 40f, HasDeadTeammate = true };
+		Check(Collected(collector, LootKind.Health) == "+50 Health", "Health text must show the healing.");
+		Check(Collected(collector, LootKind.Health) == "+10 Health", "Health text must show only what was missing.");
+		Check(Collected(collector, LootKind.RerollDice) == "+1 Reroll", "Dice text must show one reroll.");
+		Check(collector.Armor == 0, "Dice must never give armor.");
+		Check(Collected(collector, LootKind.Armor) == "+5 Armor", "Armor text must show the base amount.");
+		collector.Armor = collector.MaxArmor - 2;
+		Check(Collected(collector, LootKind.Armor) == "+2 Armor", "Armor text must show only what fit under the cap.");
+		Check(Collected(collector, LootKind.Flare) == "Flare fired", "Flares have no amount to show.");
+		collector.Health = 99.9f;
+		Check(Collected(collector, LootKind.Health) == "+1 Health", "Tiny amounts must not show as zero.");
+	}
+
 	internal static void Bonuses()
 	{
 		var collector = new TestCollector
@@ -118,14 +155,11 @@ internal static class LootCatalogTests
 
 		var armor = GameLootCatalog.Get(LootKind.Armor);
 		Check(armor.Collect(collector, armor.Amount) && collector.Armor == 7, "One armor pick must round 6.25 up to seven.");
-		collector.Armor = int.MaxValue - 6;
-		Check(!armor.CanCollect(collector, armor.Amount), "Eligibility must use boosted armor, not the base five.");
-		Check(!armor.Collect(collector, armor.Amount), "Direct collection must also reject boosted overflow.");
-		collector.Armor = int.MaxValue - 7;
-		Check(armor.CanCollect(collector, armor.Amount), "Exact boosted capacity must be eligible.");
-		Check(armor.Collect(collector, armor.Amount) && collector.Armor == int.MaxValue, "Exact boosted capacity must collect.");
+		collector.Armor = collector.MaxArmor - 6;
+		Check(armor.Collect(collector, armor.Amount) && collector.Armor == collector.MaxArmor, "Boosted armor must stop at the cap.");
+		collector.Armor = 0;
 		collector.ArmorPickupMultiplier = float.MaxValue;
-		Check(!armor.CanCollect(collector, armor.Amount), "Amounts beyond integer capacity must be rejected before casting.");
+		Check(armor.Collect(collector, armor.Amount) && collector.Armor == collector.MaxArmor, "Amounts beyond integer capacity must be limited to the cap before casting.");
 	}
 
 	internal static void Drops()
@@ -135,6 +169,11 @@ internal static class LootCatalogTests
 			.Select(item => item.Id);
 		var hasArmorAndDice = uncommonConsumables.SequenceEqual(new[] { LootKind.Armor, LootKind.RerollDice });
 		Check(condition: hasArmorAndDice, message: "Armor and dice must share the Uncommon supply pool.");
+		var rareConsumables = GameLootCatalog.All
+			.Where(item => item.Rarity == GameRarity.Rare && item.Effect != LootEffect.Weapon)
+			.Select(item => item.Id);
+		var hasGrenades = rareConsumables.SequenceEqual(new[] { LootKind.FragGrenade, LootKind.StickyGrenade });
+		Check(condition: hasGrenades, message: "Both grenades must share the Rare supply pool.");
 		var health = GameLootCatalog.Get(LootKind.Health);
 		Check(condition: health.Rarity == GameRarity.Common, message: "Health must remain Common.");
 		var chances = GameLootCatalog.Rarities.Select(rarity => rarity.Chance);
@@ -144,14 +183,14 @@ internal static class LootCatalogTests
 		var counts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
 		for (var flare = 0; flare < 100; flare++)
 		{
-			for (var rarity = 0; rarity < 280; rarity++)
+			for (var rarity = 0; rarity < 340; rarity++)
 			{
 				for (var common = 0; common < 2; common++)
 				{
 					var item = Roll(
 						flareChance: 0.25f,
 						flareRoll: (flare + 0.5f) / 100f,
-						rarityRoll: (rarity + 0.5f) / 280f,
+						rarityRoll: (rarity + 0.5f) / 340f,
 						itemRoll: (common + 0.5f) / 2f
 					);
 					counts[item.Id]++;
@@ -159,11 +198,13 @@ internal static class LootCatalogTests
 			}
 		}
 
-		Check(counts[LootKind.Flare] == 14000, "Flare roll must retain priority and its 25% contextual chance.");
+		Check(counts[LootKind.Flare] == 17000, "Flare roll must retain priority and its 25% contextual chance.");
 		Check(counts[LootKind.Armor] == 9000 && counts[LootKind.RerollDice] == 9000,
-			"Armor and dice must each receive 9/56 of all drops with a 25% flare pre-roll.");
-		Check(counts[LootKind.Health] == 24000, "Health must receive 3/7 of all drops with a 25% flare pre-roll.");
-		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0, "Supply crates must never drop weapons.");
+			"Armor and dice must each receive 9/68 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.FragGrenade] == 4500 && counts[LootKind.StickyGrenade] == 4500,
+			"Each grenade must receive 9/136 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.Health] == 24000, "Health must receive 6/17 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0 && counts[LootKind.BaseballBat] == 0, "Supply crates must never drop weapons.");
 
 		var boundary = Roll(
 			flareChance: 0f,
@@ -172,7 +213,7 @@ internal static class LootCatalogTests
 			itemRoll: 1f
 		);
 		Check(boundary.Id == LootKind.Health, "The only Common supply item must be health for every item roll.");
-		var uncommonThreshold = 0.4f / (0.4f + 0.3f);
+		var uncommonThreshold = 0.4f / (0.4f + 0.3f + 0.15f);
 		var uncommonBoundary = Roll(
 			flareChance: 0f,
 			flareRoll: 0.5f,
@@ -217,34 +258,34 @@ internal static class LootCatalogTests
 			rarityRoll: 1f,
 			itemRoll: 1f
 		);
-		Check(finalBoundary.Id == LootKind.RerollDice, "Endpoint one must select the last Uncommon item, never an empty higher rarity.");
+		Check(finalBoundary.Id == LootKind.StickyGrenade, "Endpoint one must select the last Rare item, never an empty higher rarity.");
 		var noFlareCounts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
-		for (var rarity = 0; rarity < 280; rarity++)
+		for (var rarity = 0; rarity < 340; rarity++)
 		{
 			for (var common = 0; common < 2; common++)
 			{
 				var item = Roll(
 					flareChance: 0f,
 					flareRoll: 0.5f,
-					rarityRoll: (rarity + 0.5f) / 280f,
+					rarityRoll: (rarity + 0.5f) / 340f,
 					itemRoll: (common + 0.5f) / 2f
 				);
 				noFlareCounts[item.Id]++;
 			}
 		}
-		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty higher tiers must redistribute their mass: armor receives 3/14 without flares.");
+		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty higher tiers must redistribute their mass: armor receives 3/17 without flares.");
 		Check(noFlareCounts[LootKind.Health] == 320 && noFlareCounts[LootKind.Rifle] == 0
 			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == noFlareCounts[LootKind.Armor],
-			"Health receives 4/7 while dice and armor each receive 3/14 without flares.");
+			"Health receives 8/17 while dice and armor each receive 3/17 without flares.");
 		for (var item = 0; item <= 100; item++)
 		{
 			var uncommon = Roll(
 				flareChance: 0f,
 				flareRoll: 0.5f,
-				rarityRoll: 0.95f,
+				rarityRoll: 0.8f,
 				itemRoll: item / 100f
 			);
-			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in Uncommon even when the rarity roll crosses empty higher tiers.");
+			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in Uncommon below the Rare boundary.");
 			var expectedKind = item < 50 ? LootKind.Armor : LootKind.RerollDice;
 			Check(uncommon.Id == expectedKind, "Uncommon must split evenly between armor and dice, including midpoint and endpoint.");
 		}
@@ -253,20 +294,20 @@ internal static class LootCatalogTests
 	internal static void WeaponDrops()
 	{
 		var counts = GameLootCatalog.All.ToDictionary(item => item.Id, _ => 0);
-		for (var index = 0; index < 1000; index++)
+		for (var index = 0; index < 900; index++)
 		{
-			var roll = (index + 0.5f) / 1000f;
+			var roll = (index + 0.5f) / 900f;
 			var item = GameLootCatalog.RollWeapon(random: () => roll);
 			Check(condition: item.Effect == LootEffect.Weapon, message: "Weapon crates must exclude every consumable, including contextual flares.");
 			counts[item.Id]++;
 		}
 
-		Check(condition: counts[LootKind.Rifle] == 500 && counts[LootKind.Shotgun] == 500, message: "Weapon crate drops must choose weapons equally.");
+		Check(condition: counts[LootKind.Rifle] == 300 && counts[LootKind.Shotgun] == 300 && counts[LootKind.BaseballBat] == 300, message: "Weapon crate drops must choose weapons equally.");
 		var first = GameLootCatalog.RollWeapon(random: () => 0f);
 		var boundary = GameLootCatalog.RollWeapon(random: () => 0.5f);
 		var last = GameLootCatalog.RollWeapon(random: () => 1f);
 		Check(condition: first.Id == LootKind.Rifle, message: "Zero must choose the first weapon.");
-		Check(condition: boundary.Id == LootKind.Shotgun && last.Id == LootKind.Shotgun, message: "Weapon interval boundaries and endpoint one must be valid.");
+		Check(condition: boundary.Id == LootKind.Shotgun && last.Id == LootKind.BaseballBat, message: "Weapon interval boundaries and endpoint one must be valid.");
 		foreach (var invalidRoll in new[] { -0.1f, 1.1f, float.NaN, float.PositiveInfinity })
 		{
 			Reject(() => GameLootCatalog.RollWeapon(random: () => invalidRoll));
@@ -364,6 +405,7 @@ internal static class LootCatalogTests
 		public float Health { get; set; } = 100f;
 		public float MaxHealth { get; set; } = 100f;
 		public int Armor { get; set; }
+		public int MaxArmor { get; set; } = 50;
 		public int RerollDice { get; set; }
 		public float HealthPickupMultiplier { get; set; } = 1f;
 		public float ArmorPickupMultiplier { get; set; } = 1f;
@@ -404,6 +446,17 @@ internal static class LootCatalogTests
 			}
 			RerollDice += amount;
 			return true;
+		}
+
+		public int GrenadeCount(GrenadeKind kind)
+		{
+			return 0;
+		}
+
+		public bool AddGrenades(GrenadeKind kind, int amount)
+		{
+			EffectCalls++;
+			return AcceptActions;
 		}
 
 		public bool FireReviveFlare()

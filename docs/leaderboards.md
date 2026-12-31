@@ -37,9 +37,11 @@ Create display definitions for these identifiers in the published game's
 **Services > Stats** page. No paid backend, secret, special deployment or
 leaderboard schema is necessary. Native APIs accept undeclared stat names, but
 display definitions should still be configured by the package owner. The
-repository's `local.alien_survivors` identity is not a published game identity:
-editor/local packages display an explicit unavailable state and never submit
-test data. This change does not invent an organization or publish the game.
+project is configured as `waypoint.alien_survivors`, with Workshop ID
+`3867038167`, in the owner's upstream project metadata. That configuration
+does not verify publication, achievement bindings or successful ingestion.
+Editor/local packages display an explicit unavailable state and never submit
+test data. This adapter does not publish the game or configure platform services.
 
 The monthly board filters the platform submission timestamps, not the original
 kill times. The current game performs one-second local-owner submission checks;
@@ -81,9 +83,9 @@ not add alive-time fields or edit those hooks.
 
 The existing checkpoint format upgrades without replaying submitted kills or
 completion records; absent revival/level fields start with no submitted progress.
-Stat-mode achievement unlocking still requires the real published package and
-platform definitions. The repository alone does not establish their identity,
-correct configuration or successful ingestion.
+Stat-mode achievement unlocking still requires the actual published package
+and platform definitions. The configured project identifier alone does not
+establish that those definitions are correctly bound or that ingestion succeeds.
 
 ## Validation
 

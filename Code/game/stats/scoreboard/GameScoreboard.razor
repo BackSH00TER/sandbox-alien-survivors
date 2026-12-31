@@ -1,0 +1,104 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@if (_round != null)
+	{
+		<div class="board">
+			<div class="board-header">
+				<div class="result @(_round.IsWon ? "won" : "lost")">@(_round.IsWon ? "Victory" : "Overrun")</div>
+				<div class="duration">
+					<div class="icon">schedule</div>
+					<div>@ScoreboardRound.FormatTime(_round.Duration)</div>
+				</div>
+			</div>
+
+			<ScoreboardRecap Round="@_round" />
+
+			<div class="board-actions">
+				@if (ScoreboardPreview.IsActive)
+				{
+					<button class="board-button" @onclick="@(() => ScoreboardPreview.IsActive = false)">Close preview</button>
+				}
+				else if (Networking.IsHost)
+				{
+					<button class="board-button primary" @onclick="@(() => FindGameManager()?.StartNewGame())">New Game</button>
+					<button class="board-button" @onclick="@(() => FindGameManager()?.ReturnToLobby())">Return to Lobby</button>
+				}
+				else
+				{
+					<div class="waiting">Waiting for the host...</div>
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private readonly ControllerFocus _focus = new();
+	private ScoreboardRound _round;
+
+	private static GameManager FindGameManager() => Game.ActiveScene.GetAllComponents<GameManager>().FirstOrDefault();
+
+	public override void Tick()
+	{
+		base.Tick();
+		var buttons = ControllerFocus.FindButtons(this);
+		_focus.Update(targets: buttons);
+	}
+
+	protected override int BuildHash()
+	{
+		if (ScoreboardPreview.IsActive)
+		{
+			_round = ScoreboardPreview.Round;
+		}
+		else
+		{
+			UpdateRound();
+		}
+
+		return System.HashCode.Combine(
+			value1: _round?.Version,
+			value2: ScoreboardPreview.IsActive,
+			value3: Networking.IsHost
+		);
+	}
+
+	private void UpdateRound()
+	{
+		var manager = FindGameManager();
+		var stats = Game.ActiveScene.GetAllComponents<GamePlayerStats>().ToList();
+		var hash = new System.HashCode();
+		hash.Add(manager?.RoundMoments.Count);
+		foreach (var player in stats)
+		{
+			hash.Add(player);
+			hash.Add(player.PlayerName);
+			hash.Add(player.IsProxy);
+			hash.Add(player.ContentHash());
+			hash.Add(player.HistoryBuckets.Count);
+			hash.Add(player.HistoryMoments.Count);
+			hash.Add(player.HistoryLevels.Count);
+			hash.Add(player.HistoryDuration);
+		}
+
+		var version = hash.ToHashCode();
+		if (_round?.Version == version)
+		{
+			return;
+		}
+
+		var moments = manager.IsValid() ? manager.RoundMoments.ToList() : new List<GameStatMoment>();
+		_round = new ScoreboardRound(
+			players: stats.Select(player => player.ToScoreboardPlayer()),
+			moments: moments,
+			duration: stats.Select(player => player.HistoryDuration).DefaultIfEmpty(0f).Max(),
+			isWon: moments.Any(moment => moment.Label == GameManager.BossDefeatedMoment),
+			version: version
+		);
+	}
+}

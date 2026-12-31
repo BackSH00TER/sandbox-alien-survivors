@@ -1,12 +1,12 @@
 {
   "Title": "Alien Survivors",
   "Type": "game",
-  "Org": "local",
+  "Org": "waypoint",
   "OrgTitle": null,
   "Ident": "alien_survivors",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "/ui/*",
+  "Resources": "",
   "PublishUsedAssetsOnly": false,
   "PackageReferences": [],
   "EditorReferences": null,
@@ -16,7 +16,7 @@
     "EnableMcpCommunication": true
   },
   "Metadata": {
-    "MaxPlayers": 64,
+    "MaxPlayers": 8,
     "MinPlayers": 1,
     "TickRate": 50,
     "GameNetworkType": "Multiplayer",
@@ -36,6 +36,16 @@
       "ShowChangeMap": false,
       "DefaultMap": null,
       "MapTarget": null
-    }
+    },
+    "RecommendedMinPlayers": 1,
+    "RecommendedMaxPlayers": 8,
+    "Coop": true,
+    "Versus": false,
+    "WorkshopTags": [
+      "Action",
+      "Strategy",
+      "Survival"
+    ],
+    "WorkshopId": 3867038167
   }
 }

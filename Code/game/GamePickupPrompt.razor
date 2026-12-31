@@ -9,7 +9,14 @@
 		<div class="pickup-marker" style="left: @ScreenLeft; top: @ScreenTop;">
 			<div class="pickup-card">
 				<div class="pickup-action">
-					<div class="pickup-key">@_useBinding</div>
+					@if (ControllerInput.IsInUse)
+					{
+						<ControllerGlyph class="pickup-glyph" Action="Use" />
+					}
+					else
+					{
+						<div class="pickup-key">@_useBinding</div>
+					}
 					<div class="pickup-label">PICK UP WEAPON</div>
 				</div>
 				<div class="pickup-name">@_weaponName</div>
@@ -70,7 +77,7 @@
 		_screenPosition = new Vector2(screen.x.Clamp(0.18f, 0.82f), screen.y.Clamp(0.22f, 0.92f));
 		_weaponName = pickup.DisplayName;
 		_equippedWeaponName = player.EquippedWeapon?.DisplayName ?? "weapon";
-		_useBinding = Input.GetButtonOrigin("Use") ?? "UNBOUND";
+		_useBinding = Input.GetButtonOrigin(name: "Use", ignoreController: true) ?? "UNBOUND";
 		_visible = true;
 	}
 
@@ -81,7 +88,8 @@
 			value2: _screenPosition,
 			value3: _weaponName,
 			value4: _equippedWeaponName,
-			value5: _useBinding
+			value5: _useBinding,
+			value6: ControllerInput.IsInUse
 		);
 	}
 }

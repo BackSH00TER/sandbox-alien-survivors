@@ -1,0 +1,288 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Globalization;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	<div class="timeline-tools">
+		<div class="timeline-metrics">
+			@foreach (var metric in Metrics)
+			{
+				<button class="chip @(_metric == metric.Key ? "selected" : "")" @onclick="@(() => _metric = metric.Key)">@metric.Label</button>
+			}
+		</div>
+		<button class="chip toggle @(_showUpgrades ? "selected" : "")" @onclick="@ToggleUpgrades">
+			<div class="icon">@(_showUpgrades ? "check_box" : "check_box_outline_blank")</div>
+			<div>Show upgrades</div>
+		</button>
+	</div>
+
+	<div class="timeline-chart" style="height: @Number(PlotHeight)px;">
+		<div class="lane-name"></div>
+		<div class="timeline-plot" style="width: @Number(PlotWidth)px;">
+			@for (var tick = 0; tick <= 4; tick++)
+			{
+				<div class="plot-line" style="bottom: @Number(tick / 4f * PlotHeight)px;"></div>
+				@if (tick > 0)
+				{
+					<div class="plot-value" style="bottom: @Number(tick / 4f * PlotHeight - 18f)px;">@ScoreboardNumber.Format(_maximum * tick / 4f)</div>
+				}
+			}
+			<div class="plot-reveal" @key="@_metric">
+				@foreach (var (player, points) in _series)
+				{
+					@for (var index = 1; index < points.Count; index++)
+					{
+						<div class="plot-segment" style="@SegmentStyle(from: points[index - 1], to: points[index], color: player.Color)"></div>
+					}
+				}
+			</div>
+		</div>
+		<div class="plot-names">
+			@foreach (var (player, top) in _endLabels)
+			{
+				<div class="plot-name" style="top: @Number(top)px; color: @player.Color;">@player.Name</div>
+			}
+		</div>
+	</div>
+
+	<div class="lanes">
+		@foreach (var lane in _lanes)
+		{
+			<div class="lane">
+				<div class="lane-name" style="color: @lane.Color;">@lane.Name</div>
+				<div class="lane-track" style="width: @Number(PlotWidth)px;">
+					@foreach (var cluster in lane.Clusters)
+					{
+						var icon = MomentIcon(cluster.Lead);
+						<button class="lane-marker @(cluster == _selected ? "selected" : "")"
+								style="left: @Number(cluster.Position - MarkerSize / 2f)px; border-color: @lane.Color;"
+								@onclick="@(() => Select(lane, cluster))">
+							@if (icon.StartsWith("/"))
+							{
+								<img src="@icon" />
+							}
+							else
+							{
+								<div class="icon" style="color: @lane.Color;">@icon</div>
+							}
+							@if (cluster.Count > 1)
+							{
+								<div class="lane-count">@cluster.Count</div>
+							}
+						</button>
+					}
+				</div>
+			</div>
+		}
+		<div class="lane times">
+			<div class="lane-name"></div>
+			<div class="lane-track" style="width: @Number(PlotWidth)px;">
+				@for (var tick = 0; tick <= 4; tick++)
+				{
+					<div class="lane-time" style="left: @Number(tick / 4f * PlotWidth)px;">@ScoreboardRound.FormatTime(Round.Duration * tick / 4f)</div>
+				}
+			</div>
+		</div>
+	</div>
+	<div class="timeline-detail">@(_selected == null ? "Select a marker to see what happened." : DescribeSelected())</div>
+</root>
+
+@code
+{
+	private const float PlotWidth = 760f;
+	private const float PlotHeight = 210f;
+	private const float MarkerSize = 28f;
+	private const float MarkerSpacing = 36f;
+	private const float NameSpacing = 20f;
+	private const string WorldColor = "#f5ce61";
+	private static readonly float[] AxisSteps = { 1f, 1.2f, 1.6f, 2f, 2.4f, 3.2f, 4f, 6f, 8f, 10f };
+
+	private static readonly IReadOnlyList<StatRow> Metrics = new List<StatRow>
+	{
+		new("Damage", GameStatKeys.DamageDealt),
+		new("Kills", GameStatKeys.Kills),
+		new("Level", GameStatKeys.Level)
+	};
+
+	private sealed record Lane(
+		string Name,
+		string Color,
+		List<TimelineCluster> Clusters
+	);
+
+	private readonly List<(ScoreboardPlayer Player, List<GameStatPoint> Points)> _series = new();
+	private readonly List<(ScoreboardPlayer Player, float Top)> _endLabels = new();
+	private readonly List<Lane> _lanes = new();
+	private string _metric = GameStatKeys.DamageDealt;
+	private bool _showUpgrades;
+	private float _maximum = 1f;
+	private string _selectedLane;
+	private TimelineCluster _selected;
+	private int? _contentHash;
+
+	public ScoreboardRound Round { get; set; }
+
+	private float Duration => System.MathF.Max(1f, Round.Duration);
+
+	private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+	private void ToggleUpgrades()
+	{
+		_showUpgrades = !_showUpgrades;
+	}
+
+	private void Select(Lane lane, TimelineCluster cluster)
+	{
+		_selectedLane = lane.Name;
+		_selected = cluster;
+	}
+
+	private string DescribeSelected()
+	{
+		var entries = _selected.Moments.Select(moment => $"{ScoreboardRound.FormatTime(moment.Seconds)} {MomentLabel(moment)}");
+		return $"{_selectedLane}: {string.Join(", ", entries)}";
+	}
+
+	private static string MomentLabel(GameStatMoment moment)
+	{
+		if (moment.Kind != "survival")
+		{
+			return moment.Label;
+		}
+
+		return TimelineCluster.IsRevive(moment) ? "Revived" : "Died";
+	}
+
+	private static string MomentIcon(GameStatMoment moment)
+	{
+		if (!string.IsNullOrEmpty(moment.Icon))
+		{
+			return moment.Icon;
+		}
+
+		if (TimelineCluster.IsRevive(moment))
+		{
+			return "healing";
+		}
+
+		if (moment.Label == GameManager.BossDefeatedMoment)
+		{
+			return "emoji_events";
+		}
+
+		var worldEvent = GameEventCatalog.AllEvents.FirstOrDefault(definition => definition.ArrivalLabel == moment.Label);
+		return worldEvent?.Icon ?? "flag";
+	}
+
+	private string SegmentStyle(
+		GameStatPoint from,
+		GameStatPoint to,
+		string color
+	)
+	{
+		var left = from.Seconds / Duration * PlotWidth;
+		var top = PlotHeight - from.Value / _maximum * PlotHeight;
+		var deltaX = to.Seconds / Duration * PlotWidth - left;
+		var deltaY = PlotHeight - to.Value / _maximum * PlotHeight - top;
+		var length = System.MathF.Sqrt(deltaX * deltaX + deltaY * deltaY) + 1f;
+		var angle = System.MathF.Atan2(deltaY, deltaX) * 180f / System.MathF.PI;
+		return $"left: {Number(left)}px; top: {Number(top)}px; width: {Number(length)}px; transform: rotate({Number(angle)}deg); background-color: {color};";
+	}
+
+	// Quarters of these steps are round numbers, so the axis is easy to read.
+	private static float RoundUp(float value)
+	{
+		if (value <= 4f)
+		{
+			return 4f;
+		}
+
+		var magnitude = System.MathF.Pow(10f, System.MathF.Floor(System.MathF.Log10(value)));
+		var step = AxisSteps.First(step => step * magnitude >= value);
+		return step * magnitude;
+	}
+
+	protected override int BuildHash()
+	{
+		var contentHash = System.HashCode.Combine(Round.Version, _metric, _showUpgrades);
+		if (_contentHash != contentHash)
+		{
+			_contentHash = contentHash;
+			Rebuild();
+		}
+
+		return System.HashCode.Combine(contentHash, _selected);
+	}
+
+	private void Rebuild()
+	{
+		_series.Clear();
+		_lanes.Clear();
+		_selected = null;
+		foreach (var player in Round.Players)
+		{
+			var points = _metric == GameStatKeys.Level
+				? GameStatHistory.BuildLevelSeries(levels: player.Levels, duration: Round.Duration)
+				: GameStatHistory.BuildSeries(
+					buckets: player.Buckets,
+					key: _metric,
+					duration: Round.Duration
+				);
+			_series.Add((player, points));
+		}
+
+		_maximum = _series.SelectMany(series => series.Points).Select(point => point.Value).DefaultIfEmpty(1f).Max();
+		_maximum = RoundUp(_maximum);
+		PlaceEndLabels();
+
+		AddLane(
+			name: "Events",
+			color: WorldColor,
+			moments: Round.Moments
+		);
+		foreach (var player in Round.Players)
+		{
+			AddLane(
+				name: player.Name,
+				color: player.Color,
+				moments: player.Moments.Where(moment => moment.Kind == "survival" || _showUpgrades)
+			);
+		}
+	}
+
+	private void AddLane(
+		string name,
+		string color,
+		IEnumerable<GameStatMoment> moments
+	)
+	{
+		var clusters = TimelineCluster.Build(
+			moments: moments,
+			duration: Duration,
+			width: PlotWidth,
+			spacing: MarkerSpacing
+		);
+		_lanes.Add(new Lane(
+			Name: name,
+			Color: color,
+			Clusters: clusters
+		));
+	}
+
+	// Each name sits at the end of its line, pushed down when two lines finish close together.
+	private void PlaceEndLabels()
+	{
+		_endLabels.Clear();
+		var ordered = _series.OrderByDescending(series => series.Points[^1].Value);
+		var next = 0f;
+		foreach (var (player, points) in ordered)
+		{
+			var lineTop = PlotHeight - points[^1].Value / _maximum * PlotHeight - NameSpacing / 2f;
+			var top = System.MathF.Max(lineTop, next);
+			_endLabels.Add((player, top));
+			next = top + NameSpacing;
+		}
+	}
+}
