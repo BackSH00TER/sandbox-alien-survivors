@@ -26,7 +26,7 @@ var tests = new (string Name, Action Run)[]
 	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),
 	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
 	("visible shots meet their collision path at the cursor", PlayerAimTests.VisualHeights),
-	("grenade catalog and selection fall back to what is carried", GrenadeTests.Catalog),
+	("grenade catalog covers every kind with its own throw action", GrenadeTests.Catalog),
 	("grenade throws land on their target within range", GrenadeTests.Throws),
 	("frag bounces lose speed and come to rest", GrenadeTests.Bounces),
 	("grenade pickups stop at the carry limit", GrenadeTests.Pickups),

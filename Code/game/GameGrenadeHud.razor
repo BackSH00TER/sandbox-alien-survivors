@@ -9,7 +9,7 @@
 		@foreach (var grenade in GameGrenadeCatalog.All)
 		{
 			<div class="grenade-slot @SlotClass(grenade.Id)">
-				<GameButtonGlyph Action=@SlotAction(grenade.Id) />
+				<GameButtonGlyph Action=@grenade.ThrowAction />
 				<div class="grenade-box">
 					<div class="grenade-icon @grenade.Id.ToString().ToLowerInvariant()"></div>
 					<div class="grenade-count">@Player.GrenadeCount(grenade.Id)</div>
@@ -23,22 +23,9 @@
 {
 	public GamePlayer Player { get; set; }
 
-	private bool IsSelected(GrenadeKind kind)
-	{
-		return Player.SelectedGrenade == kind;
-	}
-
 	private string SlotClass(GrenadeKind kind)
 	{
-		var selected = IsSelected(kind) ? "selected" : "";
-		var empty = Player.GrenadeCount(kind) == 0 ? "empty" : "";
-		return $"{selected} {empty}";
-	}
-
-	// The selected grenade shows how to throw it; the other shows how to switch to it.
-	private string SlotAction(GrenadeKind kind)
-	{
-		return IsSelected(kind) ? "ThrowGrenade" : "SwapGrenade";
+		return Player.GrenadeCount(kind) == 0 ? "empty" : "";
 	}
 
 	protected override int BuildHash()
@@ -46,8 +33,7 @@
 		return System.HashCode.Combine(
 			value1: Player,
 			value2: Player?.FragGrenades,
-			value3: Player?.StickyGrenades,
-			value4: Player?.SelectedGrenade
+			value3: Player?.StickyGrenades
 		);
 	}
 }

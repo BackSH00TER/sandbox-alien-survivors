@@ -44,11 +44,12 @@ fire/shock selection probabilities, upgrade offers and projectile colors are unc
 
 ## Grenades
 
-`GameGrenadeCatalog` defines both grenades. Players throw them at the cursor with
-`ThrowGrenade` (right mouse or right trigger) and change type with `SwapGrenade` (Q or
-left bumper). `GameGrenadeHud` shows both counts and buttons in the bottom-right corner. An empty type falls
-back to the other. Each type is carried separately, up to four, and counts persist
-through death, revive and rejoining. Damage modifiers do not affect grenades.
+`GameGrenadeCatalog` defines both grenades. Each has its own button and is thrown at
+the cursor: `ThrowFrag` (Q or right trigger) and `ThrowSticky` (E or left trigger).
+Weapon pickup (`Use`) is F, or Y on a controller. `GameGrenadeHud` shows both counts
+and buttons in the bottom-right corner. Each type is carried separately, up to four,
+and counts persist through death, revive and rejoining. Damage modifiers do not
+affect grenades.
 
 | Grenade | Damage | Radius | Fuse after first impact | Behavior |
 | --- | ---: | ---: | ---: | --- |

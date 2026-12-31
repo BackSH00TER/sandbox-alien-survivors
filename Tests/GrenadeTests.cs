@@ -25,12 +25,11 @@ internal static class GrenadeTests
 			message: "Stickies trade area for damage."
 		);
 
-		var counts = new Dictionary<GrenadeKind, int> { [GrenadeKind.Frag] = 1, [GrenadeKind.Sticky] = 1 };
-		Check(condition: Usable(GrenadeKind.Sticky, counts) == GrenadeKind.Sticky, message: "The selected kind must be used while carried.");
-		counts[GrenadeKind.Sticky] = 0;
-		Check(condition: Usable(GrenadeKind.Sticky, counts) == GrenadeKind.Frag, message: "An empty kind must fall back to the other.");
-		counts[GrenadeKind.Frag] = 0;
-		Check(condition: Usable(GrenadeKind.Sticky, counts) == null, message: "No grenades must mean no throw.");
+		var throwActions = GameGrenadeCatalog.All.Select(grenade => grenade.ThrowAction).Distinct();
+		Check(
+			condition: throwActions.Count() == GameGrenadeCatalog.All.Count && throwActions.All(action => !string.IsNullOrWhiteSpace(action)),
+			message: "Every grenade needs its own throw action."
+		);
 	}
 
 	internal static void Throws()
@@ -111,11 +110,6 @@ internal static class GrenadeTests
 			collector.IsRoundOver = true;
 			Check(condition: !item.CanCollect(collector, item.Amount), message: "Grenades cannot be collected after the round.");
 		}
-	}
-
-	private static GrenadeKind? Usable(GrenadeKind selected, Dictionary<GrenadeKind, int> counts)
-	{
-		return GameGrenadeCatalog.Usable(selected: selected, getCount: kind => counts[kind]);
 	}
 
 	private static void Check(bool condition, string message)

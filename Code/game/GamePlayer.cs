@@ -55,12 +55,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	[Sync(SyncFlags.FromHost)] public int FragGrenades { get; private set; }
 	[Sync(SyncFlags.FromHost)] public int StickyGrenades { get; private set; }
 
-	/// <summary>Owner only. The grenade the next throw uses, or null when none are left.</summary>
-	public GrenadeKind? ActiveGrenade => GameGrenadeCatalog.Usable(selected: _selectedGrenade, getCount: GrenadeCount);
-
-	/// <summary>Owner only. The grenade the HUD highlights, which stays set when none are left.</summary>
-	public GrenadeKind SelectedGrenade => ActiveGrenade ?? _selectedGrenade;
-
 	public bool CanRerollModifiers => Active && !IsDead && !IsRoundOver && PendingModifierChoices > 0 && RerollDice > 0
 		&& ModifierCatalog.HasAlternativeOffer(ModifierStacks, CurrentModifierOffer());
 
@@ -245,7 +239,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private GameWeaponDefinition _attackWeapon;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
-	private GrenadeKind _selectedGrenade;
 	private float _nextThrowRequestTime;
 	private float _nextGrenadeTime; // host clock, only the host checks it
 
@@ -484,27 +477,24 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	private void UpdateGrenades()
 	{
-		var active = ActiveGrenade;
-		if (active == null)
+		if (!_hasAim || Time.Now < _nextThrowRequestTime)
 		{
 			return;
 		}
 
-		if (Input.Pressed("SwapGrenade"))
+		foreach (var grenade in GameGrenadeCatalog.All)
 		{
-			_selectedGrenade = active == GrenadeKind.Frag ? GrenadeKind.Sticky : GrenadeKind.Frag;
+			if (!Input.Pressed(grenade.ThrowAction) || GrenadeCount(grenade.Id) <= 0)
+			{
+				continue;
+			}
+
+			_nextThrowRequestTime = Time.Now + GameGrenadeCatalog.ThrowCooldownSeconds;
+			// The aim point is at bullet height, so the grenade lands on the ground below it.
+			var target = _aimPoint.WithZ(WorldPosition.z);
+			ThrowGrenade(kind: grenade.Id, target: target);
 			return;
 		}
-
-		if (!Input.Pressed("ThrowGrenade") || !_hasAim || Time.Now < _nextThrowRequestTime)
-		{
-			return;
-		}
-
-		_nextThrowRequestTime = Time.Now + GameGrenadeCatalog.ThrowCooldownSeconds;
-		// The aim point is at bullet height, so the grenade lands on the ground below it.
-		var target = _aimPoint.WithZ(WorldPosition.z);
-		ThrowGrenade(kind: active.Value, target: target);
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]

@@ -12,6 +12,8 @@ public sealed class GrenadeDefinition
 {
 	public GrenadeKind Id { get; init; }
 	public string Name { get; init; }
+	/// <summary>The input action that throws this grenade.</summary>
+	public string ThrowAction { get; init; }
 	public float Damage { get; init; }
 	public float BlastRadius { get; init; }
 	/// <summary>Seconds between the first impact and the blast.</summary>
@@ -33,6 +35,7 @@ public static class GameGrenadeCatalog
 		{
 			Id = GrenadeKind.Frag,
 			Name = "Frag",
+			ThrowAction = "ThrowFrag",
 			Damage = 100f,
 			BlastRadius = 160f,
 			FuseSeconds = 0.8f,
@@ -48,6 +51,7 @@ public static class GameGrenadeCatalog
 		{
 			Id = GrenadeKind.Sticky,
 			Name = "Sticky",
+			ThrowAction = "ThrowSticky",
 			Damage = 200f,
 			BlastRadius = 110f,
 			FuseSeconds = 1.2f,
@@ -71,25 +75,6 @@ public static class GameGrenadeCatalog
 		}
 
 		return definition;
-	}
-
-	/// <summary>The kind a throw uses: the selected one, or the other when the selected one has run out.</summary>
-	public static GrenadeKind? Usable(GrenadeKind selected, Func<GrenadeKind, int> getCount)
-	{
-		if (getCount(selected) > 0)
-		{
-			return selected;
-		}
-
-		foreach (var grenade in All)
-		{
-			if (getCount(grenade.Id) > 0)
-			{
-				return grenade.Id;
-			}
-		}
-
-		return null;
 	}
 }
 
