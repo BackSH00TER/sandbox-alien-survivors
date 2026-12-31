@@ -290,7 +290,38 @@ weapon resources or optional spawn arguments.
 `GamePickupMagnet` owns the shared base attraction range, cubic speed curve and
 XP contact defaults; experience orbs no longer expose or pass per-orb magnet tuning.
 Loot retains its larger 32-unit contact radius and 16-unit target height.
-Loot expiration is unchanged.
+Consumables use a host-local sphere trigger to find touching player colliders,
+including colliders on child objects. The host checks only those contacts for
+the existing center-distance, line-of-sight and catalog eligibility rules;
+collider overlap alone does not enlarge the collection radius. Resting contacts
+are rechecked each physics step, so a full-health/full-counter player can become
+eligible without leaving and reentering. Multiple shapes resolve to one player,
+and only the first successful grant claims and removes the pickup. Physics
+contacts also cover pickups spawned inside a player. Weapons have no automatic
+collection trigger. The trigger is not replicated or saved and is disabled or
+removed with its pickup component. Magnet targeting still uses the shared magnet
+helper; this change removes the separate scene-wide contact-collection scan.
+Loot expiration and host-owned claim/destruction replication are unchanged.
+
+#### Native contact regression checks
+
+`Tests/Native/LootPickupChecks.cs` is an s&box `run_csharp` method body, not
+part of the deterministic test executable. Run it only in a dedicated playing
+host runtime for `local.alien_survivors` with an empty scene named
+`Trello86 Pickup Regression` and the current game code/resources loaded.
+It refuses an existing round, creates real player-prefab physics shapes and
+production pickups, waits for native contacts, and removes its fixtures in
+`finally`. Pass its absolute path to the engine's `run_csharp` tool (copy it
+to the tool's exchange directory when required).
+
+Checks cover spawn-inside and multiple child colliders, full-health/counter
+eligibility changes without reentry, single grants with overlapping players,
+line of sight, magnet movement, component cleanup, expiration and weapons.
+The outside-32-unit case invokes the production contact method synchronously
+after establishing a real overlap, before the next magnet step can move the
+pickup inside range. These checks do not prove remote-client replication,
+host migration or paused-round behavior; verify those separately in native
+multiplayer. Compiling this script or inspecting source is not a native pass.
 
 ### Central loot catalog
 

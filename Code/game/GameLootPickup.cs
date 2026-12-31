@@ -17,6 +17,7 @@ public sealed class GameLootPickup : Component
 	public bool CanBeMagnetAttracted => Definition.CanBeMagnetAttracted;
 	public string DisplayName => Definition.Effect == LootEffect.Weapon ? Weapon?.DisplayName : Definition.Name;
 	private GameObject _visual;
+	private SphereCollider _collectionTrigger;
 	private float _spawnedAt;
 
 	public static GameLootPickup Spawn(
@@ -66,6 +67,42 @@ public sealed class GameLootPickup : Component
 	{
 		_spawnedAt = Time.Now;
 		EnsureVisual();
+		EnsureCollectionTrigger();
+	}
+
+	private void EnsureCollectionTrigger()
+	{
+		if (!Networking.IsHost || IsProxy || Definition.Effect == LootEffect.Weapon)
+		{
+			return;
+		}
+
+		if (!_collectionTrigger.IsValid())
+		{
+			_collectionTrigger = GameObject.GetOrAddComponent<SphereCollider>();
+			_collectionTrigger.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+			_collectionTrigger.ColliderFlags |= ColliderFlags.IgnoreTraces;
+			_collectionTrigger.IsTrigger = true;
+			_collectionTrigger.Radius = ContactRange;
+		}
+
+		_collectionTrigger.Enabled = true;
+	}
+
+	protected override void OnDisabled()
+	{
+		if (_collectionTrigger.IsValid())
+		{
+			_collectionTrigger.Enabled = false;
+		}
+	}
+
+	protected override void OnDestroy()
+	{
+		if (_collectionTrigger.IsValid())
+		{
+			_collectionTrigger.Destroy();
+		}
 	}
 
 	private void EnsureVisual()
@@ -135,7 +172,8 @@ public sealed class GameLootPickup : Component
 			);
 		}
 
-		TryCollectNearby();
+		EnsureCollectionTrigger();
+		TryCollectTouching();
 	}
 
 	// Returns true when the pickup ran out of time and was removed.
@@ -180,9 +218,19 @@ public sealed class GameLootPickup : Component
 		return definition.CanCollect(player, definition.Amount);
 	}
 
-	private void TryCollectNearby()
+	private void TryCollectTouching()
 	{
-		foreach (var player in Scene.GetAllComponents<GamePlayer>())
+		if (!_collectionTrigger.IsValid())
+		{
+			return;
+		}
+
+		// Recheck resting contacts: eligibility, line of sight and center distance can change without a new enter.
+		var players = _collectionTrigger.Touching
+			.Where(collider => collider.IsValid())
+			.Select(collider => collider.Components.GetInAncestorsOrSelf<GamePlayer>())
+			.Distinct();
+		foreach (var player in players)
 		{
 			if (!CanCollect(player) || !CanReach(player, ContactRange))
 			{
