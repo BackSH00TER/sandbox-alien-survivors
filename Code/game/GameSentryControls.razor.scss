@@ -5,6 +5,14 @@ GameSentryControls {
 	justify-content: center;
 	pointer-events: none;
 
+	.sentry-key {
+		width: 24px;
+		height: 24px;
+		margin: 0 5px;
+		background-size: contain;
+		background-repeat: no-repeat;
+	}
+
 	.sentry-controls {
 		flex-direction: column;
 		align-items: center;

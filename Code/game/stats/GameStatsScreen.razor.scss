@@ -101,6 +101,12 @@ GameStatsScreen
 			background-color: #2a4938;
 			border-color: #fff;
 		}
+
+		&.controller-focus {
+			background-color: #4de38a;
+			border-color: #fff;
+			color: #101218;
+		}
 	}
 
 	.stats-waiting {

@@ -100,6 +100,16 @@ internal static class ProjectileCollisionTests
 	{
 		var source = ReadSource();
 		var contract = Normalize(source);
+		var alliedStart = source.IndexOf("public static void SpawnAlly(", StringComparison.Ordinal);
+		var alliedEnd = source.IndexOf("private static void Spawn(", alliedStart, StringComparison.Ordinal);
+		var alliedSpawn = source[alliedStart..alliedEnd];
+		Check(alliedSpawn.Contains("!Networking.IsHost", StringComparison.Ordinal)
+			&& alliedSpawn.Contains("!shooter.IsValid()", StringComparison.Ordinal)
+			&& alliedSpawn.Contains("!shooter.Active", StringComparison.Ordinal)
+			&& alliedSpawn.Contains("shooter.Health <= 0f", StringComparison.Ordinal)
+			&& !alliedSpawn.Contains("CanBeTargetedByEnemies", StringComparison.Ordinal)
+			&& !alliedSpawn.Contains("CanTakeDamage", StringComparison.Ordinal),
+			"Host allied shooting must require a living active shooter, not enemy targetability or mortality; immortal companions must still fire.");
 		Require(
 			contract: contract,
 			expected: """

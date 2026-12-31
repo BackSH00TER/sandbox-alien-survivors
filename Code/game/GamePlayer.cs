@@ -23,6 +23,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		get; set;
 	}
+	[Property, Group("Weapon"), Range(90f, 1080f), Description("Degrees per second the right stick turns the aim at full push. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 270f;
 	[Property, Group("Weapon"), Range(0.01f, 5f), Description("Width of the red aiming laser in world units.")] public float LaserWidth { get; set; } = 0.25f;
 	[Sync(SyncFlags.FromHost)]
 	public GameWeaponDefinition EquippedWeapon
@@ -52,6 +53,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		get; private set;
 	}
+	[Sync(SyncFlags.FromHost)] public int FragGrenades { get; private set; }
+	[Sync(SyncFlags.FromHost)] public int StickyGrenades { get; private set; }
+
 	public bool CanRerollModifiers => Active && !IsDead && !IsRoundOver && PendingModifierChoices > 0 && RerollDice > 0
 		&& ModifierCatalog.HasAlternativeOffer(ModifierStacks, CurrentModifierOffer());
 
@@ -75,6 +79,45 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		RerollDice += amount;
 		return true;
 	}
+
+	public int GrenadeCount(GrenadeKind kind)
+	{
+		return kind == GrenadeKind.Sticky ? StickyGrenades : FragGrenades;
+	}
+
+	private void SetGrenadeCount(GrenadeKind kind, int count)
+	{
+		if (kind == GrenadeKind.Sticky)
+		{
+			StickyGrenades = count;
+		}
+		else
+		{
+			FragGrenades = count;
+		}
+	}
+
+	/// <summary>Host only. Adds grenades up to the carry limit.</summary>
+	public bool AddGrenades(GrenadeKind kind, int amount)
+	{
+		if (!Networking.IsHost || amount <= 0)
+		{
+			Log.Error("Grenades require the host and a positive amount.");
+			return false;
+		}
+
+		var count = GrenadeCount(kind);
+		var maximum = GameGrenadeCatalog.Get(kind).MaxCarried;
+		if (!Active || IsDead || IsRoundOver || count >= maximum)
+		{
+			return false;
+		}
+
+		var newCount = System.Math.Min(maximum, count + amount);
+		SetGrenadeCount(kind: kind, count: newCount);
+		return true;
+	}
+
 	[Sync(SyncFlags.FromHost)]
 	public int ModifierOfferId
 	{
@@ -200,6 +243,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private const float MinimumAttackInterval = 0.05f;
 	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
 	private const float MinimumConvergeDistance = 40f;
+	private const float StickAimDistance = 300f;
+	private const float GrenadeAimRadius = 16f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
 	private int _heardLevel;
@@ -210,8 +255,14 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	// Only the owner aims and fires, so shots leave on the frame they see instead of after a trip to the host.
 	private float _nextAttackTime;
 	private GameWeaponDefinition _attackWeapon;
+	// Lands the current melee swing when the weapon visibly reaches the aim.
+	private System.Action _pendingSwing;
+	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
+	private float? _stickAimYaw;
+	private float _nextThrowRequestTime;
+	private float _nextGrenadeTime; // host clock, only the host checks it
 
 	protected override void OnStart()
 	{
@@ -267,6 +318,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			Level = Level,
 			Experience = Experience,
 			RerollDice = RerollDice,
+			FragGrenades = FragGrenades,
+			StickyGrenades = StickyGrenades,
 			PendingModifierChoices = PendingModifierChoices,
 			ModifierOptions = ModifierOptions.ToList(),
 			AttackSpeedStacks = AttackSpeedStacks,
@@ -300,6 +353,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Level = record.Level;
 		Experience = record.Experience;
 		RerollDice = record.RerollDice;
+		FragGrenades = record.FragGrenades;
+		StickyGrenades = record.StickyGrenades;
 		PendingModifierChoices = record.PendingModifierChoices;
 		ModifierOptions.AddRange(record.ModifierOptions);
 		ModifierOfferId++;
@@ -328,7 +383,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		PlayProgressSounds();
-		Mouse.Visibility = MouseVisibility.Visible;
+		ControllerInput.Update();
 		Mouse.CursorType = IsRoundOver ? "default" : "none";
 		_hasAim = false;
 		if (IsRoundOver)
@@ -338,6 +393,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		if (IsDead)
 		{
+			_pendingSwing = null;
 			UpdateUav();
 			return;
 		}
@@ -379,22 +435,25 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		UpdateAim(camera);
 		UpdateAttack();
+		UpdateGrenades();
 	}
 
 	private void UpdateAim(CameraComponent camera)
 	{
 		// Aim on the plane bullets travel along.
-		var ray = camera.ScreenPixelToRay(Mouse.Position);
-		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
-		var hasPoint = PlayerAim.TryGetPoint(
-			rayOrigin: ray.Position,
-			rayDirection: ray.Forward,
-			height: aimHeight,
-			point: out var aimPoint
-		);
-		if (!hasPoint)
+		Vector3 aimPoint;
+		if (ControllerInput.IsActive)
 		{
-			return;
+			aimPoint = GetStickAimPoint();
+		}
+		else
+		{
+			// Coming back to the controller starts from wherever the cursor left the aim.
+			_stickAimYaw = null;
+			if (!TryGetCursorAimPoint(camera, out aimPoint))
+			{
+				return;
+			}
 		}
 
 		var muzzleOffset = Vector3.Zero;
@@ -423,11 +482,75 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Controller.EyeAngles = aimRotation.Angles();
 	}
 
+	private bool TryGetCursorAimPoint(CameraComponent camera, out Vector3 aimPoint)
+	{
+		var ray = camera.ScreenPixelToRay(Mouse.Position);
+		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
+		return PlayerAim.TryGetPoint(
+			rayOrigin: ray.Position,
+			rayDirection: ray.Forward,
+			height: aimHeight,
+			point: out aimPoint
+		);
+	}
+
+	// Letting go of the stick keeps the last direction, so the player does not have to hold it to keep firing.
+	private Vector3 GetStickAimPoint()
+	{
+		var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
+		_stickAimYaw = PlayerAim.TurnTowardStick(
+			yaw: _stickAimYaw ?? Controller.EyeAngles.yaw,
+			stick: ControllerInput.RightStick,
+			cameraYaw: cameraRotation.Angles().yaw,
+			maxTurn: ControllerAimSpeed * Time.Delta
+		);
+		var distance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
+		var direction = Rotation.FromYaw(_stickAimYaw.Value).Forward;
+		return WorldPosition + direction * distance + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+	}
+
+	/// <summary>Owner only. Gets where the controller reticle belongs: on the enemy the laser hits, otherwise out along the aim.</summary>
+	public bool TryGetStickReticle(out Vector3 position)
+	{
+		position = _aimPoint;
+		if (EquippedWeapon == null)
+		{
+			return false;
+		}
+
+		var hasShot = TryGetShotTransform(
+			origin: out var origin,
+			forward: out var forward,
+			aimDistance: out _
+		);
+		if (!hasShot)
+		{
+			return false;
+		}
+
+		// Matches the path and filters of a player's bullet, so the reticle marks what the next shot would hit.
+		var start = origin.WithZ(WorldPosition.z + GameWeaponProjectile.CollisionHeight);
+		var trace = Scene.Trace.Sphere(
+			radius: EquippedWeapon.ProjectileRadius,
+			from: start,
+			to: start + forward * EffectiveAttackRange
+		).WithoutTags(PlayerCollisionTag).UseHitboxes().Run();
+		var enemy = trace.GameObject.IsValid() ? trace.GameObject.GetComponentInParent<GameEnemy>() : null;
+		if (enemy.IsValid() && enemy.CanTakeDamage && enemy.Health > 0f)
+		{
+			var bodyHeight = enemy.Controller.IsValid() ? enemy.Controller.BodyHeight : 72f;
+			position = enemy.WorldPosition + Vector3.Up * bodyHeight * enemy.WorldScale.z * 0.5f;
+		}
+
+		return true;
+	}
+
 	private void UpdateAttack()
 	{
 		if (EquippedWeapon == null || GetComponent<GameSentryDeployment>()?.IsPlacing == true)
 		{
 			_attackWeapon = null;
+			_pendingSwing = null;
 			return;
 		}
 
@@ -435,19 +558,109 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (_attackWeapon != EquippedWeapon)
 		{
 			_attackWeapon = EquippedWeapon;
+			_pendingSwing = null;
 			_nextAttackTime = readyTime;
 		}
 
 		// Attack speed upgrades also shorten a cooldown that is already running.
 		_nextAttackTime = System.MathF.Min(_nextAttackTime, readyTime);
 		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
-		if (Time.Now < _nextAttackTime || (gameManager != null && gameManager.State != GameState.InProgress))
+		if (gameManager != null && gameManager.State != GameState.InProgress)
+		{
+			_pendingSwing = null;
+			return;
+		}
+
+		// Checked before the next attack, so a sudden attack speed upgrade cannot skip a swing's hits.
+		var isAttackReady = Time.Now >= _nextAttackTime;
+		if (_pendingSwing != null && (isAttackReady || Time.Now >= _swingContactTime))
+		{
+			var landSwing = _pendingSwing;
+			_pendingSwing = null;
+			landSwing();
+		}
+
+		if (!isAttackReady)
 		{
 			return;
 		}
 
 		_nextAttackTime = readyTime;
 		FireWeapon();
+	}
+
+	private void UpdateGrenades()
+	{
+		if (!_hasAim || Time.Now < _nextThrowRequestTime)
+		{
+			return;
+		}
+
+		foreach (var grenade in GameGrenadeCatalog.All)
+		{
+			if (!Input.Pressed(grenade.ThrowAction) || GrenadeCount(grenade.Id) <= 0)
+			{
+				continue;
+			}
+
+			_nextThrowRequestTime = Time.Now + GameGrenadeCatalog.ThrowCooldownSeconds;
+			var target = GetGrenadeTarget();
+			ThrowGrenade(kind: grenade.Id, target: target);
+			return;
+		}
+	}
+
+	/// <summary>The ground below the cursor or, with a controller, at the first enemy along the aim.</summary>
+	private Vector3 GetGrenadeTarget()
+	{
+		if (!ControllerInput.IsActive)
+		{
+			// The aim point is at bullet height, so the grenade lands on the ground below it.
+			return _aimPoint.WithZ(WorldPosition.z);
+		}
+
+		// The stick only aims as far as the weapon reaches, which is too short for a throw with a melee weapon.
+		var forward = Rotation.FromYaw(Controller.EyeAngles.yaw).Forward;
+		var start = WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var trace = Scene.Trace.Sphere(
+			radius: GrenadeAimRadius,
+			from: start,
+			to: start + forward * GrenadeFlight.MaxThrowDistance
+		).WithoutTags(PlayerCollisionTag, EnemyRagdollCollisionTag).UseHitboxes().Run();
+		var enemy = trace.GameObject.IsValid() ? trace.GameObject.GetComponentInParent<GameEnemy>() : null;
+		return enemy.IsValid() ? enemy.WorldPosition : WorldPosition + forward * StickAimDistance;
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	private void ThrowGrenade(GrenadeKind kind, Vector3 target)
+	{
+		if (!System.Enum.IsDefined(kind) || target.IsNaN || target.IsInfinity)
+		{
+			Log.Warning("Rejected an invalid grenade throw.");
+			return;
+		}
+
+		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+		var count = GrenadeCount(kind);
+		if (!Active || IsDead || count <= 0 || Time.Now < _nextGrenadeTime
+			|| (gameManager != null && gameManager.State != GameState.InProgress))
+		{
+			return;
+		}
+
+		var thrown = GameGrenade.Throw(
+			thrower: this,
+			kind: kind,
+			target: target
+		);
+		if (!thrown)
+		{
+			return;
+		}
+
+		// A little shorter than the owner's cooldown, so uneven latency does not drop a throw.
+		_nextGrenadeTime = Time.Now + GameGrenadeCatalog.ThrowCooldownSeconds * 0.5f;
+		SetGrenadeCount(kind: kind, count: count - 1);
 	}
 
 	protected override void OnFixedUpdate()
@@ -631,6 +844,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void DebugGiveGrenades()
+	{
+		GameDebugTools.GiveGrenades(this);
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
 	public void DebugSpawnCrate()
 	{
 		GameDebugTools.SpawnCrate(this);
@@ -754,6 +973,16 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			stacks: ModifierStacks,
 			shotsSincePowerShot: ref _shotsSincePowerShot
 		);
+		if (EquippedWeapon.Attack == GameWeaponAttack.Melee)
+		{
+			SwingWeapon(
+				forward: forward,
+				bonusBullets: extraBullets,
+				damageMultiplier: damageMultiplier
+			);
+			return;
+		}
+
 		for (var i = 0; i < bulletCount; i++)
 		{
 			var angle = GameShotModifiers.BulletAngle(
@@ -775,6 +1004,32 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		PlayFire((int)EquippedWeapon.HoldType);
+	}
+
+	private void SwingWeapon(
+		Vector3 forward,
+		int bonusBullets,
+		float damageMultiplier
+	)
+	{
+		var swingDegrees = MeleeArc.SwingDegrees(baseDegrees: EquippedWeapon.SwingDegrees, bonusBullets: bonusBullets);
+		var weapon = EquippedWeapon;
+		var swingDuration = System.MathF.Min(WeaponSwing.MaximumDuration, EffectiveAttackInterval);
+		_swingContactTime = Time.Now + swingDuration * WeaponSwing.ContactTime;
+		_pendingSwing = () => GameMeleeAttack.Swing(
+			player: this,
+			weapon: weapon,
+			forward: forward,
+			swingDegrees: swingDegrees,
+			bonusBullets: bonusBullets,
+			damageMultiplier: damageMultiplier
+		);
+		PlaySwing(
+			forward: forward,
+			range: EffectiveAttackRange,
+			swingDegrees: swingDegrees,
+			attackInterval: EffectiveAttackInterval
+		);
 	}
 
 	/// <summary>The shooter detects its own hits so they match what it sees; the host applies the results.</summary>
@@ -956,6 +1211,31 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		GetComponent<CharacterLocomotion>()?.PlayRecoil();
 	}
 
+	[Rpc.Broadcast(NetFlags.OwnerOnly)]
+	private void PlaySwing(
+		Vector3 forward,
+		float range,
+		float swingDegrees,
+		float attackInterval
+	)
+	{
+		var fireSound = EquippedWeapon?.FireSound;
+		if (fireSound != null)
+		{
+			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+		}
+
+		GetComponent<CharacterLocomotion>()?.PlaySwing(attackInterval);
+		var duration = System.MathF.Min(WeaponSwing.MaximumDuration, attackInterval);
+		MeleeSwingVisual.Spawn(
+			player: this,
+			forward: forward,
+			range: range,
+			swingDegrees: swingDegrees,
+			duration: duration
+		);
+	}
+
 	protected override void OnPreRender()
 	{
 		if (Controller.Renderer.IsValid())
@@ -973,6 +1253,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!IsProxy)
 		{
 			Mouse.CursorType = "default";
+			ControllerInput.ReleaseCursor();
 		}
 
 		if (!IsProxy && Controller.IsValid())

@@ -81,10 +81,9 @@ public sealed class GameWeaponProjectile : Component
 		float range
 	)
 	{
-		if (!Networking.IsHost || !shooter.IsValid() || !shooter.Active
-			|| !shooter.CanBeTargetedByEnemies || shooter.Health <= 0f)
+		if (!Networking.IsHost || !shooter.IsValid() || !shooter.Active || shooter.Health <= 0f)
 		{
-			Log.Error("Allied shots require a living allied shooter on the host.");
+			Log.Error("Allied shots require a valid, active, living shooter on the host.");
 			return;
 		}
 

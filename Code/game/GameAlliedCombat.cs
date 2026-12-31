@@ -3,7 +3,11 @@ using Sandbox;
 /// <summary>Visible enemy selection shared by autonomous allied attacks.</summary>
 public static class GameAlliedCombat
 {
-	public static GameEnemy FindTarget(GameEntity ally, float range)
+	public static GameEnemy FindTarget(
+		GameEntity ally,
+		float range,
+		bool horizontalRange = false
+	)
 	{
 		GameEnemy target = null;
 		var closest = range * range;
@@ -14,7 +18,12 @@ public static class GameAlliedCombat
 				continue;
 			}
 
-			var distance = (enemy.WorldPosition - ally.WorldPosition).LengthSquared;
+			var offset = enemy.WorldPosition - ally.WorldPosition;
+			if (horizontalRange)
+			{
+				offset = offset.WithZ(0f);
+			}
+			var distance = offset.LengthSquared;
 			if (distance < closest && HasClearShot(ally, enemy))
 			{
 				closest = distance;

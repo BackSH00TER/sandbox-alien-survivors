@@ -3,6 +3,10 @@ using System;
 /// <summary>Cursor aiming math shared by the reticle, laser and bullets so all three stay on one line.</summary>
 internal static class PlayerAim
 {
+	// High enough that letting go of the stick does not flick the aim.
+	private const float StickThreshold = 0.4f;
+	private const float LightPushSpeed = 0.25f;
+
 	/// <summary>Finds where the cursor ray crosses a horizontal plane.</summary>
 	public static bool TryGetPoint(
 		Vector3 rayOrigin,
@@ -25,6 +29,38 @@ internal static class PlayerAim
 
 		point = rayOrigin + rayDirection * distance;
 		return true;
+	}
+
+	/// <summary>
+	/// Turns the aim toward where a stick points. A light push turns slowly for fine aiming, a full push turns at
+	/// full speed, and a stick near the middle leaves the aim alone.
+	/// </summary>
+	/// <param name="yaw">Current aim yaw, in degrees.</param>
+	/// <param name="stick">Stick position, where +X is screen right and +Y is screen down.</param>
+	/// <param name="cameraYaw">Yaw that points up the screen, in degrees.</param>
+	/// <param name="maxTurn">Most the aim can turn at full push this frame, in degrees.</param>
+	public static float TurnTowardStick(
+		float yaw,
+		Vector2 stick,
+		float cameraYaw,
+		float maxTurn
+	)
+	{
+		var push = MathF.Min(stick.Length, 1f);
+		if (push < StickThreshold)
+		{
+			return yaw;
+		}
+
+		var stickYaw = cameraYaw + MathF.Atan2(-stick.x, -stick.y) * 180f / MathF.PI;
+		var remaining = MathF.IEEERemainder(stickYaw - yaw, 360f);
+		var pushRange = (push - StickThreshold) / (1f - StickThreshold);
+		var turn = maxTurn * (LightPushSpeed + (1f - LightPushSpeed) * pushRange);
+		return yaw + Math.Clamp(
+			value: remaining,
+			min: -turn,
+			max: turn
+		);
 	}
 
 	/// <summary>

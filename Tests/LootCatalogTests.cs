@@ -145,6 +145,11 @@ internal static class LootCatalogTests
 			.Select(item => item.Id);
 		var hasArmorAndDice = uncommonConsumables.SequenceEqual(new[] { LootKind.Armor, LootKind.RerollDice });
 		Check(condition: hasArmorAndDice, message: "Armor and dice must share the Uncommon supply pool.");
+		var rareConsumables = GameLootCatalog.All
+			.Where(item => item.Rarity == GameRarity.Rare && item.Effect != LootEffect.Weapon)
+			.Select(item => item.Id);
+		var hasRareSupplies = rareConsumables.SequenceEqual(new[] { LootKind.FragGrenade, LootKind.StickyGrenade, LootKind.SentryKit });
+		Check(condition: hasRareSupplies, message: "Both grenades and sentry kits must share the Rare supply pool.");
 		var health = GameLootCatalog.Get(LootKind.Health);
 		Check(condition: health.Rarity == GameRarity.Common, message: "Health must remain Common.");
 		var chances = GameLootCatalog.Rarities.Select(rarity => rarity.Chance);
@@ -156,25 +161,26 @@ internal static class LootCatalogTests
 		{
 			for (var rarity = 0; rarity < 340; rarity++)
 			{
-				for (var common = 0; common < 2; common++)
+				for (var common = 0; common < 6; common++)
 				{
 					var item = Roll(
 						flareChance: 0.25f,
 						flareRoll: (flare + 0.5f) / 100f,
 						rarityRoll: (rarity + 0.5f) / 340f,
-						itemRoll: (common + 0.5f) / 2f
+						itemRoll: (common + 0.5f) / 6f
 					);
 					counts[item.Id]++;
 				}
 			}
 		}
 
-		Check(counts[LootKind.Flare] == 17000, "Flare roll must retain priority and its 25% contextual chance.");
-		Check(counts[LootKind.Armor] == 9000 && counts[LootKind.RerollDice] == 9000,
+		Check(counts[LootKind.Flare] == 51000, "Flare roll must retain priority and its 25% contextual chance.");
+		Check(counts[LootKind.Armor] == 27000 && counts[LootKind.RerollDice] == 27000,
 			"Armor and dice retain their equal shares of Uncommon drops.");
-		Check(counts[LootKind.SentryKit] == 9000, "Sentry kits populate the Rare bucket without retrying empty buckets.");
-		Check(counts[LootKind.Health] == 24000, "Health must receive 6/17 of all drops with a 25% flare pre-roll.");
-		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0, "Supply crates must never drop weapons.");
+		Check(counts[LootKind.FragGrenade] == 9000 && counts[LootKind.StickyGrenade] == 9000
+			&& counts[LootKind.SentryKit] == 9000, "The Rare supply bucket must split equally among both grenades and the kit.");
+		Check(counts[LootKind.Health] == 72000, "Health must receive 6/17 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0 && counts[LootKind.BaseballBat] == 0, "Supply crates must never drop weapons.");
 
 		var boundary = Roll(
 			flareChance: 0f,
@@ -232,22 +238,23 @@ internal static class LootCatalogTests
 		var noFlareCounts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
 		for (var rarity = 0; rarity < 340; rarity++)
 		{
-			for (var common = 0; common < 2; common++)
+			for (var common = 0; common < 6; common++)
 			{
 				var item = Roll(
 					flareChance: 0f,
 					flareRoll: 0.5f,
 					rarityRoll: (rarity + 0.5f) / 340f,
-					itemRoll: (common + 0.5f) / 2f
+					itemRoll: (common + 0.5f) / 6f
 				);
 				noFlareCounts[item.Id]++;
 			}
 		}
-		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty Epic/Legendary tiers redistribute: armor receives 3/17 without flares.");
-		Check(noFlareCounts[LootKind.Health] == 320 && noFlareCounts[LootKind.Rifle] == 0
+		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 360, "Empty Epic/Legendary tiers redistribute: armor receives 3/17 without flares.");
+		Check(noFlareCounts[LootKind.Health] == 960 && noFlareCounts[LootKind.Rifle] == 0
 			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == noFlareCounts[LootKind.Armor],
 			"Health receives 8/17 while dice and armor each receive 3/17 without flares.");
-		Check(noFlareCounts[LootKind.SentryKit] == 120, "Rare sentry kits receive 3/17 without flares.");
+		Check(noFlareCounts[LootKind.SentryKit] == 120 && noFlareCounts[LootKind.FragGrenade] == 120
+			&& noFlareCounts[LootKind.StickyGrenade] == 120, "Each Rare supply receives 1/17 without flares.");
 		for (var item = 0; item <= 100; item++)
 		{
 			var uncommon = Roll(
@@ -265,20 +272,20 @@ internal static class LootCatalogTests
 	internal static void WeaponDrops()
 	{
 		var counts = GameLootCatalog.All.ToDictionary(item => item.Id, _ => 0);
-		for (var index = 0; index < 1000; index++)
+		for (var index = 0; index < 900; index++)
 		{
-			var roll = (index + 0.5f) / 1000f;
+			var roll = (index + 0.5f) / 900f;
 			var item = GameLootCatalog.RollWeapon(random: () => roll);
 			Check(condition: item.Effect == LootEffect.Weapon, message: "Weapon crates must exclude every consumable, including contextual flares.");
 			counts[item.Id]++;
 		}
 
-		Check(condition: counts[LootKind.Rifle] == 500 && counts[LootKind.Shotgun] == 500, message: "Weapon crate drops must choose weapons equally.");
+		Check(condition: counts[LootKind.Rifle] == 300 && counts[LootKind.Shotgun] == 300 && counts[LootKind.BaseballBat] == 300, message: "Weapon crate drops must choose weapons equally.");
 		var first = GameLootCatalog.RollWeapon(random: () => 0f);
 		var boundary = GameLootCatalog.RollWeapon(random: () => 0.5f);
 		var last = GameLootCatalog.RollWeapon(random: () => 1f);
 		Check(condition: first.Id == LootKind.Rifle, message: "Zero must choose the first weapon.");
-		Check(condition: boundary.Id == LootKind.Shotgun && last.Id == LootKind.Shotgun, message: "Weapon interval boundaries and endpoint one must be valid.");
+		Check(condition: boundary.Id == LootKind.Shotgun && last.Id == LootKind.BaseballBat, message: "Weapon interval boundaries and endpoint one must be valid.");
 		foreach (var invalidRoll in new[] { -0.1f, 1.1f, float.NaN, float.PositiveInfinity })
 		{
 			Reject(() => GameLootCatalog.RollWeapon(random: () => invalidRoll));
@@ -417,6 +424,17 @@ internal static class LootCatalogTests
 			}
 			RerollDice += amount;
 			return true;
+		}
+
+		public int GrenadeCount(GrenadeKind kind)
+		{
+			return 0;
+		}
+
+		public bool AddGrenades(GrenadeKind kind, int amount)
+		{
+			EffectCalls++;
+			return AcceptActions;
 		}
 
 		public bool FireReviveFlare()

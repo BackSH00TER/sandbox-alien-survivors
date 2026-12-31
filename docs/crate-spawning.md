@@ -10,7 +10,9 @@ included.
 
 The existing bound **Reload** action (default R) toggles a placement preview.
 Aim the cursor at the ground; green means locally valid, red means invalid.
-**Use** (default E) confirms; Reload cancels. Normal weapon pickup remains Use
+With a controller, right-stick aim places the preview 144 units ahead, independent
+of the equipped weapon's range; the prompts show the active device's bindings.
+**Use** (default F / controller Y) confirms; Reload (controller X) cancels. Normal weapon pickup remains Use
 outside placement. Auto-fire and weapon pickup are suppressed while placing.
 Placement is unavailable while choosing modifiers (R remains reroll), in the
 debug panel or while paused.
@@ -34,9 +36,10 @@ Defaults, intentionally small and tunable in `GameSentry`:
   alone does not remove one before its timer expires. Unused carried kits are
   not restored on rejoin. There is no sentry salvage or repair mechanic.
 
-Rare now has one eligible supply item. Empty Epic/Legendary buckets redistribute
+Rare contains frag grenades, sticky grenades and sentry kits, equally likely.
+Empty Epic/Legendary buckets redistribute
 their weights: before the contextual flare roll, effective supply chances are
-health 8/17, armor 3/17, reroll dice 3/17 and sentry kit 3/17. The configured
+health 8/17, armor 3/17, reroll dice 3/17 and 1/17 for each Rare item. The configured
 40/30/15/10/5 rarity weights and flare priority are unchanged.
 
 Enemy pursuit, spacing, melee and enemy projectile eligibility now use the
@@ -45,7 +48,14 @@ than requiring every target to have a player movement controller. Bosses keep
 their player-only stun and use normal melee against a sentry. Autonomous allies
 share `GameAlliedCombat` visibility/selection and the ordinary projectile
 simulation through `SpawnAlly`; ally bullets damage only enemies and exclude
-the shared player/allied collision tag. Enemy death blasts can damage sentries.
+the shared player/allied collision tag. Enemy death blasts can damage sentries;
+player grenades retain their enemy/crate/dropship-only damage mask.
+Shooting eligibility is separate from enemy targetability: a valid, active,
+living host-owned ally can fire even if configured immortal. Its typed caller
+must enforce recruitment and death rules. Shared target selection measures 3D
+range by default (sentries); callers needing the existing companion XY contract
+can explicitly request `horizontalRange: true` without changing line-of-sight
+geometry. All allied physics shapes must use the shared player collision tag.
 This PR is independent of the unmerged rescue-survivor work; integration must
 adapt that feature to this opt-in and shared attack path, not add another
 parallel faction system.

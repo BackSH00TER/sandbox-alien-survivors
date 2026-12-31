@@ -10,7 +10,7 @@
 			@if (_deployment.IsPlacing)
 			{
 				<div>SENTRY: @(_deployment.PlacementValid ? "READY" : "INVALID GROUND")</div>
-				<div>@Input.GetButtonOrigin("Use") confirm | @Input.GetButtonOrigin("Reload") cancel</div>
+				<div><GameButtonGlyph class="sentry-key" Action="Use" /> confirm | <GameButtonGlyph class="sentry-key" Action="Reload" /> cancel</div>
 				@if (!string.IsNullOrEmpty(_deployment.PlacementError))
 				{
 					<div>@_deployment.PlacementError</div>
@@ -18,7 +18,7 @@
 			}
 			else
 			{
-				<div>Sentry kit: @Input.GetButtonOrigin("Reload") to place</div>
+				<div>Sentry kit: <GameButtonGlyph class="sentry-key" Action="Reload" /> to place</div>
 			}
 		</div>
 	}

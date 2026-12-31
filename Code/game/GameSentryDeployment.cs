@@ -77,13 +77,19 @@ public sealed class GameSentryDeployment : Component
 			return;
 		}
 
-		var ray = camera.ScreenPixelToRay(Mouse.Position);
-		var hasPoint = PlayerAim.TryGetPoint(
-			rayOrigin: ray.Position,
-			rayDirection: ray.Forward,
-			height: _player.WorldPosition.z,
-			point: out var cursor
-		);
+		var forward = Rotation.FromYaw(_player.Controller.EyeAngles.yaw).Forward;
+		var cursor = _player.WorldPosition + forward * 144f;
+		var hasPoint = true;
+		if (!ControllerInput.IsActive)
+		{
+			var ray = camera.ScreenPixelToRay(Mouse.Position);
+			hasPoint = PlayerAim.TryGetPoint(
+				rayOrigin: ray.Position,
+				rayDirection: ray.Forward,
+				height: _player.WorldPosition.z,
+				point: out cursor
+			);
+		}
 		var ground = Vector3.Zero;
 		PlacementValid = hasPoint && TryFindPlacement(cursor, out ground);
 		PlacementPosition = PlacementValid ? ground : cursor;

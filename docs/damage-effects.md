@@ -35,8 +35,32 @@ spawn additional corpses. Client-visible warning rings and lights use synchroniz
 fuse/detonation state. An optional attacker supplies damage credit; death explosions
 remain uncredited, as before.
 
+An explosion whose attacker is a player hits enemies, supply crates and landed
+dropships, never players, and draws enemy aggro. Its ring is blue; red rings are
+the ones players must avoid.
+
 Explosion has no player unlock or modifiers and cannot enter bullet rolls, so
 fire/shock selection probabilities, upgrade offers and projectile colors are unchanged.
+
+## Grenades
+
+`GameGrenadeCatalog` defines both grenades. Each has its own button and is thrown at
+the cursor: `ThrowFrag` (Q or left trigger) and `ThrowSticky` (E or right trigger).
+Weapon pickup (`Use`) is F, or Y on a controller. `GameGrenadeHud` shows both counts
+and buttons in the bottom-right corner. With a controller, throws land on the first
+enemy along the aim, or 300 units out. Each type is carried separately, up to four,
+and counts persist through death, revive and rejoining. Damage modifiers do not
+affect grenades.
+
+| Grenade | Damage | Radius | Fuse after first impact | Behavior |
+| --- | ---: | ---: | ---: | --- |
+| Frag | 100 | 160 | 0.8 s | Bounces off enemies and the world, then rolls to a stop |
+| Sticky | 200 | 110 | 1.2 s | Holds onto the first enemy, crate, dropship or surface it touches |
+
+The owner requests a throw and the host simulates it (`GameGrenade`), capped at 600
+units. The first impact attaches the shared `GameExplosionEffect`, which owns the
+fuse, ring and blast. A stuck grenade follows its target without being parented, so
+it still detonates in place if the target is removed first.
 
 ## Common combat and survival modifiers
 
@@ -120,6 +144,14 @@ bullets to the weapon's normal pellet count on success. Extra bullets keep the w
 its fan (up to 120 degrees) instead of packing it tighter. The shotgun fires 7 pellets
 across 50 degrees; weapons with no spread fire bonus bullets along the same line.
 Its chance caps at 100%, but bullet count continues growing.
+
+Melee weapons (`Attack = Melee`, such as the baseball bat) hit the nearest
+`SwingTargets` targets within `SwingDegrees` and `Range`, measured to the target's
+hitbox. Walls block a swing; crates and other enemies do not. One swing rolls
+upgrades once, like one bullet, and applies them to every target hit. Each bonus
+bullet widens the swing by 30 degrees (up to a full circle) and adds one target;
+a piercing roll adds its extra targets.
+
 Power Shot always doubles all bullet damage in an eligible trigger pull,
 then resets the interval. It does not roll a random chance. Only actual trigger
 pulls count, not pellets or bonus bullets; progress starts after acquiring the
@@ -306,9 +338,10 @@ Crates use `GameLootCatalog.Roll`: the contextual revive-flare roll comes first,
 then a rarity bucket is drawn using `GameLootCatalog.Rarities`, then an item is
 drawn uniformly from that bucket. Configured chances are **Common 40%, Uncommon
 30%, Rare 15%, Epic 10%, Legendary 5%**. Health is Common; armor and reroll dice
-are Uncommon. The supply pool excludes weapons and contextual flares. Rare,
-Epic and Legendary currently have no supply items, so they are excluded before
-drawing and the populated weights normalize to 40:30. This follows modifier
+are Uncommon; frag and sticky grenades (two per pickup) and sentry kits are Rare. The supply
+pool excludes weapons and contextual flares. Epic and Legendary currently have no
+supply items, so they are excluded before drawing and the populated weights
+normalize to 40:30:15. This follows modifier
 draws' empty-bucket policy without changing the shared `RarityDraw` algorithm.
 There is no retry, lost item, or invented reward for an empty tier.
 Configured chances must total 100%, with at least one populated positive-chance
@@ -327,12 +360,16 @@ the review requests the five-tier table above and moves armor/dice into the same
 Uncommon pool, preserving equal chances for those two items. No higher-tier
 rewards were specified; empty-tier exclusion deliberately avoids adding weapons
 to supply crates or inventing new rewards. **Configured percentages are not
-effective draw percentages until every tier is populated.** With the current
+effective draw percentages until every tier is populated.** With that change's
 pool, health receives 4/7 (57.142857%) and armor/dice each receive 3/14
 (21.428571%) before flares. This supersedes the earlier one-third-each tuning.
 Compared with the original main baseline, armor increases from 10%, dice
 decreases from 45%, and health increases from 45%. Armor still grants five points;
 modifier/event rarity tables and weapon-only crates remain unchanged.
+
+Grenades and sentry kits have since filled the Rare tier, so the table below is historical. Before
+flares, health now receives 8/17 (47.1%), armor and dice 3/17 (17.6%) each, and frag
+grenades, sticky grenades and sentry kits 1/17 (5.9%) each.
 
 | Per-item result | Before, no flare | After, no flare | Before, 25% flare | After, 25% flare |
 | --- | ---: | ---: | ---: | ---: |
@@ -340,14 +377,14 @@ modifier/event rarity tables and weapon-only crates remain unchanged.
 | Health | 45% | 57.142857% (4/7) | 33.75% | 42.857143% (3/7) |
 | Reroll dice | 45% | 21.428571% (3/14) | 33.75% | 16.071429% (9/56) |
 | Revive flare | 0% | 0% | 25% | 25% |
-| Rifle / shotgun | 0% | 0% | 0% | 0% |
+| Rifle / shotgun / baseball bat | 0% | 0% | 0% | 0% |
 
 For any contextual flare chance `f`, armor and dice each receive
-`(1 - f) * 3 / 14`; health receives `(1 - f) * 4 / 7`.
+`(1 - f) * 3 / 17`, each Rare item `(1 - f) / 17`, and health `(1 - f) * 8 / 17`.
 These are per-item rates, not
 the probability of at least one armor pickup in a multi-item crate. Supply crates
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
-the separate `RollWeapon` pool (50% rifle / 50% shotgun, no armor or flares).
+the separate `RollWeapon` pool (one third each for rifle, shotgun and baseball bat, no armor or flares).
 Normal enemies drop XP only; explicit dropship reward counts and debug-spawned
 armor bypass the random supply draw and remain unchanged. Armor remains
 uncapped for gameplay, subject to integer capacity and the existing boosted
@@ -623,6 +660,7 @@ Flames to verify stacking and spread; Wildfire must not appear before spread is 
 The editor validates networking and rendering as well as the C# compile.
 Pick More Choices through all five ranks: future offers should grow from three to
 eight cards when enough upgrades are unlocked. Verify keys 4-8, mouse selection,
+controller selection (LB/RB or D-pad and A, with X to reroll),
 wrapped card rows, queued picks, and a remote player's synchronized offer. With fire
 locked, verify the picker shows fewer cards rather than duplicates.
 
