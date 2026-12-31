@@ -55,7 +55,6 @@ internal static class StatSubmissionTests
 			ExpectInvalid(kills: 10d, bossKills: invalid);
 		}
 
-		ExpectInvalid(kills: 0d, bossKills: 1d);
 		try
 		{
 			new GameStatSubmission { Kills = double.NaN }.Advance(
@@ -128,6 +127,73 @@ internal static class StatSubmissionTests
 		}
 
 		ExpectInvalidProgress(timesRevived: 0d, level: 1.5d);
+	}
+
+	internal static void BossVictories()
+	{
+		var host = new GameStatSubmission().Advance(
+			kills: 12d,
+			bossKills: 1d,
+			hasCompletion: true,
+			isGlobalBossReporter: true
+		);
+		var teammate = new GameStatSubmission().Advance(
+			kills: 0d,
+			bossKills: 1d,
+			hasCompletion: true,
+			isGlobalBossReporter: false
+		);
+		Check(host.BossKills == 1d && teammate.BossKills == 1d,
+			"Every victory participant needs personal boss credit, even with no credited enemy kills.");
+		var globalBossKills = (host.HasGlobalBossKill ? 1 : 0) + (teammate.HasGlobalBossKill ? 1 : 0);
+		Check(globalBossKills == 1, "Two personal boss victories must contribute only one global session victory.");
+
+		var noVictory = new GameStatSubmission().Advance(
+			kills: 12d,
+			bossKills: 0d,
+			hasCompletion: false,
+			isGlobalBossReporter: true
+		);
+		Check(!noVictory.HasGlobalBossKill, "Being the reporter must not submit a victory before the match boss is defeated.");
+		var teammateJson = JsonSerializer.Serialize(teammate);
+		var restored = JsonSerializer.Deserialize<GameStatSubmission>(teammateJson);
+		var replay = restored.Advance(
+			kills: 0d,
+			bossKills: 1d,
+			hasCompletion: true,
+			isGlobalBossReporter: false
+		);
+		Check(replay == teammate, "A zero-kill teammate's victory must survive rejoin without duplicate personal credit.");
+	}
+
+	internal static void GlobalBossReplay()
+	{
+		const string oldCheckpoint = "{\"Kills\":18,\"BossKills\":1,\"HasCompletion\":true,\"TimesRevived\":2,\"Level\":20}";
+		var previous = JsonSerializer.Deserialize<GameStatSubmission>(oldCheckpoint);
+		var next = previous.Advance(
+			kills: 18d,
+			bossKills: 1d,
+			hasCompletion: true,
+			timesRevived: 2d,
+			level: 20d,
+			isGlobalBossReporter: true
+		);
+		Check(next.HasGlobalBossKill && !previous.HasGlobalBossKill,
+			"A legacy checkpoint may submit the new session counter once for its designated reporter.");
+		Check(next.Kills == previous.Kills && next.BossKills == previous.BossKills
+			&& next.TimesRevived == previous.TimesRevived && next.Level == previous.Level,
+			"Adding the global session counter must not replay personal stats.");
+		var json = JsonSerializer.Serialize(next);
+		var restored = JsonSerializer.Deserialize<GameStatSubmission>(json);
+		var replay = restored.Advance(
+			kills: 6d,
+			bossKills: 0d,
+			hasCompletion: false,
+			timesRevived: 1d,
+			level: 6d,
+			isGlobalBossReporter: false
+		);
+		Check(replay == next, "Rejoin, stale snapshots and a host change must not replay a submitted global victory.");
 	}
 
 	private static void ExpectInvalidProgress(double timesRevived, double level)

@@ -2,11 +2,14 @@
 
 The lobby displays the top 10 players by host-credited enemy kills, with all-time
 and current-calendar-month (UTC) views. Personal and global cumulative kill
-totals always remain all-time. Boss kills are the existing `kills.enemy.Boss`
-breakdown, not a second death counter. A boss contributes once, to its credited
-killer; this is not a sum of every participant's victory count. Unattributed
-kills are not included. Missing platform data is shown as `--`, never as a
-fabricated global zero.
+totals always remain all-time. Personal `kills.enemy.Boss` platform totals count
+one victory for every connected victory participant, including dead teammates
+and players with no credited enemy kills. The round combat breakdown still
+credits only the killing blow; it is not the personal victory submission source.
+Global boss totals use a separate `boss_sessions_completed` counter, submitted
+once per victorious round, never the sum of participant victories. Unattributed
+ordinary enemy kills are not included. Missing platform data is shown as `--`,
+never as a fabricated global zero.
 
 Boss completion is recorded for connected game participants, including dead
 teammates, at the validated match boss's death. The time is the existing round
@@ -21,7 +24,10 @@ This uses established s&box `Sandbox.Services.Stats` and
 `Sandbox.Services.Leaderboards.GetFromStat`, not a custom backend:
 
 - `kills`: submit only newly credited kills; leaderboard uses Sum, descending.
-- `kills.enemy.Boss`: submit only newly credited boss kills; totals use Sum.
+- `kills.enemy.Boss`: submit one boss victory per connected participant; personal
+  totals use Sum.
+- `boss_sessions_completed`: submit one per victorious round from the account
+  hosting at victory; the global total uses Sum.
 - `times_revived`: submit only new received revivals from the existing round
   counter; the platform definition must use Sum.
 - `level`: submit actual reached levels as individual values; the platform
@@ -43,6 +49,18 @@ does not verify publication, achievement bindings or successful ingestion.
 Editor/local packages display an explicit unavailable state and never submit
 test data. This adapter does not publish the game or configure platform services.
 
+For the level-20 achievement, choose **Max** aggregation for source stat `level`,
+with minimum 0 and goal 20. **Sum is incorrect**: submitted levels 1 through 6
+already sum to 21, without the player reaching level 20. Received-revival and
+enemy-kill achievements remain cumulative Sum. Changing this setting does not
+necessarily revoke an achievement already unlocked with the old aggregation;
+any correction of existing awards requires the platform owner's supported tools.
+
+The new global boss counter starts with victories recorded after this change;
+historical sessions are not backfilled. Existing personal boss totals retain
+their old killing-blow history, since the past participant rosters are unknown.
+Create the new stat's display definition if it should appear in platform tools.
+
 The monthly board filters the platform submission timestamps, not the original
 kill times. The current game performs one-second local-owner submission checks;
 offline/delayed submissions can land in a later month. Counters and boards are
@@ -56,6 +74,9 @@ Only the local Steam owner submits its replicated values: a host never writes
 another player's account. The stable, replicated round GUID survives host
 migration; existing departed-player restoration continues the same round totals.
 Completion state and its participant set are host-authored and replicated too.
+The host-at-victory account is frozen in `GlobalBossKillReporterSteamId` before
+round end and replicated with the round. Only that account may submit the global
+boss counter. Host migration does not elect another reporter after victory.
 Each local account/round has a private checkpoint in the game's data filesystem,
 so scene reloads, reconnects and stale replicated totals cannot replay a batch.
 No Steam IDs or display names are added to stat metadata; public leaderboard
@@ -71,6 +92,9 @@ transactional backend persistence. Inactive/disconnected clients cannot submit
 new progress until they return to the same round; missed final snapshots can
 lose credit. Platform failures are not grounds for claiming global totals were
 updated. A stronger guarantee needs platform support, not a local imitation.
+If the designated host cannot submit its final snapshot, the global boss
+increment can be lost; another participant deliberately does not retry it,
+because the platform has no cross-account idempotency key.
 
 Trello66 owns this adapter, existing stat instrumentation and round metadata.
 Trello115 owns achievement definitions/consumers only; it needs no new combat

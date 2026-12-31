@@ -6,6 +6,7 @@ public sealed class GameRoundState : Component
 	[Sync(SyncFlags.FromHost)] public System.Guid RoundId { get; set; }
 	[Sync(SyncFlags.FromHost)] public bool BossDefeated { get; set; }
 	[Sync(SyncFlags.FromHost)] public NetList<ulong> CompletionPlayers { get; private set; } = new();
+	[Sync(SyncFlags.FromHost)] public ulong GlobalBossKillReporterSteamId { get; set; }
 	[Sync(SyncFlags.FromHost)] public GameState State { get; set; } = GameState.InProgress;
 	[Sync(SyncFlags.FromHost)] public TimeSince RoundClock { get; set; }
 	[Sync(SyncFlags.FromHost)] public float RoundEndedAt { get; set; }
