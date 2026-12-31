@@ -45,7 +45,7 @@ fire/shock selection probabilities, upgrade offers and projectile colors are unc
 ## Grenades
 
 `GameGrenadeCatalog` defines both grenades. Each has its own button and is thrown at
-the cursor: `ThrowFrag` (Q or right trigger) and `ThrowSticky` (E or left trigger).
+the cursor: `ThrowFrag` (Q or left trigger) and `ThrowSticky` (E or right trigger).
 Weapon pickup (`Use`) is F, or Y on a controller. `GameGrenadeHud` shows both counts
 and buttons in the bottom-right corner. Each type is carried separately, up to four,
 and counts persist through death, revive and rejoining. Damage modifiers do not
