@@ -291,7 +291,17 @@ weapon resources or optional spawn arguments.
 XP contact defaults; experience orbs no longer expose or pass per-orb magnet tuning.
 Loot retains its larger 32-unit contact radius and 16-unit target height.
 Consumables use a host-local sphere trigger to find touching player colliders,
-including colliders on child objects. The host checks only those contacts for
+including colliders on child objects. The dedicated
+`alien_survivors_loot_collection` collision tag ignores everything by default;
+the collision settings allow only trigger contacts with the existing
+`alien_survivors_player` physics-shape tag. World geometry, enemies and other
+loot therefore do not create collection contacts. The redundant broad
+`solid`/`solid` and `trigger`/`solid` pairs are omitted: explicit pairs take
+precedence over tag defaults and would override the collection tag's exclusion.
+Ordinary solid and trigger contacts retain their corresponding tag defaults.
+The host reads contacts into reusable collider/player buffers rather than
+allocating a LINQ pipeline and
+deduplication set each physics step. The host checks only those contacts for
 the existing center-distance, line-of-sight and catalog eligibility rules;
 collider overlap alone does not enlarge the collection radius. Resting contacts
 are rechecked each physics step, so a full-health/full-counter player can become
@@ -302,6 +312,11 @@ collection trigger. The trigger is not replicated or saved and is disabled or
 removed with its pickup component. Magnet targeting still uses the shared magnet
 helper; this change removes the separate scene-wide contact-collection scan.
 Loot expiration and host-owned claim/destruction replication are unchanged.
+
+Trigger filtering does not remove all physics bookkeeping or guarantee a higher
+frame rate. The authored spawner uses five scattered crates with one to three
+drops each. A dense thousand-pickup grid is a synthetic stress test, not a
+forecast of ordinary crate gameplay; evaluate gameplay-scale cases separately.
 
 #### Native contact regression checks
 
@@ -314,7 +329,9 @@ production pickups, waits for native contacts, and removes its fixtures in
 `finally`. Pass its absolute path to the engine's `run_csharp` tool (copy it
 to the tool's exchange directory when required).
 
-Checks cover spawn-inside and multiple child colliders, full-health/counter
+Checks cover player-only collision filtering against world/enemy/loot shapes
+and custom-tagged triggers, preserved ordinary trigger/solid defaults,
+spawn-inside and multiple child colliders, full-health/counter
 eligibility changes without reentry, single grants with overlapping players,
 line of sight, magnet movement, component cleanup, expiration and weapons.
 The outside-32-unit case invokes the production contact method synchronously

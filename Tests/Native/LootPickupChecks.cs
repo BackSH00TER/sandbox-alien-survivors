@@ -80,6 +80,49 @@ try
 	var playerContacts = trigger.Touching.Count(collider => collider.Components.GetInAncestorsOrSelf<GamePlayer>() == first);
 	Check(playerContacts >= 2, "Native contacts must include the real prefab's multiple child collider shapes.");
 	Check(!health.Claimed && first.Health == first.MaxHealth, "Full health must retain the pickup.");
+	var neighboringLoot = Spawn(LootKind.Health, first.WorldPosition + Vector3.Forward * 16f);
+	var scenery = new GameObject(enabled: true, name: "Trello86 nonplayer contact probe");
+	created.Add(scenery);
+	scenery.WorldPosition = health.WorldPosition;
+	var sceneryCollider = scenery.AddComponent<BoxCollider>();
+	sceneryCollider.Scale = Vector3.One * 8f;
+	sceneryCollider.Static = true;
+	var enemy = new GameObject(enabled: true, name: "Trello86 enemy contact probe");
+	created.Add(enemy);
+	enemy.Tags.Add("alien_survivors_enemy");
+	enemy.WorldPosition = health.WorldPosition;
+	var enemyCollider = enemy.AddComponent<BoxCollider>();
+	enemyCollider.Scale = Vector3.One * 8f;
+	enemyCollider.Static = true;
+	var custom = new GameObject(enabled: true, name: "Trello86 custom-tagged contact probe");
+	created.Add(custom);
+	custom.Tags.Add("trello86_unrelated");
+	custom.WorldPosition = health.WorldPosition;
+	var customCollider = custom.AddComponent<BoxCollider>();
+	customCollider.Scale = Vector3.One * 8f;
+	customCollider.IsTrigger = true;
+	var ordinary = new GameObject(enabled: true, name: "Trello86 ordinary trigger probe");
+	created.Add(ordinary);
+	ordinary.WorldPosition = health.WorldPosition;
+	var ordinaryTrigger = ordinary.AddComponent<SphereCollider>();
+	ordinaryTrigger.Radius = 96f;
+	ordinaryTrigger.IsTrigger = true;
+	await Settle();
+	var filteredContacts = trigger.Touching.ToArray();
+	Check(filteredContacts.Length >= 2
+		&& filteredContacts.All(collider => collider.Components.GetInAncestorsOrSelf<GamePlayer>() == first),
+		"Physics contacts must exclude the floor, untagged scenery, enemies, custom-tagged triggers and neighboring loot.");
+	Check(ordinaryTrigger.Touching.Contains(floorCollider)
+		&& ordinaryTrigger.Touching.Any(collider => collider.Components.GetInAncestorsOrSelf<GamePlayer>() == first),
+		"Ordinary triggers must retain contacts through the default collision rules.");
+	Check(first.WorldPosition.z >= origin.z - 1f, "Ordinary solid collisions must still support the player on the floor.");
+	neighboringLoot.GameObject.Destroy();
+	scenery.Destroy();
+	enemy.Destroy();
+	custom.Destroy();
+	ordinary.Destroy();
+	await Settle();
+	passed.Add("player-only contacts; ordinary trigger and solid defaults preserved");
 	first.TakeDamage(amount: 20f, bypassArmor: true);
 	await Settle();
 	Check(!health.IsValid() && first.Health == first.MaxHealth, "Spawn-inside resting contacts must collect after injury without reentry.");

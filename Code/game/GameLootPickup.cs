@@ -1,10 +1,12 @@
 using Sandbox;
+using System.Collections.Generic;
 
 /// <summary>A catalog-defined loot item. Eligible consumables use the XP magnet and contact collection; weapons require an owner-only interaction. Unclaimed pickups disappear after <see cref="LifetimeSeconds"/>.</summary>
 public sealed class GameLootPickup : Component
 {
 	public const float WeaponPickupRange = 72f;
 	private const float ContactRange = 32f;
+	private const string CollectionCollisionTag = "alien_survivors_loot_collection";
 	/// <summary>How many of the final seconds of <see cref="LifetimeSeconds"/> the pickup blinks as a warning that it is about to disappear.</summary>
 	private const float BlinkSeconds = 8f;
 	[Property, Range(5f, 300f), Description("Total seconds an unclaimed pickup stays before it disappears.")] public float LifetimeSeconds { get; set; } = 45f;
@@ -18,6 +20,8 @@ public sealed class GameLootPickup : Component
 	public string DisplayName => Definition.Effect == LootEffect.Weapon ? Weapon?.DisplayName : Definition.Name;
 	private GameObject _visual;
 	private SphereCollider _collectionTrigger;
+	private readonly List<Collider> _touchingColliders = new();
+	private readonly HashSet<GamePlayer> _checkedPlayers = new();
 	private float _spawnedAt;
 
 	public static GameLootPickup Spawn(
@@ -77,6 +81,11 @@ public sealed class GameLootPickup : Component
 			return;
 		}
 
+		if (!Tags.Has(CollectionCollisionTag))
+		{
+			Tags.Add(CollectionCollisionTag);
+		}
+
 		if (!_collectionTrigger.IsValid())
 		{
 			_collectionTrigger = GameObject.GetOrAddComponent<SphereCollider>();
@@ -86,11 +95,16 @@ public sealed class GameLootPickup : Component
 			_collectionTrigger.Radius = ContactRange;
 		}
 
-		_collectionTrigger.Enabled = true;
+		if (!_collectionTrigger.Enabled)
+		{
+			_collectionTrigger.Enabled = true;
+		}
 	}
 
 	protected override void OnDisabled()
 	{
+		_touchingColliders.Clear();
+		_checkedPlayers.Clear();
 		if (_collectionTrigger.IsValid())
 		{
 			_collectionTrigger.Enabled = false;
@@ -226,13 +240,19 @@ public sealed class GameLootPickup : Component
 		}
 
 		// Recheck resting contacts: eligibility, line of sight and center distance can change without a new enter.
-		var players = _collectionTrigger.Touching
-			.Where(collider => collider.IsValid())
-			.Select(collider => collider.Components.GetInAncestorsOrSelf<GamePlayer>())
-			.Distinct();
-		foreach (var player in players)
+		_touchingColliders.Clear();
+		_checkedPlayers.Clear();
+		_collectionTrigger.GetTouching(_touchingColliders);
+		foreach (var collider in _touchingColliders)
 		{
-			if (!CanCollect(player) || !CanReach(player, ContactRange))
+			if (!collider.IsValid())
+			{
+				continue;
+			}
+
+			var player = collider.Components.GetInAncestorsOrSelf<GamePlayer>();
+			if (!player.IsValid() || !_checkedPlayers.Add(player)
+				|| !CanCollect(player) || !CanReach(player, ContactRange))
 			{
 				continue;
 			}
