@@ -14,8 +14,8 @@ GameTimeline {
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: 18px;
-		height: 12px;
+		top: 21px;
+		height: 6px;
 		background-color: #18242ee6;
 		border: 1px solid #69c9ff66;
 		border-radius: 6px;
@@ -26,7 +26,7 @@ GameTimeline {
 		left: 0;
 		top: 0;
 		bottom: 0;
-		background-color: #101218cc;
+		background-color: #7ff3ff;
 		border-radius: 6px 0 0 6px;
 	}
 
@@ -55,7 +55,7 @@ GameTimeline {
 	.event-icon {
 		font-family: Material Icons;
 		font-size: 32px;
-		color: #ff9169;
+		color: #7ff3ff;
 		text-shadow: 0 0 6px #000;
 	}
 

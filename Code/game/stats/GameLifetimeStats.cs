@@ -9,6 +9,7 @@ using Sandbox.Services;
 public static class GameLifetimeStats
 {
 	public const string CompletionSeconds = "boss_completion_seconds";
+	public const string GlobalBossKills = "boss_sessions_completed";
 	public static string BossKills => GameStatKeys.KillsByEnemy(GameEnemyKind.Boss);
 	public static string SubmissionError { get; private set; }
 
@@ -55,13 +56,15 @@ public static class GameLifetimeStats
 			level = Math.Max(level, pawn.Level);
 		}
 
+		var hasCompletion = round.State == GameState.Ended && round.BossDefeated
+			&& round.CompletionPlayers.Contains(player.OwnerSteamId);
 		var next = previous.Advance(
 			kills: player.Get(GameStatKeys.Kills),
-			bossKills: player.Get(BossKills),
-			hasCompletion: round.State == GameState.Ended && round.BossDefeated
-				&& round.CompletionPlayers.Contains(player.OwnerSteamId),
+			bossKills: hasCompletion ? 1d : 0d,
+			hasCompletion: hasCompletion,
 			timesRevived: player.Get(GameStatKeys.TimesRevived),
-			level: level
+			level: level,
+			isGlobalBossReporter: player.OwnerSteamId == round.GlobalBossKillReporterSteamId
 		);
 		if (next == previous)
 		{
@@ -78,6 +81,11 @@ public static class GameLifetimeStats
 		if (next.BossKills > previous.BossKills)
 		{
 			Stats.Increment(name: BossKills, amount: next.BossKills - previous.BossKills);
+		}
+
+		if (next.HasGlobalBossKill && !previous.HasGlobalBossKill)
+		{
+			Stats.Increment(name: GlobalBossKills, amount: 1d);
 		}
 
 		if (next.TimesRevived > previous.TimesRevived)

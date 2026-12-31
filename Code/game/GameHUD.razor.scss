@@ -73,66 +73,57 @@ GameHUD
 		color: #fff;
 	}
 
-	.armor
-	{
-		position: absolute;
-		left: 24px;
-		bottom: 56px;
-		padding: 6px 12px;
-		background-color: #101218cc;
-		border-radius: 4px;
-		font-family: Oxanium;
-		font-size: 18px;
-		color: #33bfff;
-		text-shadow: 0 1px 2px #000;
-	}
-
-	.reroll-dice
-	{
-		position: absolute;
-		left: 24px;
-		bottom: 96px;
-		padding: 6px 12px;
-		background-color: #101218cc;
-		border-radius: 4px;
-		font-family: Oxanium;
-		font-size: 18px;
-		color: #d6b5ff;
-		text-shadow: 0 1px 2px #000;
-	}
-
+	// Lower left third. Shares its bottom line with the upgrade cards and the equipment slots.
 	.experience
 	{
 		position: absolute;
 		left: 24px;
-		right: 24px;
 		bottom: 24px;
-		height: 22px;
-		background-color: #20232be6;
-		border: 2px solid #101218;
-		border-radius: 4px;
-		overflow: hidden;
-		align-items: center;
-		justify-content: center;
+		width: 27%;
+		height: 68px;
+		align-items: flex-end;
+		font-family: Oxanium;
+		text-shadow: 0 1px 3px #000;
+
+		.level
+		{
+			align-items: flex-end;
+			margin-right: 14px;
+		}
+
+		.level-label
+		{
+			margin-right: 6px;
+			margin-bottom: 1px;
+			font-size: 14px;
+			letter-spacing: 2px;
+			color: #7ff3ff;
+		}
+
+		.level-number
+		{
+			font-size: 36px;
+			line-height: 36px;
+			color: #fff;
+		}
+
+		.track
+		{
+			position: relative;
+			flex-grow: 1;
+			height: 18px;
+			background-color: #20232be6;
+			border: 1px solid #7ff3ff99;
+			border-radius: 4px;
+			overflow: hidden;
+		}
 
 		.fill
 		{
-			position: absolute;
-			top: 0;
-			bottom: 0;
-			left: 0;
-			background-color: #4de38a;
+			height: 100%;
+			background-color: #7ff3ff;
+			box-shadow: 0 0 12px #7ff3ff99;
 			transition: width 0.15s ease-out;
 		}
-
-		.label
-		{
-			font-size: 14px;
-			font-family: Oxanium;
-			letter-spacing: 0.5px;
-			color: #fff;
-			text-shadow: 0 0 3px #000;
-		}
-
 	}
 }

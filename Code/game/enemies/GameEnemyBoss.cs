@@ -94,7 +94,7 @@ public sealed class GameEnemyBoss : GameEnemy
 	}
 
 	/// <summary>Predicts the target's position at impact, then locks the warning so changing direction avoids it.</summary>
-	private bool TryStunAttack(PlayerController target)
+	private bool TryStunAttack(GameEntity target)
 	{
 		if (!Networking.IsHost || IsProxy)
 		{
@@ -129,19 +129,19 @@ public sealed class GameEnemyBoss : GameEnemy
 			return true;
 		}
 
-		if (Time.Now < _nextStunTime || !target.IsValid()
+		if (Time.Now < _nextStunTime || !target.IsValid() || target is not GamePlayer playerTarget
 			|| (target.WorldPosition - WorldPosition).LengthSquared > StunCastRange * StunCastRange)
 		{
 			return false;
 		}
 
-		if (!target.Body.IsValid())
+		if (!playerTarget.Controller.Body.IsValid())
 		{
 			Log.Error("Boss stun prediction requires the target's controller body.");
 			return false;
 		}
 
-		var velocity = target.Body.Velocity;
+		var velocity = playerTarget.Controller.Body.Velocity;
 		var horizontalVelocity = new Vector3(velocity.x, velocity.y, 0f);
 		StunCenter = target.WorldPosition + horizontalVelocity * StunChargeTime;
 		ChargeEndTime = Time.Now + StunChargeTime;
@@ -150,7 +150,7 @@ public sealed class GameEnemyBoss : GameEnemy
 		return true;
 	}
 
-	protected override void UpdateCombat(PlayerController target, float distanceSquared)
+	protected override void UpdateCombat(GameEntity target, float distanceSquared)
 	{
 		if (TryStunAttack(target: target))
 		{

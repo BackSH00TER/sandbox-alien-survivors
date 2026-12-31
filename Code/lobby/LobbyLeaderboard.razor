@@ -130,7 +130,7 @@
 			_personalKills = personal.TryGet(GameStatKeys.Kills, out var kills) ? kills.Sum.ToString("N0") : "--";
 			_personalBosses = personal.TryGet(GameLifetimeStats.BossKills, out var bosses) ? bosses.Sum.ToString("N0") : "--";
 			_globalKills = global.TryGet(GameStatKeys.Kills, out var allKills) ? allKills.Sum.ToString("N0") : "--";
-			_globalBosses = global.TryGet(GameLifetimeStats.BossKills, out var allBosses) ? allBosses.Sum.ToString("N0") : "--";
+			_globalBosses = global.TryGet(GameLifetimeStats.GlobalBossKills, out var allBosses) ? allBosses.Sum.ToString("N0") : "--";
 			_entries = board.Entries?.Take(10).ToArray() ?? [];
 			await ReadCompletion();
 		}

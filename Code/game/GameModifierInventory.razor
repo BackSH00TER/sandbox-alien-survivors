@@ -10,7 +10,7 @@
 		int stacks = StacksOf(modifier);
 		if (stacks > 0)
 		{
-			<div class="modifier-item @definition.InventoryClass" tooltip="@($"{definition.Name}: {definition.Description}")">
+			<div class="modifier-item rarity-@definition.Rarity category-@definition.Category @(IsOffered(modifier) ? "offered" : "")" tooltip="@($"{definition.Name}: {definition.Description}")">
 				<div class="modifier-icon">@definition.Icon</div>
 				<div class="modifier-count">@stacks</div>
 			</div>
@@ -21,6 +21,12 @@
 @code
 {
 	private GamePlayer _player;
+
+	// An offered upgrade the player already owns lights up here, so the card and the owned copy read as one thing.
+	private bool IsOffered(GameModifier modifier)
+	{
+		return _player.IsValid() && _player.PendingModifierChoices > 0 && _player.ModifierOptions.Contains(modifier);
+	}
 
 	private int StacksOf(GameModifier modifier)
 	{
@@ -40,6 +46,18 @@
 			return 0;
 		}
 
-		return System.HashCode.Combine(_player, _player.ModifierContentHash());
+		var contentHash = _player.ModifierContentHash();
+		int hash = System.HashCode.Combine(
+			value1: _player,
+			value2: contentHash,
+			value3: _player.PendingModifierChoices,
+			value4: _player.ModifierOfferId
+		);
+		foreach (var option in _player.ModifierOptions)
+		{
+			hash = System.HashCode.Combine(hash, option);
+		}
+
+		return hash;
 	}
 }

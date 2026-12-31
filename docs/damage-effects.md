@@ -388,7 +388,7 @@ Crates use `GameLootCatalog.Roll`: the contextual revive-flare roll comes first,
 then a rarity bucket is drawn using `GameLootCatalog.Rarities`, then an item is
 drawn uniformly from that bucket. Configured chances are **Common 40%, Uncommon
 30%, Rare 15%, Epic 10%, Legendary 5%**. Health is Common; armor and reroll dice
-are Uncommon, and frag and sticky grenades (two per pickup) are Rare. The supply
+are Uncommon; frag and sticky grenades (two per pickup) and sentry kits are Rare. The supply
 pool excludes weapons and contextual flares. Epic and Legendary currently have no
 supply items, so they are excluded before drawing and the populated weights
 normalize to 40:30:15. This follows modifier
@@ -410,16 +410,16 @@ the review requests the five-tier table above and moves armor/dice into the same
 Uncommon pool, preserving equal chances for those two items. No higher-tier
 rewards were specified; empty-tier exclusion deliberately avoids adding weapons
 to supply crates or inventing new rewards. **Configured percentages are not
-effective draw percentages until every tier is populated.** With the current
+effective draw percentages until every tier is populated.** With that change's
 pool, health receives 4/7 (57.142857%) and armor/dice each receive 3/14
 (21.428571%) before flares. This supersedes the earlier one-third-each tuning.
 Compared with the original main baseline, armor increases from 10%, dice
 decreases from 45%, and health increases from 45%. Armor still grants five points;
 modifier/event rarity tables and weapon-only crates remain unchanged.
 
-Grenades have since filled the Rare tier, so the table below is historical. Before
+Grenades and sentry kits have since filled the Rare tier, so the table below is historical. Before
 flares, health now receives 8/17 (47.1%), armor and dice 3/17 (17.6%) each, and frag
-and sticky grenades 3/34 (8.8%) each.
+grenades, sticky grenades and sentry kits 1/17 (5.9%) each.
 
 | Per-item result | Before, no flare | After, no flare | Before, 25% flare | After, 25% flare |
 | --- | ---: | ---: | ---: | ---: |
@@ -430,7 +430,7 @@ and sticky grenades 3/34 (8.8%) each.
 | Rifle / shotgun / baseball bat | 0% | 0% | 0% | 0% |
 
 For any contextual flare chance `f`, armor and dice each receive
-`(1 - f) * 3 / 17`, each grenade `(1 - f) * 3 / 34`, and health `(1 - f) * 8 / 17`.
+`(1 - f) * 3 / 17`, each Rare item `(1 - f) / 17`, and health `(1 - f) * 8 / 17`.
 These are per-item rates, not
 the probability of at least one armor pickup in a multi-item crate. Supply crates
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use

@@ -82,13 +82,13 @@
 			return;
 		}
 
+		Vector2 viewportSize = Screen.Size * ScaleFromScreen;
 		if (OffscreenOnly)
 		{
 			Vector3 cameraOffset = TargetPosition - camera.WorldPosition;
 			bool targetIsInFront = cameraOffset.Dot(camera.WorldRotation.Forward) > 0.001f;
 			Vector2 direction = new Vector2(-cameraOffset.Dot(camera.WorldRotation.Left), -cameraOffset.Dot(camera.WorldRotation.Up));
 			Vector2 screenPosition = targetIsInFront ? camera.PointToScreenNormal(TargetPosition) : Vector2.Zero;
-			Vector2 viewportSize = Screen.Size * ScaleFromScreen;
 			var offscreenPlacement = ScreenIndicatorLayout.Calculate(
 				screenPosition: screenPosition,
 				cameraDirection: direction,
@@ -116,7 +116,7 @@
 		var placement = ObjectiveMarkerLayout.Calculate(
 			screenPosition: screen,
 			cameraDirection: cameraDirection,
-			viewportSize: Box.Rect.Size,
+			viewportSize: viewportSize,
 			isInFront: isInFront
 		);
 		if (!placement.HasValue)

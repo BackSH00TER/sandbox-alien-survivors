@@ -53,6 +53,8 @@ public sealed class GameExplosionEffect : Component
 		explosion.DestroyOriginAfterExplosion = destroyOriginAfterExplosion;
 		explosion.IsPlayerBlast = attacker is GamePlayer;
 		explosion._attacker = attacker;
+		// The origin is already networked, so clients only learn about a component added now through a refresh.
+		origin.Network.Refresh(explosion);
 	}
 
 	protected override void OnStart()
@@ -166,7 +168,10 @@ public sealed class GameExplosionEffect : Component
 		}
 		else
 		{
+			// Destroying clears GameObject, and clients keep the component until the origin is refreshed.
+			var origin = GameObject;
 			Destroy();
+			origin.Network.Refresh(this);
 		}
 	}
 
@@ -178,7 +183,7 @@ public sealed class GameExplosionEffect : Component
 		var blastTrace = Scene.Trace.IgnoreGameObjectHierarchy(GameObject);
 		foreach (var target in targets)
 		{
-			if (target is GameEnemy or GamePlayer)
+			if (target is GameEnemy or GamePlayer || target.CanBeTargetedByEnemies)
 			{
 				blastTrace = blastTrace.IgnoreGameObjectHierarchy(target.GameObject);
 			}
@@ -237,7 +242,7 @@ public sealed class GameExplosionEffect : Component
 			return true;
 		}
 
-		return IsPlayerBlast ? target is GameSupplyCrate or GameDropship : target is GamePlayer;
+		return IsPlayerBlast ? target is GameSupplyCrate or GameDropship : target.CanBeTargetedByEnemies;
 	}
 
 	protected override void OnDisabled()

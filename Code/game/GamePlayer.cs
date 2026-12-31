@@ -187,6 +187,13 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	public float EffectiveAttackInterval => EquippedWeapon == null ? 0f
 		: System.MathF.Max(MinimumAttackInterval, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
+	/// <summary>Current values that upgrade cards compare against.</summary>
+	public ModifierStatSources ModifierStatSources => new(
+		MaxHealth: MaxHealth,
+		WeaponDamage: EquippedWeapon?.Damage,
+		WeaponFireRate: EquippedWeapon?.FireRate,
+		MinimumAttackInterval: MinimumAttackInterval
+	);
 	public float EffectiveAttackRange => EquippedWeapon?.Range ?? 0f;
 	public float CritChance => GameShotModifiers.CritChance(ModifierStacks);
 	public float CritDamage => GameShotModifiers.CritDamage(ModifierStacks);
@@ -194,8 +201,23 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	float ILootCollector.HealthPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.HealthPickupBonus, ModifierStacks);
 	float ILootCollector.ArmorPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.ArmorPickupBonus, ModifierStacks);
+	bool ILootCollector.HasSentryKit => GetComponent<GameSentryDeployment>()?.HasKit == true;
+
+	bool ILootCollector.AddSentryKit()
+	{
+		if (!Networking.IsHost)
+		{
+			Log.Error("Sentry kits must be granted on the host.");
+			return false;
+		}
+
+		var deployment = GameObject.GetOrAddComponent<GameSentryDeployment>();
+		return deployment.AddKit();
+	}
 
 	public bool IsDead => Health <= 0f;
+	public override bool CanBeTargetedByEnemies => !IsDead;
+	public override float EnemyTargetRadius => Controller.BodyRadius;
 
 	bool ILootCollector.HasDeadTeammate => Scene.GetAllComponents<GamePlayer>().Any(player => player.IsDead);
 
@@ -285,6 +307,10 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!AddCollisionTag(playerRigidbody, PlayerCollisionTag))
 		{
 			Log.Error("Game player requires physics shapes to assign its collision tag.");
+		}
+		if (Networking.IsHost)
+		{
+			GameObject.GetOrAddComponent<GameSentryDeployment>();
 		}
 
 		var heldWeapon = GameObject.GetOrAddComponent<GamePlayerHeldWeaponModel>();
@@ -409,7 +435,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
-		if (Input.Pressed("Use") && !GamePauseMenu.IsOpen)
+		var deployment = GetComponent<GameSentryDeployment>();
+		if (deployment.IsValid())
+		{
+			deployment.UpdateInput();
+		}
+		if (deployment?.IsPlacing != true && Input.Pressed("Use") && !GamePauseMenu.IsOpen)
 		{
 			var pickup = GameLootPickup.FindNearestWeapon(this);
 			if (pickup.IsValid())
@@ -555,7 +586,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	private void UpdateAttack()
 	{
-		if (EquippedWeapon == null)
+		if (EquippedWeapon == null || GetComponent<GameSentryDeployment>()?.IsPlacing == true)
 		{
 			_attackWeapon = null;
 			_pendingSwing = null;
@@ -860,6 +891,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void DebugGiveSentryKit()
+	{
+		GameDebugTools.GiveSentryKit(this);
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
 	public void DebugSpawnCrate()
 	{
 		GameDebugTools.SpawnCrate(this);
@@ -917,6 +954,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private void TeleportTo(Vector3 position)
 	{
 		WorldPosition = position;
+		// Other players should not see the body slide down from the UAV.
+		GameObject.Network.ClearInterpolation();
 		if (Controller.Body.IsValid())
 		{
 			Controller.Body.Velocity = Vector3.Zero;
@@ -1207,7 +1246,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		var fireSound = EquippedWeapon?.FireSound;
 		if (fireSound != null)
 		{
-			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+			GameSounds.PlayAttack(
+				path: fireSound.ResourcePath,
+				position: WorldPosition,
+				attackerId: GameObject.Id
+			);
 		}
 
 		if (!Controller.Renderer.IsValid())
@@ -1232,7 +1275,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		var fireSound = EquippedWeapon?.FireSound;
 		if (fireSound != null)
 		{
-			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+			GameSounds.PlayAttack(
+				path: fireSound.ResourcePath,
+				position: WorldPosition,
+				attackerId: GameObject.Id
+			);
 		}
 
 		GetComponent<CharacterLocomotion>()?.PlaySwing(attackInterval);

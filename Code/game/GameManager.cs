@@ -247,6 +247,7 @@ public sealed class GameManager : Component, IGameEventWorld
 			.Select(player => (ulong)player.GameObject.Network.Owner.SteamId)
 			.Distinct();
 		Round.CompletionPlayers.AddRange(participants);
+		Round.GlobalBossKillReporterSteamId = (ulong)Game.SteamId;
 		Round.BossDefeated = true;
 		GameSounds.Broadcast(path: GameSounds.RoundWon, position: WorldPosition);
 		EndGame();

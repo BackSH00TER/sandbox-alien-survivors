@@ -6,6 +6,13 @@
 <root>
 	@if (Player.IsValid())
 	{
+		<!-- Placeholder until sentry turrets are merged; it never has anything to deploy yet. -->
+		<div class="grenade-slot deployable empty">
+			<div class="grenade-box">
+				<div class="deployable-icon">precision_manufacturing</div>
+				<div class="grenade-count">0</div>
+			</div>
+		</div>
 		@foreach (var grenade in GameGrenadeCatalog.All)
 		{
 			<div class="grenade-slot @SlotClass(grenade.Id)">
@@ -16,6 +23,7 @@
 				</div>
 			</div>
 		}
+		<GameSentryControls />
 	}
 </root>
 

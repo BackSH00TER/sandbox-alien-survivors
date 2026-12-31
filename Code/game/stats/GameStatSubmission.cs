@@ -3,47 +3,52 @@ using System;
 /// <summary>Local submission high-water marks for one host-authored round and player.</summary>
 public sealed record GameStatSubmission
 {
-	public double Kills { get; init; }
-	public double BossKills { get; init; }
+	public int Kills { get; init; }
+	public int BossKills { get; init; }
 	public bool HasCompletion { get; init; }
+	public bool HasGlobalBossKill { get; init; }
 	/// <summary>Greatest submitted revival count for this round.</summary>
-	public double TimesRevived { get; init; }
+	public int TimesRevived { get; init; }
 	/// <summary>Greatest submitted actual player level for this round, or zero before a level is available.</summary>
-	public double Level { get; init; }
+	public int Level { get; init; }
 
 	public GameStatSubmission Advance(
 		double kills,
 		double bossKills,
 		bool hasCompletion,
 		double timesRevived = 0d,
-		double level = 0d
+		double level = 0d,
+		bool isGlobalBossReporter = false
 	)
 	{
-		if (!double.IsFinite(Kills) || !double.IsFinite(BossKills) || Kills < 0d || BossKills < 0d || BossKills > Kills
-			|| !double.IsFinite(kills) || !double.IsFinite(bossKills) || kills < 0d || bossKills < 0d || bossKills > kills)
+		if (Kills < 0 || BossKills < 0 || TimesRevived < 0 || Level < 0)
 		{
-			throw new ArgumentOutOfRangeException(nameof(kills), "Submitted kill totals must be finite, nonnegative and consistent.");
+			throw new ArgumentOutOfRangeException(nameof(Kills), "Stored statistics must be nonnegative whole values.");
 		}
 
-		if (!double.IsFinite(TimesRevived) || TimesRevived < 0d
-			|| !double.IsFinite(timesRevived) || timesRevived < 0d)
-		{
-			throw new ArgumentOutOfRangeException(nameof(timesRevived), "Submitted revival totals must be finite and nonnegative.");
-		}
-
-		if (!double.IsFinite(Level) || Level < 0d || System.Math.Truncate(Level) != Level
-			|| !double.IsFinite(level) || level < 0d || System.Math.Truncate(level) != level)
-		{
-			throw new ArgumentOutOfRangeException(nameof(level), "Submitted levels must be finite, nonnegative whole values.");
-		}
+		var killCount = ReadCount(value: kills, parameterName: nameof(kills));
+		var bossCount = ReadCount(value: bossKills, parameterName: nameof(bossKills));
+		var revivalCount = ReadCount(value: timesRevived, parameterName: nameof(timesRevived));
+		var reachedLevel = ReadCount(value: level, parameterName: nameof(level));
 
 		return new GameStatSubmission
 		{
-			Kills = Math.Max(Kills, kills),
-			BossKills = Math.Max(BossKills, bossKills),
+			Kills = Math.Max(Kills, killCount),
+			BossKills = Math.Max(BossKills, bossCount),
 			HasCompletion = HasCompletion || hasCompletion,
-			TimesRevived = Math.Max(TimesRevived, timesRevived),
-			Level = Math.Max(Level, level)
+			HasGlobalBossKill = HasGlobalBossKill || (hasCompletion && isGlobalBossReporter),
+			TimesRevived = Math.Max(TimesRevived, revivalCount),
+			Level = Math.Max(Level, reachedLevel)
 		};
+	}
+
+	private static int ReadCount(double value, string parameterName)
+	{
+		if (!double.IsFinite(value) || value < 0d || value > int.MaxValue || Math.Truncate(value) != value)
+		{
+			throw new ArgumentOutOfRangeException(parameterName, "Submitted statistics must be nonnegative whole values within the integer range.");
+		}
+
+		return (int)value;
 	}
 }
