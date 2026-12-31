@@ -102,7 +102,7 @@ public sealed class DamageEffectDefinition
 
 public static class DamageEffectCatalog
 {
-	public const float DefaultExplosionFuseDuration = 3f;
+	public const float DefaultExplosionFuseDuration = 1.5f;
 	public const float DefaultExplosionBlastRadius = 100f;
 	public const float DefaultExplosionBlastDamage = 40f;
 
@@ -115,10 +115,10 @@ public static class DamageEffectCatalog
 			Unlock = GameModifier.FireRounds,
 			SpreadUnlock = GameModifier.FireSpread,
 			BulletColor = new Color(1f, 0.25f, 0.05f),
-			ApplicationChance = 0.2f,
+			ApplicationChance = 0.5f,
 			Duration = 5f,
-			DamagePerSecond = 5f,
-			SpreadChance = 0.1f,
+			DamagePerSecond = 20f,
+			SpreadChance = 0.5f,
 			SpreadRadius = 120f
 		},
 		new DamageEffectDefinition
@@ -130,9 +130,9 @@ public static class DamageEffectCatalog
 				g: 0.7f,
 				b: 1f
 			),
-			ApplicationChance = 0.2f,
+			ApplicationChance = 0.5f,
 			InstantDamage = 10f,
-			ChainChance = 0.2f,
+			ChainChance = 0.5f,
 			MaxChains = 1,
 			ChainRadius = 180f,
 			ChainRadiusPerAdditionalChain = 60f,

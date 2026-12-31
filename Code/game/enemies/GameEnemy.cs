@@ -32,6 +32,7 @@ public class GameEnemy : GameEntity
 	}
 
 	public virtual GameEnemyKind Kind => GameEnemyKind.Melee;
+	[Property, Sync(SyncFlags.FromHost), Description("Shows an above-target healthbar for a miniboss without changing its enemy type or combat behavior.")] public bool IsMiniboss { get; set; }
 
 	[Property, RequireComponent] public PlayerController Controller { get; set; }
 	[Property, Group("Movement"), Range(0f, 1000f), Description("Pursuit speed for melee and exploding enemies, in world units per second.")] public float MoveSpeed { get; set; } = 100f;
@@ -41,10 +42,10 @@ public class GameEnemy : GameEntity
 	[Property, Group("Movement"), Range(1f, 200f), Description("Minimum crowd-spacing radius, in world units. Expands to fit larger enemy bodies.")] public float SeparationRadius { get; set; } = 48f;
 	[Property, Group("Movement"), Range(0f, 500f), Description("Maximum combined spacing velocity. Crowd size cannot increase it beyond this limit or raise pursuit above its normal speed.")] public float SeparationSpeed { get; set; } = 100f;
 	[Property, Range(1f, 200f), Description("Distance at which the enemy starts winding up a punch.")] public virtual float PunchRange { get; set; } = 64f;
-	[Property, Range(1f, 200f), Description("Reach of the punch when the lunge ends.")] public virtual float PunchHitRange { get; set; } = 54f;
+	[Property, Range(1f, 200f), Description("Reach of the punch when the lunge ends.")] public virtual float PunchHitRange { get; set; } = 60f;
 	[Property, Range(0.1f, 10f)] public float PunchInterval { get; set; } = 1f;
 	[Property, Range(0f, 2f)] public float PunchWindup { get; set; } = 0.15f;
-	[Property, Group("Melee Attack"), Range(0f, 200f), Description("Distance the enemy lunges in its locked attack direction after the windup.")] public float PunchLungeDistance { get; set; } = 36f;
+	[Property, Group("Melee Attack"), Range(0f, 200f), Description("Distance the enemy lunges after the windup, in the direction its target was when the lunge began.")] public float PunchLungeDistance { get; set; } = 60f;
 	[Property, Group("Melee Attack"), Range(0.05f, 1f), Description("Duration of the committed punch lunge.")] public float PunchLungeDuration { get; set; } = 0.24f;
 	[Property, Range(0f, 2f)] public float PunchRecovery { get; set; } = 0.4f;
 	[Property, Range(1f, 100f)] public virtual float PunchDamage { get; set; } = 10f;
@@ -58,7 +59,8 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private bool IsDescending { get; set; } = true;
 	[Sync(SyncFlags.FromHost)] private Vector3 LandingPosition { get; set; }
 	[Sync(SyncFlags.FromHost)] private float DescentStartTime { get; set; }
-	private LineRenderer _spawnBeam;
+	private TractorBeamVisual _spawnBeam;
+	private GameEnemyFlail _flail;
 	private bool _descentVisualsActive;
 
 	[Sync(SyncFlags.FromHost)] private float NextPunchTime { get; set; }
@@ -70,13 +72,27 @@ public class GameEnemy : GameEntity
 	[Sync(SyncFlags.FromHost)] private float MovementUnlockTime { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool IsTargetInPunchRange { get; set; }
 	[Sync(SyncFlags.FromHost)] private float StaggerEndTime { get; set; }
+	private const float SpawnBeamDiameter = 130f;
+	private const float SpawnBeamExtraHeight = 80f;
 	private const float AggroSwitchCooldown = 5f;
-	private const float CorpseHoldDuration = 1f;
-	private const float DeathModelWaitDuration = 5f;
-	private readonly EnemyAggro<GamePlayer> _aggro = new(AggroSwitchCooldown, IsEligibleAggroTarget);
+	private const float AggroDuration = 5f;
+	private const float TargetSelectionInterval = 1f;
+	private const float CorpseDuration = 4f;
+	private const float DeathLaunchSpeed = 140f;
+	private const float DeathLiftSpeed = 90f;
+	[Sync(SyncFlags.FromHost)] private Vector3 DeathVelocity { get; set; }
+	private readonly EnemyAggro<GamePlayer> _aggro = new(
+		switchCooldown: AggroSwitchCooldown,
+		duration: AggroDuration,
+		isEligible: IsEligibleAggroTarget
+	);
+	private PlayerController _pursuitTarget;
+	private float _nextTargetSelectionTime;
 	private Vector3 _pursuitVelocity;
+	private NavMeshAgent _navigation;
 	private bool _deathPrepared;
-	private bool _deathAnimationStarted;
+	private bool _ragdollAttempted;
+	private GameObject _ragdoll;
 	private float _corpseRemoveTime;
 	protected virtual bool CorpseDestroyedByEffect => false;
 
@@ -119,6 +135,16 @@ public class GameEnemy : GameEntity
 		DescentStartTime = Time.Now;
 		IsDescending = DescendOnSpawn;
 		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
+		_navigation = GameObject.AddComponent<NavMeshAgent>();
+		_navigation.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		_navigation.Height = Controller.BodyHeight;
+		_navigation.Radius = Controller.BodyRadius;
+		_navigation.MaxSpeed = System.MathF.Max(MoveSpeed, RangedMoveSpeed);
+		_navigation.Acceleration = PursuitAcceleration;
+		_navigation.UpdatePosition = false;
+		_navigation.UpdateRotation = false;
+		_navigation.Separation = 0f;
+		_navigation.Stop();
 	}
 
 	protected override void OnUpdate()
@@ -134,47 +160,50 @@ public class GameEnemy : GameEntity
 		{
 			if (!_spawnBeam.IsValid())
 			{
-				_spawnBeam = GameObject.AddComponent<LineRenderer>();
-				_spawnBeam.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
-				_spawnBeam.UseVectorPoints = true;
-				_spawnBeam.VectorPoints = new List<Vector3> { Vector3.Zero, Vector3.Zero };
-				_spawnBeam.Width = 80f;
-				_spawnBeam.Face = SceneLineObject.FaceMode.Cylinder;
-				_spawnBeam.CylinderSegments = 24;
-				_spawnBeam.Color = new Color(0.2f, 0.85f, 1f, 0.2f);
-				_spawnBeam.Opaque = false;
-				_spawnBeam.Additive = true;
-				_spawnBeam.CastShadows = false;
-				_spawnBeam.Lighting = false;
+				_spawnBeam = TractorBeamVisual.Create(
+					scene: Scene,
+					height: SpawnHeight + SpawnBeamExtraHeight,
+					diameter: SpawnBeamDiameter * WorldScale.x
+				);
 			}
 
-			_spawnBeam.VectorPoints[0] = LandingPosition + Vector3.Up * 4f;
-			_spawnBeam.VectorPoints[1] = LandingPosition + Vector3.Up * (SpawnHeight + 150f);
-			if (Controller.Renderer.IsValid())
-			{
-				var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
-				var fallSpeed = -SpawnHeight * 6f * progress * (1f - progress) / System.MathF.Max(0.1f, SpawnDuration);
-				Controller.Renderer.Set("b_grounded", false);
-				Controller.Renderer.Set("move_z", fallSpeed);
-				Controller.Renderer.Set("move_groundspeed", 0f);
-				Controller.Renderer.Set("wish_groundspeed", 0f);
-			}
+			SetFlailing(true);
+			var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
+			_flail.Weight = EnemyFlailMotion.Weight(progress);
+			// Clients can receive the landing position after the beam appears, so it is applied every frame.
+			_spawnBeam.Refresh(groundPosition: LandingPosition, progress: progress);
 		}
 		else if (_descentVisualsActive)
 		{
 			_descentVisualsActive = false;
 			if (_spawnBeam.IsValid())
 			{
-				_spawnBeam.Destroy();
+				_spawnBeam.Depart();
+				_spawnBeam = null;
 			}
 
 			Controller.Body.MotionEnabled = true;
 			Controller.Enabled = true;
-			if (Controller.Renderer.IsValid())
-			{
-				Controller.Renderer.Set("b_grounded", true);
-				Controller.Renderer.Set("move_z", 0f);
-			}
+			SetFlailing(false);
+		}
+	}
+
+	private void SetFlailing(bool isFlailing)
+	{
+		var locomotion = GetComponent<CharacterLocomotion>();
+		if (locomotion.IsValid())
+		{
+			locomotion.IsFalling = isFlailing;
+		}
+
+		if (isFlailing && !_flail.IsValid())
+		{
+			_flail = GameObject.AddComponent<GameEnemyFlail>();
+			_flail.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		}
+		else if (!isFlailing && _flail.IsValid())
+		{
+			_flail.Destroy();
 		}
 	}
 
@@ -220,38 +249,79 @@ public class GameEnemy : GameEntity
 			return;
 		}
 
-		PlayerController target = null;
-		var nearestDistanceSquared = float.PositiveInfinity;
+		UpdatePursuitTarget();
+		var distanceSquared = _pursuitTarget.IsValid()
+			? (_pursuitTarget.WorldPosition - WorldPosition).LengthSquared
+			: float.PositiveInfinity;
+		UpdateCombat(target: _pursuitTarget, distanceSquared: distanceSquared);
+	}
 
+	/// <summary>Follows aggro first, otherwise periodically picks a nearby player who isn't already swarmed.</summary>
+	private void UpdatePursuitTarget()
+	{
+		if (_aggro.Target.IsValid())
+		{
+			_pursuitTarget = _aggro.Target.Controller;
+			// Choose again as soon as aggro ends.
+			_nextTargetSelectionTime = 0f;
+			return;
+		}
+
+		if (IsEligiblePursuitTarget(_pursuitTarget) && Time.Now < _nextTargetSelectionTime)
+		{
+			return;
+		}
+
+		_nextTargetSelectionTime = Time.Now + TargetSelectionInterval;
+		_pursuitTarget = SelectPursuitTarget();
+	}
+
+	private PlayerController SelectPursuitTarget()
+	{
+		var pursuerCounts = new Dictionary<PlayerController, int>();
+		foreach (var enemy in Scene.GetAllComponents<GameEnemy>())
+		{
+			if (enemy == this || enemy.Health <= 0f || !enemy._pursuitTarget.IsValid())
+			{
+				continue;
+			}
+
+			var count = pursuerCounts.GetValueOrDefault(enemy._pursuitTarget);
+			pursuerCounts[enemy._pursuitTarget] = count + 1;
+		}
+
+		PlayerController bestTarget = null;
+		var bestScore = float.PositiveInfinity;
 		foreach (var controller in Scene.GetAllComponents<PlayerController>())
 		{
-			if (!controller.Active || controller.GameObject.GetComponent<GameEnemy>() != null)
+			if (!IsEligiblePursuitTarget(controller))
 			{
 				continue;
 			}
 
-			GamePlayer player = controller.GameObject.GetComponent<GamePlayer>();
-			if (player != null && player.IsDead)
+			var distance = (controller.WorldPosition - WorldPosition).Length;
+			var otherPursuers = pursuerCounts.GetValueOrDefault(controller);
+			var score = EnemyTargetScore.Calculate(distance: distance, otherPursuers: otherPursuers);
+			if (score < bestScore)
 			{
-				continue;
-			}
-
-			var distanceSquared = (controller.WorldPosition - WorldPosition).LengthSquared;
-			if (_aggro.Target.IsValid() && player == _aggro.Target)
-			{
-				target = controller;
-				nearestDistanceSquared = distanceSquared;
-				break;
-			}
-
-			if (distanceSquared < nearestDistanceSquared)
-			{
-				target = controller;
-				nearestDistanceSquared = distanceSquared;
+				bestTarget = controller;
+				bestScore = score;
 			}
 		}
 
-		UpdateCombat(target: target, distanceSquared: nearestDistanceSquared);
+		return bestTarget;
+	}
+
+	private static bool IsEligiblePursuitTarget(PlayerController controller)
+	{
+		if (!controller.IsValid() || !controller.Active
+			|| controller.GameObject.GetComponent<GameEnemy>() != null)
+		{
+			return false;
+		}
+
+		var player = controller.GameObject.GetComponent<GamePlayer>();
+		return player == null || !player.IsDead;
 	}
 
 	protected virtual void UpdateCombat(PlayerController target, float distanceSquared)
@@ -262,9 +332,24 @@ public class GameEnemy : GameEntity
 		if (IsWindingUp)
 		{
 			StopAttackMovement();
+			var targetDirection = target.IsValid()
+				? (target.WorldPosition - WorldPosition).WithZ(0f)
+				: Vector3.Zero;
+			var hasTargetDirection = targetDirection.LengthSquared > 0.001f;
 			if (Time.Now < WindupEndTime)
 			{
+				if (hasTargetDirection)
+				{
+					UpdatePursuitFacing(direction: targetDirection);
+				}
+
 				return;
+			}
+
+			// Aim as late as possible so walking past an enemy does not dodge its punch.
+			if (hasTargetDirection)
+			{
+				LungeDirection = targetDirection.Normal;
 			}
 
 			IsWindingUp = false;
@@ -333,8 +418,19 @@ public class GameEnemy : GameEntity
 			return;
 		}
 
-		var forward = Controller.EyeAngles.ToRotation().Forward.WithZ(0f).Normal;
-		SetPursuitMovement(velocity: forward * MoveSpeed, maximumSpeed: MoveSpeed);
+		var pursuitVelocity = GetPursuitVelocity(
+			target: target,
+			maximumSpeed: MoveSpeed
+		);
+		if (pursuitVelocity.LengthSquared > 0.001f)
+		{
+			UpdatePursuitFacing(direction: pursuitVelocity);
+			SetPursuitMovement(velocity: pursuitVelocity, maximumSpeed: MoveSpeed);
+		}
+		else
+		{
+			StopAttackMovement();
+		}
 	}
 
 	internal void SetAggroTarget(GamePlayer player)
@@ -394,6 +490,36 @@ public class GameEnemy : GameEntity
 		Controller.WishVelocity = _pursuitVelocity * MovementMultiplier;
 	}
 
+	protected Vector3 GetPursuitVelocity(PlayerController target, float maximumSpeed)
+	{
+		var offset = (target.WorldPosition - WorldPosition).WithZ(0f);
+		var speedLimit = System.MathF.Max(0f, maximumSpeed);
+		var fallback = offset.LengthSquared > 0.001f
+			? offset.Normal * speedLimit
+			: Vector3.Zero;
+		if (!_navigation.IsValid() || !Scene.NavMesh.IsEnabled)
+		{
+			return fallback;
+		}
+
+		_navigation.MaxSpeed = speedLimit;
+		_navigation.Acceleration = System.MathF.Max(1f, PursuitAcceleration);
+		_navigation.SetAgentPosition(WorldPosition);
+		_navigation.Velocity = Controller.Body.IsValid()
+			? Controller.Body.Velocity.WithZ(0f)
+			: Vector3.Zero;
+		_navigation.MoveTo(target.WorldPosition);
+		var navigationVelocity = _navigation.WishVelocity.WithZ(0f);
+		if (navigationVelocity.LengthSquared > speedLimit * speedLimit)
+		{
+			navigationVelocity = navigationVelocity.Normal * speedLimit;
+		}
+
+		return navigationVelocity.LengthSquared > 0.001f
+			? navigationVelocity
+			: fallback;
+	}
+
 	private Vector3 GetSeparationVelocity()
 	{
 		var separation = Vector3.Zero;
@@ -444,12 +570,21 @@ public class GameEnemy : GameEntity
 
 	protected void StopAttackMovement()
 	{
+		StopPursuitNavigation();
 		_pursuitVelocity = Vector3.Zero;
 		Controller.WishVelocity = Vector3.Zero;
 		if (Controller.Body.IsValid())
 		{
 			var velocity = Controller.Body.Velocity;
 			Controller.Body.Velocity = new Vector3(0f, 0f, velocity.z);
+		}
+	}
+
+	protected void StopPursuitNavigation()
+	{
+		if (_navigation.IsValid())
+		{
+			_navigation.Stop();
 		}
 	}
 
@@ -469,7 +604,19 @@ public class GameEnemy : GameEntity
 
 	protected override void OnDamaged(Vector3 hitDirection)
 	{
-		if (Health <= 0f || IsDescending)
+		if (Health <= 0f)
+		{
+			// A corpse with an area effect must stay near the effect's fixed origin.
+			if (!CorpseDestroyedByEffect)
+			{
+				var push = hitDirection.WithZ(0f).Normal * DeathLaunchSpeed;
+				DeathVelocity = Controller.Velocity.WithZ(0f) + push + Vector3.Up * DeathLiftSpeed;
+			}
+
+			return;
+		}
+
+		if (IsDescending)
 		{
 			return;
 		}
@@ -483,6 +630,29 @@ public class GameEnemy : GameEntity
 		}
 
 		PlayHitReaction(hitDirection);
+	}
+
+	protected override void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
+		// Damage over time has no direction; only its killing tick sprays blood.
+		if (isKill || !hitDirection.IsNearZeroLength)
+		{
+			ShowBloodSplatter(hitDirection: hitDirection, isKill: isKill);
+		}
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly | NetFlags.Unreliable)]
+	private void ShowBloodSplatter(Vector3 hitDirection, bool isKill)
+	{
+		GameSounds.Play(path: isKill ? GameSounds.EnemyDeath : GameSounds.EnemyHit, position: WorldPosition);
+		var bodyHeight = Controller.IsValid() ? Controller.BodyHeight : 72f;
+		var blood = Scene.GetSystem<GameBloodSplatterSystem>();
+		blood.Splatter(
+			position: WorldPosition + Vector3.Up * bodyHeight * 0.6f,
+			direction: hitDirection,
+			scale: (bodyHeight / 72f).Clamp(0.6f, 3f),
+			isKill: isKill
+		);
 	}
 
 	[Rpc.Broadcast(NetFlags.HostOnly)]
@@ -512,7 +682,7 @@ public class GameEnemy : GameEntity
 	protected void BeginDeath(bool dropExperience)
 	{
 		CancelAttack();
-		_corpseRemoveTime = Time.Now + DeathModelWaitDuration;
+		_corpseRemoveTime = Time.Now + CorpseDuration;
 		if (dropExperience && ExperienceDrop > 0)
 		{
 			GameExperienceOrb.Spawn(
@@ -557,69 +727,82 @@ public class GameEnemy : GameEntity
 		{
 			Controller.ColliderObject.Enabled = false;
 		}
+
+		// The hitbox outlives the hidden model, so it would keep stopping bullets where the enemy died.
+		foreach (var hitbox in GetComponentsInChildren<ManualHitbox>())
+		{
+			hitbox.Enabled = false;
+		}
 	}
 
 	private void UpdateDeath()
 	{
 		PrepareDeath();
-		if (!_deathAnimationStarted)
+		if (!_ragdollAttempted)
 		{
-			var renderer = Controller?.Renderer;
-			if (!renderer.IsValid())
-			{
-				Log.Error("Enemy death requires an animated renderer.");
-				_deathAnimationStarted = true;
-				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
-				{
-					GameObject.Destroy();
-				}
-
-				return;
-			}
-
-			if (!renderer.SceneModel.IsValid())
-			{
-				if (Networking.IsHost && !IsProxy && Time.Now >= _corpseRemoveTime)
-				{
-					Log.Error("Enemy death could not start because its scene model is unavailable.");
-					_deathAnimationStarted = true;
-					if (!CorpseDestroyedByEffect)
-					{
-						GameObject.Destroy();
-					}
-				}
-
-				return;
-			}
-
-			if (!renderer.Sequence.SequenceNames.Contains("death"))
-			{
-				Log.Error($"Enemy model '{renderer.Model?.ResourcePath}' is missing its death sequence.");
-				if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect)
-				{
-					GameObject.Destroy();
-				}
-
-				_deathAnimationStarted = true;
-				return;
-			}
-
-			renderer.UseAnimGraph = false;
-			renderer.Sequence.Blending = true;
-			renderer.Sequence.Name = "death";
-			renderer.Sequence.Looping = false;
-			renderer.Sequence.Time = 0f;
-			_deathAnimationStarted = true;
-			if (Networking.IsHost && !IsProxy)
-			{
-				_corpseRemoveTime = Time.Now + renderer.Sequence.Duration + CorpseHoldDuration;
-			}
+			TryCreateRagdoll();
 		}
 
 		if (Networking.IsHost && !IsProxy && !CorpseDestroyedByEffect && Time.Now >= _corpseRemoveTime)
 		{
 			GameObject.Destroy();
 		}
+	}
+
+	/// <summary>
+	/// Replaces the animated body with a ragdoll owned by this peer. Rigidbodies on a proxy are not
+	/// simulated, so the ragdoll is a separate local object rather than part of the networked enemy.
+	/// </summary>
+	private void TryCreateRagdoll()
+	{
+		var renderer = Controller?.Renderer;
+		if (!renderer.IsValid())
+		{
+			_ragdollAttempted = true;
+			Log.Error("Enemy death requires an animated renderer.");
+			return;
+		}
+
+		// The pose is unavailable until the scene model exists, so retry on the next frame.
+		if (!renderer.SceneModel.IsValid())
+		{
+			return;
+		}
+
+		_ragdollAttempted = true;
+		_ragdoll = Scene.CreateObject();
+		_ragdoll.Name = "Enemy Ragdoll";
+		_ragdoll.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		_ragdoll.WorldTransform = renderer.WorldTransform;
+
+		var ragdollRenderer = _ragdoll.AddComponent<SkinnedModelRenderer>();
+		ragdollRenderer.Model = renderer.Model;
+		ragdollRenderer.MaterialGroup = renderer.MaterialGroup;
+		ragdollRenderer.BodyGroups = renderer.BodyGroups;
+		ragdollRenderer.Tint = renderer.Tint;
+		ragdollRenderer.UseAnimGraph = false;
+
+		var modelPhysics = _ragdoll.AddComponent<ModelPhysics>(startEnabled: false);
+		modelPhysics.Model = renderer.Model;
+		modelPhysics.Renderer = ragdollRenderer;
+		modelPhysics.Enabled = true;
+		modelPhysics.CopyBonesFrom(renderer, true);
+
+		var ragdollCollision = _ragdoll.AddComponent<GameEnemyRagdollCollision>();
+		if (!ragdollCollision.ApplyCollisionTags())
+		{
+			_ragdoll.Destroy();
+			Log.Error($"Enemy model '{renderer.Model?.ResourcePath}' cannot ragdoll without physics shapes.");
+			return;
+		}
+
+		foreach (var body in modelPhysics.Bodies)
+		{
+			body.Component.Velocity = DeathVelocity;
+		}
+
+		_ragdoll.AddComponent<GameBloodiedModel>().Amount = 1f;
+		renderer.Enabled = false;
 	}
 
 	protected virtual void ConfigureCorpse(GameObject corpse)
@@ -655,9 +838,14 @@ public class GameEnemy : GameEntity
 	protected override void OnDisabled()
 	{
 		base.OnDisabled();
+		if (_ragdoll.IsValid())
+		{
+			_ragdoll.Destroy();
+		}
+
 		if (_spawnBeam.IsValid())
 		{
-			_spawnBeam.Destroy();
+			_spawnBeam.GameObject.Destroy();
 		}
 
 		if (Networking.IsHost && !IsProxy && Controller.IsValid())

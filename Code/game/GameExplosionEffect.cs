@@ -16,6 +16,7 @@ public sealed class GameExplosionEffect : Component
 	private LineRenderer _ring;
 	private PointLight _light;
 	private GameEntity _attacker;
+	private bool _blastHeard;
 
 	public static void Apply(
 		GameObject origin,
@@ -72,6 +73,12 @@ public sealed class GameExplosionEffect : Component
 
 	protected override void OnUpdate()
 	{
+		if (HasExploded && !_blastHeard)
+		{
+			_blastHeard = true;
+			GameSounds.Play(path: GameSounds.Explosion, position: WorldPosition);
+		}
+
 		if (!_ring.IsValid())
 		{
 			return;

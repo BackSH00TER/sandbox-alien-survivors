@@ -3,15 +3,25 @@ using System;
 internal sealed class EnemyAggro<T> where T : class
 {
 	private readonly float _switchCooldown;
+	private readonly float _duration;
 	private readonly Func<T, bool> _isEligible;
 	private T _pendingTarget;
 	private float _nextSwitchTime;
+	private float _expiryTime;
 
 	public T Target { get; private set; }
 
-	public EnemyAggro(float switchCooldown, Func<T, bool> isEligible)
+	/// <param name="switchCooldown">Minimum seconds before a competing shooter can take aggro.</param>
+	/// <param name="duration">Seconds aggro lasts after the target's latest hit.</param>
+	/// <param name="isEligible">Whether a player can currently hold aggro.</param>
+	public EnemyAggro(
+		float switchCooldown,
+		float duration,
+		Func<T, bool> isEligible
+	)
 	{
 		_switchCooldown = switchCooldown;
+		_duration = duration;
 		_isEligible = isEligible;
 	}
 
@@ -31,6 +41,11 @@ internal sealed class EnemyAggro<T> where T : class
 		{
 			SwitchTarget(_pendingTarget, now);
 		}
+
+		if (Target != null && now >= _expiryTime)
+		{
+			Target = null;
+		}
 	}
 
 	public void RecordHit(T shooter, float now)
@@ -38,6 +53,7 @@ internal sealed class EnemyAggro<T> where T : class
 		Advance(now);
 		if (ReferenceEquals(Target, shooter))
 		{
+			_expiryTime = now + _duration;
 			return;
 		}
 
@@ -55,5 +71,6 @@ internal sealed class EnemyAggro<T> where T : class
 		Target = target;
 		_pendingTarget = null;
 		_nextSwitchTime = now + _switchCooldown;
+		_expiryTime = now + _duration;
 	}
 }

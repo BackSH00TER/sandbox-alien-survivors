@@ -4,16 +4,36 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
+	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
+	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
+	("teammate indicators handle behind-camera and camera-plane targets", TeammateIndicatorTests.BehindCamera),
+	("teammate indicators handle invalid viewports and resizing", TeammateIndicatorTests.InvalidAndResize),
+	("teammate indicators share edge layout with existing objectives", TeammateIndicatorTests.SharedObjectiveEdges),
 	("catalog coverage and prerequisites", Catalog),
 	("offers are eligible and distinct", Offers),
 	("extra options scale, cap and respect eligibility", ExtraOptions),
 	("modifier metadata and stable IDs are complete", ModifierCatalogTests.Coverage),
+	("modifier categories match their upgrades", ModifierCatalogTests.Categories),
 	("modifier rarity-first draws preserve exact probabilities", ModifierCatalogTests.Rarities),
 	("empty modifier buckets renormalize, including rerolls", ModifierCatalogTests.EmptyBuckets),
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
+	("bonus bullets widen the fan up to a limit", ShotModifierTests.BulletFan),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
+	("cursor aim finds the bullet plane", PlayerAimTests.Points),
+	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),
+	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
+	("visible shots meet their collision path at the cursor", PlayerAimTests.VisualHeights),
+	("weapon recoil snaps back and recovers", WeaponRecoilTests.Cycle),
+	("rapid fire keeps recoil smooth and bounded", WeaponRecoilTests.RapidFire),
+	("projectile collision filters exclude player tags without scanning players", ProjectileCollisionTests.Filters),
+	("projectile player tags cover controller physics shapes at startup", ProjectileCollisionTests.PlayerCollisionTags),
+	("projectile muzzle clearance and travel share collision and damage rules", ProjectileCollisionTests.SharedSweeps),
+	("blood splatter shrinks and stops at its scene limits", BloodSplatterTests.Limits),
+	("blood splats spread, hold and fade out", BloodSplatterTests.DecalLifetime),
+	("blood splat shapes are stable, distinct and uncropped", BloodSplatterTests.Shapes),
 	("power shots guarantee double damage and shorten their interval", ShotModifierTests.PowerShots),
 	("invalid shot rolls are rejected", ShotModifierTests.Invalid),
 	("critical chance progression and bullet damage are captured once", ShotModifierTests.CriticalHits),
@@ -40,8 +60,22 @@ var tests = new (string Name, Action Run)[]
 	("crate coverage requires supported connections and retains resolved heights", CrateSpawnCoverageTests.SupportedConnections),
 	("loot catalog preserves prototype visuals", LootCatalogTests.Visuals),
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
+	("repeated sounds are limited per sound", SoundTests.Throttle),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
+	("target healthbars select only bosses and marked minibosses", TargetHealthbarTests.Enemies),
+	("target healthbars preserve current/max health and hide dead targets", TargetHealthbarTests.Health),
+	("target healthbars hide offscreen and behind-camera anchors", TargetHealthbarTests.Visibility),
+	("target healthbars keep replicated lifecycle and damageable-only HUD wiring", TargetHealthbarTests.Wiring),
+	("enemy aggro expires without new hits", EnemyAggroTests.Expiry),
+	("enemies avoid swarmed players", EnemyAggroTests.CrowdedTarget),
+	("ranged enemies strafe away from crowded sides", RangedEnemySpacingTests.Spreading),
+	("ranged enemies strafe randomly when evenly spread", RangedEnemySpacingTests.Balanced),
+	("enemy flail arms swing overhead without crossing the body", EnemyFlailTests.ArmMotion),
+	("enemy flail eases out before landing", EnemyFlailTests.LandingBlend),
+	("enemy flail arms move independently within limits", EnemyFlailTests.ArmsAreIndependent),
+	("each lobby slot has its own pose", LobbyPoseTests.UniquePerSlot),
+	("lobby pose arms stay outside the body", LobbyPoseTests.UpperArmsStayOutsideBody),
 	("player body follows aim with bounded torso twist", PlayerBodyFacing),
 	("upper-body aim aligns the animated weapon with facing", HeldWeaponAiming),
 	("enemy prefabs contain one typed enemy and preserve their tuning", EnemyPrefabTests.Variants),
@@ -60,6 +94,8 @@ var tests = new (string Name, Action Run)[]
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
+	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
+	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
 	("explosion settings reject mixed behaviors and timed stacks", ExplosionTests.Invalid),
 	("independent expiries and exact stacked damage", Expiries),
 	("whole-second ticks and partial renewal damage", TickCadence),
@@ -72,11 +108,15 @@ var tests = new (string Name, Action Run)[]
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
 	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
+	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
+	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
 	("fixed events guarantee one boss at five minutes without random draws", EventCatalogTests.FixedEvents),
 	("fixed event reservations skip collisions and retain exact boundaries", EventCatalogTests.Reservations),
+	("a new host resumes the schedule without repeating events or rolls", EventCatalogTests.Resume),
 	("fixed events reject invalid schedules and overlapping locks", EventCatalogTests.InvalidFixedEvents),
 	("event catalog and schedule reject invalid inputs", EventCatalogTests.Invalid),
 	("event loot supports fixed and inclusive random counts for every catalog item", EventRewardTests.LootCounts),
@@ -88,6 +128,8 @@ var tests = new (string Name, Action Run)[]
 	("a million stat events retain only bucket aggregates", StatHistoryTests.Volume),
 	("level history uses exact-time steps and starting level", StatHistoryTests.Levels),
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
+	("stat history continues on a new host with matching totals", StatHistoryTests.Restore),
+	("rejoining players get back every synced progress value", RoundStateTests.PlayerRecord),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))
@@ -137,16 +179,23 @@ static void PlayerModelFacing()
 
 static void HeldWeaponAiming()
 {
-	foreach (var handYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+	foreach (var weaponYaw in new[] { -179f, -90f, 0f, 90f, 179f })
 	{
-		foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+		foreach (var weaponPitch in new[] { -30f, 0f, 30f })
 		{
-			var hand = Rotation.FromYaw(handYaw);
-			var aim = Rotation.FromYaw(aimYaw);
-			var correction = PlayerModelOrientation.HeldWeaponAimCorrection(hand, aim);
-			var aimedHand = correction * hand;
-			var aimedWeapon = PlayerModelOrientation.ToHeldWeaponRotation(aimedHand);
-			Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The animated weapon must face the aim direction.");
+			foreach (var aimYaw in new[] { -179f, -90f, 0f, 90f, 179f })
+			{
+				var weapon = Rotation.From(
+					pitch: weaponPitch,
+					yaw: weaponYaw,
+					roll: 5f
+				);
+				var aim = Rotation.FromYaw(aimYaw);
+				var correction = PlayerModelOrientation.HeldWeaponAimCorrection(weapon, aim);
+				var aimedWeapon = correction * weapon;
+				Check((aimedWeapon.Forward - aim.Forward).Length < 0.001f, "The held weapon must point along the aim direction.");
+				Check(aimedWeapon.Up.z > 0.99f, "The held weapon must stay upright while aiming.");
+			}
 		}
 	}
 }
@@ -342,8 +391,8 @@ static void Catalog()
 	Check(!ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Fire alone cannot unlock Wildfire.");
 	picks[GameModifier.FireSpread] = 1;
 	Check(ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Wildfire should unlock.");
-	picks[GameModifier.FireApplicationChance] = 8;
-	picks[GameModifier.FireSpreadChance] = 9;
+	picks[GameModifier.FireApplicationChance] = 2;
+	picks[GameModifier.FireSpreadChance] = 2;
 	Check(!ModifierCatalog.Get(GameModifier.FireApplicationChance).IsAvailable(Stacks), "Maxed chance must not be offered.");
 	Check(!ModifierCatalog.Get(GameModifier.FireSpreadChance).IsAvailable(Stacks), "Maxed spread must not be offered.");
 }
@@ -408,11 +457,11 @@ static void ExtraOptions()
 static void Vacuum()
 {
 	var vacuum = ModifierCatalog.Get(GameModifier.Vacuum);
-	Check(vacuum.MaxPicks == 5 && vacuum.Prerequisites.Count == 0, "Vacuum must have five ranks and no prerequisite.");
-	Check(vacuum.Name == "Vacuum" && vacuum.Description == "Common: +20% base XP collection range per pick.", "Vacuum must describe its range increase.");
+	Check(vacuum.MaxPicks == 3 && vacuum.Prerequisites.Count == 0, "Vacuum must have three ranks and no prerequisite.");
+	Check(vacuum.Name == "Vacuum" && vacuum.Description == "+50% base XP collection range per pick.", "Vacuum must describe its range increase.");
 	Check(vacuum.Rarity == GameRarity.Common, "Vacuum must use the common bucket.");
-	Near(vacuum.Amount, 0.2f);
-	for (int rank = 0; rank <= 5; rank++)
+	Near(vacuum.Amount, 0.5f);
+	for (int rank = 0; rank <= 3; rank++)
 	{
 		int Stacks(GameModifier modifier)
 		{
@@ -424,12 +473,12 @@ static void Vacuum()
 		}
 
 		float multiplier = ModifierCatalog.ExperienceCollectionRangeMultiplier(Stacks);
-		Near(multiplier, 1f + rank * 0.2f);
-		Near(150f * multiplier, 150f + rank * 30f);
-		Check(vacuum.IsAvailable(Stacks) == (rank < 5), "Vacuum must stop appearing at rank five.");
+		Near(multiplier, 1f + rank * 0.5f);
+		Near(150f * multiplier, 150f + rank * 75f);
+		Check(vacuum.IsAvailable(Stacks) == (rank < 3), "Vacuum must stop appearing at rank three.");
 		var offer = ModifierCatalog.RollOffer(Stacks, () => 1f);
-		Check(offer.Contains(GameModifier.Vacuum) == (rank < 5), "Offers must include eligible Vacuum and exclude capped Vacuum.");
-		if (rank == 5)
+		Check(offer.Contains(GameModifier.Vacuum) == (rank < 3), "Offers must include eligible Vacuum and exclude capped Vacuum.");
+		if (rank == 3)
 		{
 			var rerolled = ModifierCatalog.RollOffer(
 				getModifierPickCount: Stacks,
@@ -440,7 +489,7 @@ static void Vacuum()
 		}
 	}
 
-	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(_ => 100), 2f);
+	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(_ => 100), 2.5f);
 	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(_ => -1), 1f);
 	Near(ModifierCatalog.ExperienceCollectionRangeMultiplier(modifier => modifier == GameModifier.AttackDamage ? 5 : 0), 1f);
 	var upgrades = GameStatCatalog.Sections.Single(section => section.Title == "Upgrades");
@@ -536,7 +585,7 @@ static void ExpandedRerolls()
 	var fullyUnlocked = ModifierCatalog.RollOffer(Stacks, () => 0f);
 	Check(fullyUnlocked.Count == 8, "Fully unlocked rank five must show eight choices.");
 	Check(ModifierCatalog.HasAlternativeOffer(Stacks, fullyUnlocked), "Vacuum must add an eligible reroll alternative.");
-	picks[GameModifier.Vacuum] = 5;
+	picks[GameModifier.Vacuum] = 3;
 	foreach (var modifier in ModifierCatalog.All.Where(modifier => modifier.EffectType == GameDamageType.Electricity))
 	{
 		picks[modifier.Id] = modifier.MaxPicks;
@@ -576,16 +625,16 @@ static void FireRolls()
 		var rolls = new Queue<float>(new[] { 0f, chance });
 		return DamageEffectCatalog.Roll(Stacks, () => rolls.Dequeue());
 	}
-	var fire = Roll(0.1999f) ?? throw new Exception("Below 20% must apply.");
-	Check(Roll(0.2f) == null && Roll(0.999f) == null, "Failed proc must stay physical.");
+	var fire = Roll(0.4999f) ?? throw new Exception("Below 50% must apply.");
+	Check(Roll(0.5f) == null && Roll(0.999f) == null, "Failed proc must stay physical.");
 	Near(fire.Duration, 5f);
-	Near(fire.DamagePerSecond, 5f);
-	Near(fire.ApplicationChance, 0.2f);
+	Near(fire.DamagePerSecond, 20f);
+	Near(fire.ApplicationChance, 0.5f);
 	Near(fire.SpreadChance, 0f);
 	Check(fire.MaxStacks == 1, "Default cap.");
 	picks[GameModifier.FireSpread] = 1;
-	picks[GameModifier.FireApplicationChance] = 8;
-	picks[GameModifier.FireSpreadChance] = 9;
+	picks[GameModifier.FireApplicationChance] = 2;
+	picks[GameModifier.FireSpreadChance] = 2;
 	picks[GameModifier.FireDuration] = 2;
 	picks[GameModifier.FireDamage] = 2;
 	picks[GameModifier.FireStacks] = 2;
@@ -593,7 +642,7 @@ static void FireRolls()
 	Near(upgraded.ApplicationChance, 1f);
 	Near(upgraded.SpreadChance, 1f);
 	Near(upgraded.Duration, 9f);
-	Near(upgraded.DamagePerSecond, 15f);
+	Near(upgraded.DamagePerSecond, 40f);
 	Check(upgraded.MaxStacks == 3, "Stack upgrade must raise cap.");
 	Near(fire.Duration, 5f);
 	Near(fire.SpreadChance, 0f);

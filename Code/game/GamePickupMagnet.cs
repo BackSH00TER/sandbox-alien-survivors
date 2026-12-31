@@ -4,7 +4,9 @@ using System;
 internal static class GamePickupMagnet
 {
 	internal const float DefaultRange = 150f;
-	internal const float DefaultSpeed = 200f;
+	internal const float DefaultSpeed = 400f;
+	/// <summary>Share of full speed a pickup starts with at the edge of the range, so it visibly comes to the player.</summary>
+	private const float EdgeSpeedFraction = 0.4f;
 
 	internal static GamePlayer Attract(
 		Component pickup,
@@ -48,7 +50,7 @@ internal static class GamePickupMagnet
 		var targetCollectionRange = DefaultRange * target.ExperienceCollectionRangeMultiplier;
 		var attractionDistance = targetCollectionRange - pickupRange;
 		var proximity = 1f - (distance - pickupRange) / attractionDistance;
-		var speed = DefaultSpeed * (0.05f + 0.95f * proximity * proximity * proximity);
+		var speed = DefaultSpeed * (EdgeSpeedFraction + (1f - EdgeSpeedFraction) * proximity * proximity * proximity);
 		var step = MathF.Min(speed * Time.Delta, distance);
 		pickup.WorldPosition += direction * step;
 		return null;

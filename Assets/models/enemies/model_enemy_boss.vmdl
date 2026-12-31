@@ -77,6 +77,325 @@
 						framerate = -1.0
 						take = 10
 					},
+					{
+						_class = "AnimFile"
+						name = "fall"
+						source_filename = "models/enemies/model_enemy_boss.fbx"
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 9
+					},
+				]
+			},
+			{
+				_class = "PhysicsShapeList"
+				children =
+				[
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Body"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 30.31325
+						point0 = [ -0.43099, 10.52811, -13.73503 ]
+						point1 = [ -0.78312, 32.90310, 10.80955 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Torso"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 39.87345
+						point0 = [ 0.06212, 36.40162, -3.97296 ]
+						point1 = [ 0.06400, 36.71853, -5.56929 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Head"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 45.34082
+						point0 = [ 1.45370, 39.94371, 16.83958 ]
+						point1 = [ -1.13508, 95.93859, 1.23913 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "UpperArm_L"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 13.21893
+						point0 = [ 0.99702, 12.43334, -0.11808 ]
+						point1 = [ 3.02448, 67.49694, -0.88723 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "LowerArm_L"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 23.69793
+						point0 = [ 16.03014, 35.30528, -2.13296 ]
+						point1 = [ 6.44716, 85.89235, -1.36164 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "UpperLeg_L"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 21.16747
+						point0 = [ 11.24195, -20.10873, -10.94905 ]
+						point1 = [ 0.47892, 20.15814, -3.06682 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "LowerLeg_L"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 10.88702
+						point0 = [ 2.79419, 10.66849, -2.97034 ]
+						point1 = [ -1.54702, 44.26903, 2.49558 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Foot_L"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 9.69142
+						point0 = [ -0.90759, 7.81084, 1.95827 ]
+						point1 = [ -1.08211, 36.42536, 2.27146 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "UpperArm_R"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 13.21894
+						point0 = [ -0.99702, 12.43343, -0.11802 ]
+						point1 = [ -3.02448, 67.49700, -0.88716 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "LowerArm_R"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 23.69792
+						point0 = [ -16.03013, 35.30537, -2.13289 ]
+						point1 = [ -6.44715, 85.89241, -1.36161 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "UpperLeg_R"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 21.16748
+						point0 = [ -11.24195, -20.10871, -10.94903 ]
+						point1 = [ -0.47890, 20.15814, -3.06682 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "LowerLeg_R"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 10.88702
+						point0 = [ -2.79416, 10.66848, -2.97034 ]
+						point1 = [ 1.54706, 44.26901, 2.49557 ]
+					},
+					{
+						_class = "PhysicsShapeCapsule"
+						parent_bone = "Foot_R"
+						surface_prop = "flesh"
+						collision_tags = "solid"
+						radius = 9.69144
+						point0 = [ 0.90773, 7.81086, 1.95804 ]
+						point1 = [ 1.08226, 36.42533, 2.27121 ]
+					},
+				]
+			},
+			{
+				_class = "PhysicsJointList"
+				children =
+				[
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Body"
+						child_body = "Torso"
+						anchor_origin = [ -0.14798, 42.80851, -20.23847 ]
+						anchor_angles = [ -42.12998, -25.24124, -54.90070 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 25.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -15.0
+						max_twist_angle = 15.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Torso"
+						child_body = "Head"
+						anchor_origin = [ 0.00001, 72.75427, 12.29489 ]
+						anchor_angles = [ -44.89259, -4.95839, -82.99216 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 30.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -25.0
+						max_twist_angle = 25.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Torso"
+						child_body = "UpperArm_L"
+						anchor_origin = [ 36.58580, 43.81076, -0.40888 ]
+						anchor_angles = [ -44.98693, 88.26929, 91.91194 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 65.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -30.0
+						max_twist_angle = 30.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "UpperArm_L"
+						child_body = "LowerArm_L"
+						anchor_origin = [ -0.00000, 83.89010, 0.00001 ]
+						anchor_angles = [ -44.82108, -6.39684, -85.21376 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 55.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -15.0
+						max_twist_angle = 15.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Body"
+						child_body = "UpperLeg_L"
+						anchor_origin = [ 33.95238, 0.11797, -15.16146 ]
+						anchor_angles = [ 44.94771, -176.53930, -86.81536 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 45.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -15.0
+						max_twist_angle = 15.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "UpperLeg_L"
+						child_body = "LowerLeg_L"
+						anchor_origin = [ -0.00000, 42.26912, 0.00000 ]
+						anchor_angles = [ -44.56107, -10.00428, -74.46220 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 45.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "LowerLeg_L"
+						child_body = "Foot_L"
+						anchor_origin = [ 0.13258, 51.05011, 0.00357 ]
+						anchor_angles = [ -6.05524, -135.00000, -173.97719 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 25.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Torso"
+						child_body = "UpperArm_R"
+						anchor_origin = [ -36.45809, 43.81071, -0.40882 ]
+						anchor_angles = [ 44.98693, -88.26935, 91.91182 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 65.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -30.0
+						max_twist_angle = 30.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "UpperArm_R"
+						child_body = "LowerArm_R"
+						anchor_origin = [ -0.00000, 83.89009, 0.00000 ]
+						anchor_angles = [ -44.99937, -0.37983, -85.19877 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 55.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -15.0
+						max_twist_angle = 15.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "Body"
+						child_body = "UpperLeg_R"
+						anchor_origin = [ -34.12067, 0.11797, -15.16150 ]
+						anchor_angles = [ 44.99523, -178.95503, -86.81274 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 45.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -15.0
+						max_twist_angle = 15.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "UpperLeg_R"
+						child_body = "LowerLeg_R"
+						anchor_origin = [ 0.00000, 42.26913, -0.00000 ]
+						anchor_angles = [ -44.36724, -11.99859, -74.51502 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 45.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
+					{
+						_class = "PhysicsJointConical"
+						parent_body = "LowerLeg_R"
+						child_body = "Foot_R"
+						anchor_origin = [ -0.13254, 51.05010, 0.00355 ]
+						anchor_angles = [ -6.05638, -135.00000, -173.97833 ]
+						collision_enabled = false
+						friction = 0.00002
+						enable_swing_limit = true
+						swing_limit = 25.0
+						swing_offset_angle = [ 0.0, 0.0, 0.0 ]
+						enable_twist_limit = true
+						min_twist_angle = -10.0
+						max_twist_angle = 10.0
+					},
 				]
 			},
 			{
