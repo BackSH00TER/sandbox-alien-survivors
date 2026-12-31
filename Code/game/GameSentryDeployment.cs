@@ -52,14 +52,16 @@ public sealed class GameSentryDeployment : Component
 			return;
 		}
 
-		if (!HasKit || !CanDeploy() || _player.PendingModifierChoices > 0
+		if (!HasKit || !CanDeploy()
 			|| GameDebugPanel.IsEnabled || GamePauseMenu.IsOpen || Game.IsPaused)
 		{
 			CancelPreview();
 			return;
 		}
 
-		if (Input.Pressed("Reload"))
+		var togglePlacement = Input.Pressed("DeploySentry")
+			|| (_player.PendingModifierChoices <= 0 && Input.Pressed("Reload"));
+		if (togglePlacement)
 		{
 			IsPlacing = !IsPlacing;
 		}

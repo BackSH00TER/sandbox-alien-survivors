@@ -12,13 +12,21 @@ For testing without changing drop rates, open the debug panel with **B** and
 click **GRANT SENTRY KIT**. It grants one kit through the host's normal inventory
 path and is disabled while already carrying one. Close the panel before placing.
 
-The existing bound **Reload** action (default R) toggles a placement preview.
+The **DeploySentry** action (default T / controller right-stick click) toggles a
+placement preview, including while modifier choices are on screen. R / controller
+X stays available for modifier rerolls and does not affect placement while choices
+are pending. Outside modifier choices, the existing Reload action remains a
+placement toggle for backwards compatibility.
 Aim the cursor at the ground; green means locally valid, red means invalid.
 With a controller, right-stick aim places the preview 144 units ahead, independent
 of the equipped weapon's range; the prompts show the active device's bindings.
-**Use** (default F / controller Y) confirms; Reload (controller X) cancels. Normal weapon pickup remains Use
+The bottom-right equipment row shows a sentry slot beside the grenades, with its
+placement binding and a carried-kit count of 0 or 1. While placing, status and
+confirm/cancel prompts appear above the slot.
+**Use** (default F / controller Y) confirms. Normal weapon pickup remains Use
 outside placement. Auto-fire and weapon pickup are suppressed while placing.
-Placement is unavailable while choosing modifiers (R remains reroll), in the
+Use T / controller right-stick click to cancel; Reload also cancels when no
+modifier choices are pending. Placement is unavailable in the
 debug panel, while paused, or while the pause menu is open in a multiplayer round.
 The host recomputes ground, footprint support, reach, line of sight and
 clearance; preview color is not authority. Rejected placement retains the kit

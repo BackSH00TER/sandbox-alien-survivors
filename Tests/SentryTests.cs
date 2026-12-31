@@ -65,10 +65,23 @@ internal static class SentryTests
 		var inputStart = deployment.IndexOf("public void UpdateInput()", StringComparison.Ordinal);
 		var inputEnd = deployment.IndexOf("private void EnsurePreview()", StringComparison.Ordinal);
 		var input = deployment[inputStart..inputEnd];
-		var choiceGuard = input.IndexOf("_player.PendingModifierChoices > 0", StringComparison.Ordinal);
+		var deploy = input.IndexOf("Input.Pressed(\"DeploySentry\")", StringComparison.Ordinal);
 		var reload = input.IndexOf("Input.Pressed(\"Reload\")", StringComparison.Ordinal);
-		Check(choiceGuard >= 0 && reload > choiceGuard,
-			"Reload must not also start placement while R rerolls the modifier picker.");
+		Check(deploy >= 0 && reload > deploy
+			&& input.Contains("|| (_player.PendingModifierChoices <= 0 && Input.Pressed(\"Reload\"))", StringComparison.Ordinal)
+			&& !input.Contains("_player.PendingModifierChoices > 0", StringComparison.Ordinal),
+			"The dedicated action must allow placement with modifier choices open; the legacy Reload alias must not also toggle placement while rerolling.");
+		var controls = ReadSource("GameSentryControls.razor");
+		Check(controls.Contains("Action=\"DeploySentry\"", StringComparison.Ordinal)
+			&& !controls.Contains("PendingModifierChoices", StringComparison.Ordinal)
+			&& !controls.Contains("Action=\"Reload\"", StringComparison.Ordinal),
+			"Sentry prompts must remain visible during modifier choices and advertise the independent placement action.");
+		Check(ReadSource("GameGrenadeHud.razor").Contains("<GameSentryControls />", StringComparison.Ordinal)
+			&& !ReadSource("GameHUD.razor").Contains("<GameSentryControls />", StringComparison.Ordinal)
+			&& controls.Contains("@(_deployment.HasKit ? 1 : 0)", StringComparison.Ordinal)
+			&& controls.Contains("@(_deployment.HasKit ? \"\" : \"empty\")", StringComparison.Ordinal)
+			&& controls.Contains("value1: _deployment?.HasKit", StringComparison.Ordinal),
+			"The sentry slot must share the grenade HUD row once and refresh its carried count and empty state.");
 		var pauseGuard = input.IndexOf("GamePauseMenu.IsOpen", StringComparison.Ordinal);
 		Check(pauseGuard >= 0 && reload > pauseGuard,
 			"The pause menu must suppress placement even when a multiplayer round keeps running.");
