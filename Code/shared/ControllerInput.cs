@@ -5,20 +5,25 @@ using Sandbox;
 public static class ControllerInput
 {
 	private const float StickMoveThreshold = 0.4f;
-	private const float MouseMoveThreshold = 3f;
+	// Total pixels the mouse has to travel without a pause, so slow movement counts but a bumped desk does not.
+	private const float MouseMoveThreshold = 5f;
+	private const float MousePauseSeconds = 0.25f;
 	// Hiding the mouse can report a jump, which must not count as the player moving it.
 	private const float SwitchGraceSeconds = 0.25f;
 
 	private static readonly Game.Overlay Overlay = new();
 	private static int _controllerCount;
-	private static bool _prefersController;
-	private static float _preferredTime;
+	private static bool _isInUse;
+	private static bool _wasUsingController;
+	private static float _switchTime;
+	private static float _mouseTravel;
+	private static float _mouseMoveTime;
 
 	/// <summary>
 	/// True while prompts and menus should suit a controller. Connecting one is enough; pressing a key, clicking
 	/// or moving the mouse switches back until the controller is used again.
 	/// </summary>
-	public static bool IsInUse => Input.ControllerCount > 0 && (Input.UsingController || _prefersController);
+	public static bool IsInUse => _isInUse && Input.ControllerCount > 0;
 
 	/// <summary>True while a controller drives the game itself, not an s&amp;box menu on top of it.</summary>
 	public static bool IsActive => IsInUse && !IsOverlayOpen;
@@ -57,36 +62,54 @@ public static class ControllerInput
 		);
 	}
 
-	// The engine only switches on a button press or a stick pushed right or down, so cover the rest here.
+	// The engine ignores mouse movement and sticks pushed left or up, so work out the device in use here.
 	private static void UpdateDevice()
 	{
 		var wasConnected = Input.ControllerCount > _controllerCount;
 		_controllerCount = Input.ControllerCount;
-		if (_controllerCount == 0 || Input.UsingController)
+		var hasSwitched = Input.UsingController != _wasUsingController;
+		_wasUsingController = Input.UsingController;
+		var isMouseMoved = UpdateMouseTravel();
+		if (_controllerCount == 0)
 		{
-			_prefersController = false;
+			_isInUse = false;
 			return;
 		}
 
+		// Actions do not say which device pressed them, but the engine tracks the device of the last button.
+		var isButtonUsed = hasSwitched || Input.ActionNames.Any(action => Input.Pressed(action));
 		var isStickMoved = LeftStick.Length > StickMoveThreshold || RightStick.Length > StickMoveThreshold;
-		if (wasConnected || isStickMoved)
+		if (wasConnected || isStickMoved || (isButtonUsed && Input.UsingController))
 		{
-			_prefersController = true;
-			_preferredTime = RealTime.Now;
+			if (!_isInUse)
+			{
+				_switchTime = RealTime.Now;
+			}
+
+			_isInUse = true;
 			return;
 		}
 
-		if (_prefersController && IsKeyboardOrMouseUsed())
+		if (isButtonUsed || (isMouseMoved && RealTime.Now > _switchTime + SwitchGraceSeconds))
 		{
-			_prefersController = false;
+			_isInUse = false;
 		}
 	}
 
-	private static bool IsKeyboardOrMouseUsed()
+	private static bool UpdateMouseTravel()
 	{
-		var isMouseMoved = Mouse.Delta.Length > MouseMoveThreshold && RealTime.Now > _preferredTime + SwitchGraceSeconds;
-		// Only reached while the last button was not a controller's, so any action held here is a key or click.
-		return isMouseMoved || Input.ActionNames.Any(action => Input.Down(action));
+		var distance = Mouse.Delta.Length;
+		if (distance > 0f)
+		{
+			_mouseTravel += distance;
+			_mouseMoveTime = RealTime.Now;
+		}
+		else if (RealTime.Now > _mouseMoveTime + MousePauseSeconds)
+		{
+			_mouseTravel = 0f;
+		}
+
+		return distance > 0f && _mouseTravel > MouseMoveThreshold;
 	}
 
 	private static Vector2 ReadStick(InputAnalog horizontal, InputAnalog vertical)
