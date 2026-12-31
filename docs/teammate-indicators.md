@@ -6,8 +6,9 @@ dead teammates and players whose round ended are excluded. Indicators disappear
 when the teammate returns onscreen or disconnects.
 
 The layer is noninteractive and clears/rebuilds its presentation each tick. It is
-hidden without a local living player or camera, during upgrade selection, while
-paused or the debug panel is open, and after the round ends. It does not show
+hidden without a local living player or camera, while paused or the debug panel
+is open, and after the round ends. It stays visible during upgrade selection,
+behind the upgrade cards. It does not show
 spectating UAVs as living teammates.
 
 `GameTeammateIndicators` only collects eligible targets. It reuses the existing
@@ -21,10 +22,13 @@ without duplicating projection, placement, arrow rendering or avatar styling.
 `ScreenIndicatorLayout` intersects the direction with an inset viewport rectangle.
 Both objective markers and avatar markers share its `ClampToEdge` implementation.
 The 48 UI-pixel inset keeps the 76-pixel avatar/arrow assembly inside normal
-viewports. Pixel-space direction preserves arrow angles on ultrawide and portrait
+viewports. The top inset is 178 UI pixels so the assembly stays below the event
+timeline and the boss status line. Pixel-space direction preserves arrow angles on ultrawide and portrait
 displays. The inset scales down for tiny/minimized windows. Behind-camera and
 camera-plane targets use camera-space right/up instead of mirrored/singular
-perspective projection; exactly behind falls back to the bottom edge.
+perspective projection; exactly behind falls back to the bottom edge. The engine
+clamps the projection of offscreen targets to exactly the viewport edge, so a target
+on the edge counts as offscreen and also uses camera-space right/up.
 
 ## Validation
 
