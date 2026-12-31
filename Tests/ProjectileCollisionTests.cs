@@ -9,7 +9,7 @@ internal static class ProjectileCollisionTests
 	{
 		var source = ReadSource();
 		var traceStart = source.IndexOf("private SceneTrace CreateCollisionTrace()", StringComparison.Ordinal);
-		var traceEnd = source.IndexOf("private List<GameEnemy> FindSplashTargets(", StringComparison.Ordinal);
+		var traceEnd = source.IndexOf("private void ApplyHit(", StringComparison.Ordinal);
 		Check(traceStart >= 0 && traceEnd > traceStart, "The shared projectile collision trace must exist.");
 		var trace = source[traceStart..traceEnd];
 		var expected = """
@@ -36,7 +36,7 @@ internal static class ProjectileCollisionTests
 				}
 				else
 				{
-					trace = trace.WithoutTags(GameEntity.PlayerCollisionTag);
+					trace = trace.WithoutTags(GameEntity.PlayerCollisionTag).UseHitboxes();
 				}
 				return trace;
 			}

@@ -117,6 +117,34 @@ internal static class ModifierCatalogTests
 		Check(MathF.Abs(frequency - 0.271f) < 0.015f, $"Expected 1 - 0.9^3 rare offers, got {frequency:P2}.");
 	}
 
+	internal static void Categories()
+	{
+		foreach (var definition in ModifierCatalog.All)
+		{
+			var expected = definition.Id switch
+			{
+				GameModifier.Vitality or GameModifier.HealthPickupBonus or GameModifier.HealthRegeneration => ModifierCategory.Health,
+				GameModifier.FireRounds or GameModifier.FireApplicationChance or GameModifier.FireDuration
+					or GameModifier.FireDamage or GameModifier.FireStacks or GameModifier.FireSpread
+					or GameModifier.FireSpreadChance => ModifierCategory.Fire,
+				GameModifier.ShockRounds or GameModifier.ShockApplicationChance or GameModifier.ShockDamage
+					or GameModifier.ShockChainChance or GameModifier.ShockChains => ModifierCategory.Lightning,
+				GameModifier.CritChance or GameModifier.CritDamage => ModifierCategory.Critical,
+				GameModifier.AttackDamage or GameModifier.AttackSpeed => ModifierCategory.Base,
+				_ => ModifierCategory.Other
+			};
+			Check(definition.Category == expected, $"Unexpected category for {definition.Id}.");
+		}
+
+		var catalogFields = typeof(ModifierCatalog).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+		foreach (var fieldName in new[] { "Definitions", "ById" })
+		{
+			var field = catalogFields.Single(item => item.Name == fieldName);
+			var rebuildsOnHotload = field.IsDefined(typeof(Sandbox.SkipHotloadAttribute), inherit: false);
+			Check(rebuildsOnHotload, "Modifier definitions and their lookup must rebuild together on hotload.");
+		}
+	}
+
 	internal static void EmptyBuckets()
 	{
 		var rareFirst = ModifierCatalog.RollOffer(_ => 0, () => 1f);
@@ -165,10 +193,9 @@ internal static class ModifierCatalogTests
 		var recipient = new TestRecipient();
 		var attackSpeed = ModifierCatalog.Get(GameModifier.AttackSpeed);
 		attackSpeed.ApplyTo(recipient);
-		Check(recipient.ModifierStacks(GameModifier.AttackSpeed) == 1 && recipient.Refreshes == 1,
-			"Attack speed must add a stack and refresh the pending attack.");
+		Check(recipient.ModifierStacks(GameModifier.AttackSpeed) == 1, "Attack speed must add a stack.");
 		float attackRateMultiplier = ModifierCatalog.AttackRateMultiplier(recipient.ModifierStacks);
-		Near(attackRateMultiplier, 2f);
+		Near(attackRateMultiplier, 1.5f);
 		var vitality = ModifierCatalog.Get(GameModifier.Vitality);
 		vitality.ApplyTo(recipient);
 		Near(recipient.HealthGranted, 100f);
@@ -184,8 +211,7 @@ internal static class ModifierCatalogTests
 		}
 		Check(ModifierCatalog.OfferSize(recipient.ModifierStacks) == 4, "More Choices must affect the next offer.");
 		float collectionMultiplier = ModifierCatalog.ExperienceCollectionRangeMultiplier(recipient.ModifierStacks);
-		Near(collectionMultiplier, 1.2f);
-		Check(recipient.Refreshes == 1, "Passive upgrades must not alter cooldown.");
+		Near(collectionMultiplier, 1.5f);
 		Near(recipient.HealthGranted, 100f);
 		var fireRounds = ModifierCatalog.Get(GameModifier.FireRounds);
 		Reject<InvalidOperationException>(() => fireRounds.ApplyTo(recipient));
@@ -256,7 +282,6 @@ internal static class ModifierCatalogTests
 	private sealed class TestRecipient : IModifierRecipient
 	{
 		private readonly Dictionary<GameModifier, int> _stacks = new();
-		public int Refreshes { get; private set; }
 		public float HealthGranted { get; private set; }
 
 		public int ModifierStacks(GameModifier modifier)
@@ -267,12 +292,6 @@ internal static class ModifierCatalogTests
 		public void AddModifierStack(GameModifier modifier)
 		{
 			_stacks[modifier] = ModifierStacks(modifier) + 1;
-		}
-
-		public void RefreshAttackCooldown()
-		{
-			Check(ModifierStacks(GameModifier.AttackSpeed) == 1, "Refresh must see the newly added stack.");
-			Refreshes++;
 		}
 
 		public void IncreaseMaxHealth(float amount)

@@ -1,0 +1,15 @@
+
+Layer0
+{
+	shader "shaders/complex.shader_c"
+
+	F_SELF_ILLUM 1
+
+	TextureColor "[0.050000 0.300000 0.250000 0.000000]"
+	TextureAmbientOcclusion "materials/default/default_ao.tga"
+	TextureNormal "materials/default/default_normal.tga"
+	TextureRoughness "[0.080000 0.080000 0.080000 0.000000]"
+	TextureSelfIllumMask "[1.000000 1.000000 1.000000 0.000000]"
+	g_flSelfIllumScale "0.6"
+	g_flSelfIllumAlbedoFactor "1.000"
+}

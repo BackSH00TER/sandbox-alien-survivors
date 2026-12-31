@@ -1,16 +1,23 @@
 {
   "DisplayName": "Shotgun",
   "FireRate": 0.8,
-  "BulletsPerShot": 6,
-  "SpreadDegrees": 28,
-  "Damage": 8,
+  "BulletsPerShot": 7,
+  "SpreadDegrees": 50,
+  "Damage": 6,
   "Range": 450,
   "ProjectileSpeed": 400,
   "ProjectileRadius": 2,
+  "Recoil": 1.4,
   "HoldType": "Shotgun",
+  "FireSound": "sounds/weapon_shotgun.sound",
   "WorldModel": {
     "Id": "82575ee4-6aa4-4c41-b2eb-33796185ee7b",
     "Path": "models/weapons/mod_weapon_shotgun.vmdl"
+  },
+  "HoldOffset": {
+    "Position": "14,0,3.2",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1"
   },
   "__references": [],
   "__version": 0

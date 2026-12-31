@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 public static class StatHistoryTests
@@ -33,6 +34,52 @@ public static class StatHistoryTests
 		Check(snapshot.Count == 3, "Only one entry per stat and bucket.");
 		Check(firstBucket.Amount == 4f, "Events inside the bucket must accumulate, even out of order.");
 		Check(secondBucketKills.Amount == 2f, "Exactly 15 seconds belongs to the next bucket.");
+	}
+
+	public static void Restore()
+	{
+		var published = new[]
+		{
+			new GameStatBucket(0, GameStatKeys.Kills, 4f),
+			new GameStatBucket(1, GameStatKeys.Kills, 2f)
+		};
+		var totals = new Dictionary<string, float>
+		{
+			[GameStatKeys.Kills] = 9f,
+			[GameStatKeys.DamageDealt] = 50f
+		};
+		var history = new GameStatHistory();
+		history.Restore(
+			buckets: published,
+			totals: totals,
+			seconds: 20f
+		);
+		history.Add(
+			key: GameStatKeys.Kills,
+			amount: 1f,
+			seconds: 31f
+		);
+		var snapshot = history.Snapshot();
+		var kills = snapshot.Where(bucket => bucket.Key == GameStatKeys.Kills).Select(bucket => bucket.Amount);
+		var damage = snapshot.Single(bucket => bucket.Key == GameStatKeys.DamageDealt);
+		Check(kills.SequenceEqual(new[] { 4f, 5f, 1f }), "Published buckets must survive, with the unpublished remainder added at the handover.");
+		Check(damage.Index == 1 && damage.Amount == 50f, "A stat that was never published must be recovered from its total.");
+
+		var complete = new GameStatHistory();
+		complete.Restore(
+			buckets: published,
+			totals: new Dictionary<string, float> { [GameStatKeys.Kills] = 6.0001f },
+			seconds: 20f
+		);
+		Check(complete.Snapshot().SequenceEqual(published), "Rounding differences must not add buckets.");
+
+		var empty = new GameStatHistory();
+		empty.Restore(
+			buckets: Array.Empty<GameStatBucket>(),
+			totals: new Dictionary<string, float>(),
+			seconds: 0f
+		);
+		Check(empty.Count == 0, "The first host must start with no history.");
 	}
 
 	public static void Series()

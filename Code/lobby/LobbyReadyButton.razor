@@ -43,6 +43,7 @@
 		}
 
 		state.IsReady = !state.IsReady;
+		GameSounds.Play(GameSounds.Click);
 	}
 
 	protected override int BuildHash() => System.HashCode.Combine(

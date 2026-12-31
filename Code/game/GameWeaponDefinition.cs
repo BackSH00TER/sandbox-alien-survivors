@@ -7,14 +7,17 @@ public sealed partial class GameWeaponDefinition : GameResource
 	[Property] public string DisplayName { get; set; } = "Pistol";
 	[Property, Range(0.1f, 20f)] public float FireRate { get; set; } = 1f;
 	[Property, Range(1, 32)] public int BulletsPerShot { get; set; } = 1;
-	[Property, Range(0f, 180f), Description("Total angle of an evenly spaced multi-bullet fan. A single bullet fires straight.")] public float SpreadDegrees { get; set; } = 0f;
+	[Property, Range(0f, 180f), Description("Total angle of an evenly spaced multi-bullet fan. Bonus bullets widen it. A single bullet fires straight.")] public float SpreadDegrees { get; set; } = 0f;
 	[Property, Range(1f, 1000f)] public float Damage { get; set; } = 10f;
 	[Property, Range(1f, 10000f)] public float Range { get; set; } = 600f;
 	[Property, Range(1f, 10000f)] public float ProjectileSpeed { get; set; } = 450f;
 	[Property, Range(0.1f, 16f)] public float ProjectileRadius { get; set; } = 2f;
+	[Property, Range(0f, 3f), Description("Strength of the visual kick on each shot. Does not affect accuracy.")] public float Recoil { get; set; } = 1f;
 	[Property] public Sandbox.Citizen.CitizenAnimationHelper.HoldTypes HoldType { get; set; }
 		= Sandbox.Citizen.CitizenAnimationHelper.HoldTypes.Pistol;
-	[Property, Description("Optional model aligned to the character's hold_R attachment, with a muzzle attachment for bullet and laser origin. Aim direction is independent of model animation. Leave empty for a prototype model matching the hold type.")] public Model WorldModel { get; set; }
+	[Property, Description("Played for everyone each time the weapon fires.")] public SoundEvent FireSound { get; set; }
+	[Property, Description("Optional model facing +X, with a muzzle attachment for bullet and laser origin. Aim direction is independent of model animation. Leave empty for a prototype model matching the hold type.")] public Model WorldModel { get; set; }
+	[Property, Description("Weapon transform relative to the character's hold_R palm anchor, where +X points down the barrel and +Z is up. Offset the model so its grip sits on the anchor.")] public Transform HoldOffset { get; set; } = Transform.Zero;
 
 	public bool Validate()
 	{
@@ -25,7 +28,8 @@ public sealed partial class GameWeaponDefinition : GameResource
 			|| !float.IsFinite(Damage) || Damage <= 0f
 			|| !float.IsFinite(Range) || Range <= 0f
 			|| !float.IsFinite(ProjectileSpeed) || ProjectileSpeed <= 0f
-			|| !float.IsFinite(ProjectileRadius) || ProjectileRadius <= 0f)
+			|| !float.IsFinite(ProjectileRadius) || ProjectileRadius <= 0f
+			|| !float.IsFinite(Recoil) || Recoil < 0f)
 		{
 			Log.Error($"Weapon '{ResourcePath}' has invalid firing stats.");
 			return false;

@@ -1,16 +1,23 @@
 {
   "DisplayName": "Pistol",
-  "FireRate": 1,
+  "FireRate": 2,
   "BulletsPerShot": 1,
   "SpreadDegrees": 0,
   "Damage": 10,
   "Range": 600,
   "ProjectileSpeed": 450,
   "ProjectileRadius": 2,
+  "Recoil": 1,
   "HoldType": "Pistol",
+  "FireSound": "sounds/weapon_pistol.sound",
   "WorldModel": {
     "Id": "d7ec5a2b-f833-4ca1-b762-d7b8d5a38234",
     "Path": "models/weapons/mod_weapon_pistol.vmdl"
+  },
+  "HoldOffset": {
+    "Position": "4.3,0,4.5",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1"
   },
   "__references": [],
   "__version": 0

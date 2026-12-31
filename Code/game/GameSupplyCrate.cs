@@ -204,6 +204,7 @@ public sealed class GameSupplyCrate : GameEntity
 		}
 
 		_opened = true;
+		GameSounds.Broadcast(path: GameSounds.CrateBreak, position: WorldPosition);
 		var dropCount = Game.Random.Int(MinDrops, MaxDrops);
 		var groundPosition = WorldPosition - Vector3.Up * 22f;
 		for (var i = 0; i < dropCount; i++)

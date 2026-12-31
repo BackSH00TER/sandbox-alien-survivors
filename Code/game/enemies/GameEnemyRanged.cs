@@ -12,6 +12,9 @@ public sealed class GameEnemyRanged : GameEnemy
 	[Property, Range(1f, 2000f)] public float ProjectileSpeed { get; set; } = 300f;
 	[Property, Range(0.1f, 16f)] public float ProjectileRadius { get; set; } = 6f;
 
+	// Keeps enemies that arrive together from firing in volleys.
+	private const float ShotIntervalVariation = 0.25f;
+
 	[Sync(SyncFlags.FromHost)] private bool IsCharging { get; set; }
 	private float _chargeEndTime;
 	private float _nextShotTime;
@@ -38,6 +41,7 @@ public sealed class GameEnemyRanged : GameEnemy
 		var stoppingDistance = Controller.BodyRadius + target.BodyRadius;
 		if (TryAttack(target: target, wishVelocity: out var combatVelocity))
 		{
+			StopPursuitNavigation();
 			if (combatVelocity.LengthSquared <= 0.001f)
 			{
 				StopAttackMovement();
@@ -49,8 +53,21 @@ public sealed class GameEnemyRanged : GameEnemy
 		}
 		else if (horizontal.LengthSquared > stoppingDistance * stoppingDistance)
 		{
-			var pursuitVelocity = horizontal.Normal * RangedMoveSpeed;
-			SetPursuitMovement(velocity: pursuitVelocity, maximumSpeed: RangedMoveSpeed);
+			var pursuitVelocity = GetPursuitVelocity(
+				target: target,
+				maximumSpeed: RangedMoveSpeed
+			);
+			if (pursuitVelocity.LengthSquared > 0.001f)
+			{
+				SetPursuitMovement(
+					velocity: pursuitVelocity,
+					maximumSpeed: RangedMoveSpeed
+				);
+			}
+			else
+			{
+				StopAttackMovement();
+			}
 		}
 		else
 		{
@@ -94,7 +111,8 @@ public sealed class GameEnemyRanged : GameEnemy
 		}
 
 		IsCharging = false;
-		_nextShotTime = Time.Now + ShotInterval;
+		var intervalVariation = Game.Random.Float(1f - ShotIntervalVariation, 1f + ShotIntervalVariation);
+		_nextShotTime = Time.Now + ShotInterval * intervalVariation;
 		var shotDirection = offset.LengthSquared > 0.001f
 			? offset.Normal : Controller.EyeAngles.ToRotation().Forward;
 		GameWeaponProjectile.SpawnEnemy(
@@ -107,12 +125,31 @@ public sealed class GameEnemyRanged : GameEnemy
 			range: FiringRange
 		);
 		PlayAttackAnimation();
-		var horizontal = new Vector3(offset.x, offset.y, 0f);
-		var forward = horizontal.LengthSquared > 0.001f ? horizontal.Normal : Vector3.Forward;
-		var angle = Game.Random.Float(65f, 115f) * (Game.Random.Float(0f, 1f) < 0.5f ? -1f : 1f);
-		_wanderDirection = Rotation.FromYaw(angle) * forward;
+		_wanderDirection = ChooseWanderDirection(target: target);
 		wishVelocity = GetWanderVelocity(targetOffset: offset);
 		return true;
+	}
+
+	private Vector3 ChooseWanderDirection(PlayerController target)
+	{
+		var allyDegrees = Scene.GetAllComponents<GameEnemyRanged>()
+			.Where(ally => ally != this && ally.Active && ally.Health > 0f)
+			.Where(ally => ally.WorldPosition.Distance(target.WorldPosition) <= FiringRange)
+			.Select(ally => DegreesAround(target: target, enemy: ally));
+		var ownDegrees = DegreesAround(target: target, enemy: this);
+		var orbitDirection = RangedEnemySpacing.ChooseOrbitDirection(
+			ownDegrees: ownDegrees,
+			allyDegrees: allyDegrees,
+			random: () => Game.Random.Float(0f, 1f)
+		);
+		var angle = Game.Random.Float(65f, 115f) * orbitDirection;
+		return Rotation.FromYaw(ownDegrees + angle).Forward;
+	}
+
+	private static float DegreesAround(PlayerController target, GameEnemy enemy)
+	{
+		var offset = enemy.WorldPosition - target.WorldPosition;
+		return System.MathF.Atan2(offset.y, offset.x).RadianToDegree();
 	}
 
 	private Vector3 GetWanderVelocity(Vector3 targetOffset)

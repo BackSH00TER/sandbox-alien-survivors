@@ -110,6 +110,7 @@ public sealed class GameEnemyBoss : GameEnemy
 				ImpactTime = Time.Now;
 				_nextStunTime = Time.Now + StunCooldown;
 				PlayAttackAnimation();
+				GameSounds.Broadcast(path: GameSounds.BossSlam, position: StunCenter);
 				foreach (var player in Scene.GetAllComponents<GamePlayer>())
 				{
 					if (!player.Active || player.Health <= 0f)

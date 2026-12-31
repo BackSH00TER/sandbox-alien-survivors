@@ -3,15 +3,13 @@ using Sandbox;
 /// <summary>Ramps scene-authored native height fog from ambient mist to thick weather and back.</summary>
 public sealed class GameFog : Component, IGameEventAction
 {
-	public const float DurationSeconds = 60f;
-	public const float FadeSeconds = 20f;
+	public const float DurationSeconds = GameFogEnvelope.DurationSeconds;
+	public const float FadeSeconds = GameFogEnvelope.FadeSeconds;
 
 	[Property] public Fog TargetFog { get; set; }
 	[Property, Range(0f, 1f)] public float BaselineOpacity { get; set; } = 0.04f;
 	[Property, Range(0f, 1f)] public float PeakOpacity { get; set; } = 0.75f;
 
-	[Sync(SyncFlags.FromHost)] private bool WeatherActive { get; set; }
-	[Sync(SyncFlags.FromHost)] private TimeSince WeatherClock { get; set; }
 	private bool _configurationLogged;
 	private bool _overlapLogged;
 
@@ -27,7 +25,8 @@ public sealed class GameFog : Component, IGameEventAction
 		{
 			return false;
 		}
-		if (WeatherActive && WeatherClock < DurationSeconds)
+		var weather = GetComponentInChildren<GameFogState>(includeDisabled: true);
+		if (weather.IsValid() && weather.WeatherActive && weather.WeatherClock < DurationSeconds)
 		{
 			if (!_overlapLogged)
 			{
@@ -37,46 +36,70 @@ public sealed class GameFog : Component, IGameEventAction
 			return false;
 		}
 
+		if (!weather.IsValid())
+		{
+			// The scene-authored manager is snapshot-only; sync properties need a network object.
+			var weatherObject = new GameObject(
+				parent: GameObject,
+				enabled: true,
+				name: "Fog State"
+			);
+			weatherObject.NetworkMode = NetworkMode.Object;
+			weather = weatherObject.AddComponent<GameFogState>();
+			weather.WeatherClock = 0f;
+			weather.WeatherActive = true;
+			var spawnOptions = new NetworkSpawnOptions
+			{
+				AlwaysTransmit = true
+			};
+			if (!weather.GameObject.NetworkSpawn(spawnOptions))
+			{
+				weather.GameObject.Destroy();
+				Log.Error("Failed to network-spawn thick fog state.");
+				return false;
+			}
+		}
+		else
+		{
+			weather.WeatherClock = 0f;
+			weather.WeatherActive = true;
+		}
+
 		_overlapLogged = false;
-		WeatherClock = 0f;
-		WeatherActive = true;
 		return true;
 	}
 
 	protected override void OnUpdate()
 	{
-		if (!ValidateConfiguration())
-		{
-			return;
-		}
-
 		var manager = GetComponent<GameManager>();
 		var inRound = manager.IsValid() && manager.State == GameState.InProgress;
-		float age = WeatherClock;
-		if (Networking.IsHost && WeatherActive && (!inRound || age >= DurationSeconds))
+		var weather = GetComponentInChildren<GameFogState>(includeDisabled: true);
+		var weatherActive = weather.IsValid() && weather.WeatherActive;
+		float age = weatherActive ? weather.WeatherClock : 0f;
+		if (Networking.IsHost && weatherActive && (!inRound || age >= DurationSeconds))
 		{
-			WeatherActive = false;
+			weather.WeatherActive = false;
+			weatherActive = false;
 			if (inRound)
 			{
 				manager.RecordRoundMoment("Thick fog cleared");
 			}
 		}
 
-		var amount = WeatherActive && inRound ? StrengthAt(age) : 0f;
+		if (!ValidateConfiguration())
+		{
+			RestoreBaseline();
+			return;
+		}
+
+		var amount = weatherActive && inRound ? StrengthAt(age) : 0f;
 		var opacity = BaselineOpacity + (PeakOpacity - BaselineOpacity) * amount;
 		SetOpacity(opacity);
 	}
 
 	public static float StrengthAt(float elapsedSeconds)
 	{
-		if (!float.IsFinite(elapsedSeconds))
-		{
-			throw new System.ArgumentOutOfRangeException(nameof(elapsedSeconds), "Fog age must be finite.");
-		}
-		var fadeIn = elapsedSeconds / FadeSeconds;
-		var fadeOut = (DurationSeconds - elapsedSeconds) / FadeSeconds;
-		var amount = System.MathF.Min(fadeIn, fadeOut);
-		return amount.Clamp(0f, 1f);
+		return GameFogEnvelope.StrengthAt(elapsedSeconds: elapsedSeconds);
 	}
 
 	private bool ValidateConfiguration()
@@ -94,13 +117,33 @@ public sealed class GameFog : Component, IGameEventAction
 
 	protected override void OnDisabled()
 	{
+		Cleanup();
+	}
+
+	protected override void OnDestroy()
+	{
+		Cleanup();
+	}
+
+	private void Cleanup()
+	{
+		RestoreBaseline();
+		if (Networking.IsHost)
+		{
+			var weather = GetComponentInChildren<GameFogState>(includeDisabled: true);
+			if (weather.IsValid())
+			{
+				weather.WeatherActive = false;
+				weather.GameObject.Destroy();
+			}
+		}
+	}
+
+	private void RestoreBaseline()
+	{
 		if (TargetFog.IsValid() && float.IsFinite(BaselineOpacity) && BaselineOpacity >= 0f && BaselineOpacity <= 1f)
 		{
 			SetOpacity(BaselineOpacity);
-		}
-		if (Networking.IsHost)
-		{
-			WeatherActive = false;
 		}
 	}
 

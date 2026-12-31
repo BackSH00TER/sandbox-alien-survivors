@@ -9,13 +9,17 @@ public sealed class GameBulletModifiers
 	public float SlowDuration { get; init; }
 }
 
-/// <summary>Host-side shot rules shared by gameplay and deterministic tests.</summary>
+/// <summary>Shot rules rolled by the shooter and shared by gameplay and deterministic tests.</summary>
 public static class GameShotModifiers
 {
-	public const float SplashRadius = 60f;
+	public const float MaximumFanDegrees = 120f;
+	private const float BaseSplashDamageMultiplier = 1f;
+	public const float SplashRadius = 120f;
 	public const float SlowMultiplier = 0.5f;
 	public const float BaseCritChance = 0.05f;
 	public const float BaseCritDamage = 2f;
+	/// <summary>Trigger pulls between power shots before any upgrade; each Power Shot pick shortens it by one.</summary>
+	public const int BasePowerShotInterval = 6;
 
 	public static float CritChance(Func<GameModifier, int> stacks)
 	{
@@ -56,6 +60,29 @@ public static class GameShotModifiers
 		return MathF.Min(1f, bonus);
 	}
 
+	/// <summary>
+	/// Yaw offset of one bullet in an evenly spaced fan. Bonus bullets widen the fan instead of packing it tighter,
+	/// up to <see cref="MaximumFanDegrees"/>.
+	/// </summary>
+	public static float BulletAngle(
+		int index,
+		int bulletCount,
+		int baseBulletCount,
+		float spreadDegrees
+	)
+	{
+		if (bulletCount <= 1)
+		{
+			return 0f;
+		}
+
+		var baseGapCount = Math.Max(1, baseBulletCount - 1);
+		var widenedDegrees = spreadDegrees * (bulletCount - 1) / baseGapCount;
+		var maximumDegrees = MathF.Max(spreadDegrees, MaximumFanDegrees);
+		var fanDegrees = MathF.Min(widenedDegrees, maximumDegrees);
+		return fanDegrees * ((float)index / (bulletCount - 1) - 0.5f);
+	}
+
 	public static int ExtraBulletCount(Func<GameModifier, int> stacks, Func<float> random)
 	{
 		var chance = Chance(GameModifier.ExtraBullets, stacks);
@@ -78,7 +105,7 @@ public static class GameShotModifiers
 		{
 			CriticalDamageMultiplier = critical ? critDamage : 1f,
 			Splash = splash,
-			SplashDamageMultiplier = 0.5f + splashBonus,
+			SplashDamageMultiplier = BaseSplashDamageMultiplier + splashBonus,
 			AdditionalTargets = piercing ? 1 + (int)extraTargets : 0,
 			SlowDuration = slowDuration
 		};
@@ -99,7 +126,7 @@ public static class GameShotModifiers
 		}
 
 		shotsSincePowerShot++;
-		if (shotsSincePowerShot >= 11 - ranks)
+		if (shotsSincePowerShot >= BasePowerShotInterval - ranks)
 		{
 			shotsSincePowerShot = 0;
 			multiplier *= 2f;
