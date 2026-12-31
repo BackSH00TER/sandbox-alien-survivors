@@ -9,7 +9,9 @@
 		GamePlayer player = _player;
 		int offerId = player.ModifierOfferId;
 		<div class="modifier-heading">Choose an upgrade</div>
-		<div class="modifier-hint">Press 1-@(player.ModifierOptions.Count) or click a card. Unlock effects to roll their upgrades.</div>
+		<div class="modifier-hint">@(Input.UsingController
+			? "Use the D-pad to choose a card."
+			: $"Press 1-{player.ModifierOptions.Count} or click a card.") Unlock effects to roll their upgrades.</div>
 		<div class="modifier-options">
 			@for (int index = 0; index < player.ModifierOptions.Count; index++)
 			{
@@ -31,14 +33,27 @@
 					<div class="modifier-name">@definition.Name</div>
 					<div class="modifier-description">@definition.Description</div>
 					<div class="modifier-footer">
-						<div class="modifier-key">@(index + 1)</div>
+						<div class="modifier-key">
+							@if (Input.UsingController)
+							{
+								<ControllerGlyph class="modifier-glyph" Action="MenuConfirm" />
+							}
+							else
+							{
+								@(index + 1)
+							}
+						</div>
 					</div>
 				</button>
 			}
 		</div>
 		<button class="reroll-button @(!player.CanRerollModifiers ? "unavailable" : "")"
 				disabled="@(!player.CanRerollModifiers)" @onclick="@(() => Reroll(player, offerId))">
-			@($"R: Reroll (1 die) | {player.RerollDice} available")
+			@if (Input.UsingController)
+			{
+				<ControllerGlyph class="reroll-glyph" Action="RerollModifiers" />
+			}
+			@($"{(Input.UsingController ? "" : "R: ")}Reroll (1 die) | {player.RerollDice} available")
 		</button>
 		@if (player.PendingModifierChoices > 1)
 		{
@@ -49,6 +64,7 @@
 
 @code
 {
+	private readonly ControllerFocus _focus = new();
 	private GamePlayer _player;
 
 	public override void Tick()
@@ -57,8 +73,11 @@
 		_player = Game.ActiveScene.GetAllComponents<GamePlayer>().FirstOrDefault(x => !x.IsProxy);
 		if (!_player.IsValid() || _player.PendingModifierChoices <= 0)
 		{
+			_focus.Clear();
 			return;
 		}
+
+		UpdateFocus();
 
 		if (Input.Pressed("RerollModifiers") && _player.CanRerollModifiers)
 		{
@@ -80,6 +99,20 @@
 			);
 			break;
 		}
+	}
+
+	private void UpdateFocus()
+	{
+		// The stats screen covers the cards and takes over the controller when the round ends.
+		if (_player.IsRoundOver)
+		{
+			_focus.Clear();
+			return;
+		}
+
+		// The left stick is still moving the player, so only the D-pad picks cards.
+		var buttons = ControllerFocus.FindButtons(this);
+		_focus.Update(targets: buttons, canUseStick: false);
 	}
 
 	private static void Select(
@@ -110,7 +143,8 @@
 			value2: _player.PendingModifierChoices,
 			value3: _player.ModifierOfferId,
 			value4: _player.RerollDice,
-			value5: _player.CanRerollModifiers
+			value5: _player.CanRerollModifiers,
+			value6: Input.UsingController
 		);
 		foreach (var option in _player.ModifierOptions)
 		{

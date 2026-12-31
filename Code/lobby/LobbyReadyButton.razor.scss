@@ -22,9 +22,13 @@ LobbyReadyButton {
         border-radius: 40px;
         transition: background-color 0.15s ease, transform 0.1s ease;
 
-        &:hover {
+        &:hover, &.controller-focus {
             background-color: rgba(70, 135, 230, 1);
             transform: scale(1.05);
+        }
+
+        &.controller-focus {
+            box-shadow: 0 0 0 4px white;
         }
 
         &.is-disabled {
@@ -53,9 +57,13 @@ LobbyReadyButton {
         border-radius: 40px;
         transition: background-color 0.15s ease, transform 0.1s ease;
 
-        &:hover {
+        &:hover, &.controller-focus {
             background-color: rgba(55, 170, 90, 1);
             transform: scale(1.05);
+        }
+
+        &.controller-focus {
+            box-shadow: 0 0 0 4px white;
         }
 
         &:active {
@@ -65,7 +73,7 @@ LobbyReadyButton {
         &.is-ready {
             background-color: rgba(170, 60, 50, 0.9);
 
-            &:hover {
+            &:hover, &.controller-focus {
                 background-color: rgba(200, 75, 65, 1);
             }
         }

@@ -3,6 +3,9 @@ using System;
 /// <summary>Cursor aiming math shared by the reticle, laser and bullets so all three stay on one line.</summary>
 internal static class PlayerAim
 {
+	// High enough that letting go of the stick does not flick the aim.
+	private const float StickThreshold = 0.4f;
+
 	/// <summary>Finds where the cursor ray crosses a horizontal plane.</summary>
 	public static bool TryGetPoint(
 		Vector3 rayOrigin,
@@ -24,6 +27,33 @@ internal static class PlayerAim
 		}
 
 		point = rayOrigin + rayDirection * distance;
+		return true;
+	}
+
+	/// <summary>Finds where a stick points on the ground, relative to the player. Fails while the stick is near the middle.</summary>
+	/// <param name="stick">Stick position, where +X is screen right and +Y is screen down.</param>
+	/// <param name="cameraYaw">Yaw that points up the screen, in degrees.</param>
+	/// <param name="distance">How far from the player to aim.</param>
+	/// <param name="offset">The resulting offset from the player.</param>
+	public static bool TryGetStickOffset(
+		Vector2 stick,
+		float cameraYaw,
+		float distance,
+		out Vector3 offset
+	)
+	{
+		offset = default;
+		if (stick.Length < StickThreshold)
+		{
+			return false;
+		}
+
+		var direction = new Vector3(
+			x: -stick.y,
+			y: -stick.x,
+			z: 0f
+		);
+		offset = Rotation.FromYaw(cameraYaw) * direction.Normal * distance;
 		return true;
 	}
 

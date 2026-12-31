@@ -64,9 +64,19 @@ GameModifierPicker
 		pointer-events: all;
 		cursor: none;
 
-		&:hover
+		&:hover, &.controller-focus
 		{
 			background-color: #303844;
+		}
+
+		&.controller-focus
+		{
+			box-shadow: 0 0 0 3px #fff;
+
+			.modifier-glyph
+			{
+				opacity: 1;
+			}
 		}
 
 		&.rarity-Common
@@ -98,7 +108,7 @@ GameModifierPicker
 				border-color: #4dff8c;
 			}
 
-			&:hover
+			&:hover, &.controller-focus
 			{
 				background-color: #2a4938;
 			}
@@ -118,7 +128,7 @@ GameModifierPicker
 				border-color: #4080ff;
 			}
 
-			&:hover
+			&:hover, &.controller-focus
 			{
 				background-color: #263d63;
 			}
@@ -138,7 +148,7 @@ GameModifierPicker
 				border-color: #bf4dff;
 			}
 
-			&:hover
+			&:hover, &.controller-focus
 			{
 				background-color: #462e5c;
 			}
@@ -158,7 +168,7 @@ GameModifierPicker
 				border-color: #ffd933;
 			}
 
-			&:hover
+			&:hover, &.controller-focus
 			{
 				background-color: #4b4226;
 			}
@@ -246,9 +256,14 @@ GameModifierPicker
 		pointer-events: all;
 		cursor: none;
 
-		&:hover
+		&:hover, &.controller-focus
 		{
 			background-color: #55416c;
+		}
+
+		&.controller-focus
+		{
+			box-shadow: 0 0 0 3px #fff;
 		}
 
 		&.unavailable
@@ -291,6 +306,28 @@ GameModifierPicker
 		border-radius: 0 0 6px 6px;
 		font-size: 19.5px;
 		color: #fff;
+	}
+
+	.modifier-glyph, .reroll-glyph
+	{
+		width: 28px;
+		height: 28px;
+		flex-shrink: 0;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
+	}
+
+	.modifier-glyph
+	{
+		opacity: 0;
+	}
+
+	.reroll-glyph
+	{
+		width: 22px;
+		height: 22px;
+		margin-right: 8px;
 	}
 
 	.modifier-description

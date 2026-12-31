@@ -29,6 +29,32 @@
 
 	private int PlayerCount => Manager?.PlayerCount ?? 0;
 
+	private readonly ControllerFocus _focus = new();
+
+	protected override void OnUpdate()
+	{
+		ControllerInput.UpdateCursor();
+		var targets = ControllerFocus.FindButtons(Panel)
+			.Where(target => !target.Panel.HasClass("is-disabled"))
+			.ToList();
+		var readyButton = targets.FirstOrDefault(target => target.Panel.HasClass("ready-button")).Panel;
+		foreach (var nameplate in Scene.GetAllComponents<LobbyPlayerNameplate>())
+		{
+			if (nameplate.TryGetKickTarget(out var kickTarget))
+			{
+				targets.Add(kickTarget);
+			}
+		}
+
+		_focus.Update(targets: targets, initial: readyButton);
+	}
+
+	protected override void OnDisabled()
+	{
+		base.OnDisabled();
+		ControllerInput.ReleaseCursor();
+	}
+
 	private void StartGame()
 	{
 		Manager?.StartGame();

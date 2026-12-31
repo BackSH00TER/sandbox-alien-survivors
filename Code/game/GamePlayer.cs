@@ -185,6 +185,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private const float MinimumAttackInterval = 0.05f;
 	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
 	private const float MinimumConvergeDistance = 40f;
+	private const float StickAimDistance = 300f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
 	private int _heardLevel;
@@ -197,6 +198,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private GameWeaponDefinition _attackWeapon;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
+	private Vector3 _stickAimOffset;
 
 	protected override void OnStart()
 	{
@@ -309,7 +311,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		PlayProgressSounds();
-		Mouse.Visibility = MouseVisibility.Visible;
+		ControllerInput.UpdateCursor();
 		Mouse.CursorType = IsRoundOver ? "default" : "none";
 		_hasAim = false;
 		if (IsRoundOver)
@@ -360,14 +362,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private void UpdateAim(CameraComponent camera)
 	{
 		// Aim on the plane bullets travel along.
-		var ray = camera.ScreenPixelToRay(Mouse.Position);
-		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
-		var hasPoint = PlayerAim.TryGetPoint(
-			rayOrigin: ray.Position,
-			rayDirection: ray.Forward,
-			height: aimHeight,
-			point: out var aimPoint
-		);
+		var hasPoint = ControllerInput.IsActive
+			? TryGetStickAimPoint(out var aimPoint)
+			: TryGetCursorAimPoint(camera, out aimPoint);
 		if (!hasPoint)
 		{
 			return;
@@ -397,6 +394,48 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		// independently from the legs while the player is moving.
 		var aimRotation = Rotation.FromYaw(yaw);
 		Controller.EyeAngles = aimRotation.Angles();
+	}
+
+	private bool TryGetCursorAimPoint(CameraComponent camera, out Vector3 aimPoint)
+	{
+		var ray = camera.ScreenPixelToRay(Mouse.Position);
+		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
+		return PlayerAim.TryGetPoint(
+			rayOrigin: ray.Position,
+			rayDirection: ray.Forward,
+			height: aimHeight,
+			point: out aimPoint
+		);
+	}
+
+	// Letting go of the stick keeps the last direction, so the player does not have to hold it to keep firing.
+	private bool TryGetStickAimPoint(out Vector3 aimPoint)
+	{
+		var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
+		var isAiming = PlayerAim.TryGetStickOffset(
+			stick: ControllerInput.RightStick,
+			cameraYaw: cameraRotation.Angles().yaw,
+			distance: StickAimDistance,
+			offset: out var offset
+		);
+		if (isAiming)
+		{
+			_stickAimOffset = offset;
+		}
+		else if (_stickAimOffset == Vector3.Zero)
+		{
+			_stickAimOffset = Rotation.FromYaw(Controller.EyeAngles.yaw).Forward * StickAimDistance;
+		}
+
+		aimPoint = WorldPosition + _stickAimOffset + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		return true;
+	}
+
+	/// <summary>Owner only. Gets the world position the player is aiming at.</summary>
+	public bool TryGetAimPoint(out Vector3 aimPoint)
+	{
+		aimPoint = _aimPoint;
+		return _hasAim;
 	}
 
 	private void UpdateAttack()
@@ -949,6 +988,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!IsProxy)
 		{
 			Mouse.CursorType = "default";
+			ControllerInput.ReleaseCursor();
 		}
 
 		if (!IsProxy && Controller.IsValid())

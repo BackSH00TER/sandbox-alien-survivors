@@ -95,6 +95,43 @@ internal static class PlayerAimTests
 		}
 	}
 
+	internal static void Stick()
+	{
+		var directions = new (Vector2 Stick, Vector3 Expected)[]
+		{
+			(new Vector2(0f, -1f), Vector3.Forward),
+			(new Vector2(0f, 1f), Vector3.Backward),
+			(new Vector2(1f, 0f), Vector3.Right),
+			(new Vector2(-0.6f, 0f), Vector3.Left)
+		};
+		foreach (var (stick, expected) in directions)
+		{
+			var found = PlayerAim.TryGetStickOffset(
+				stick: stick,
+				cameraYaw: 0f,
+				distance: 300f,
+				offset: out var offset
+			);
+			Check(found && (offset - expected * 300f).Length < 0.01f, $"Stick {stick} must aim {expected}, got {offset}.");
+		}
+
+		var foundRotated = PlayerAim.TryGetStickOffset(
+			stick: new Vector2(0f, -1f),
+			cameraYaw: 90f,
+			distance: 100f,
+			offset: out var rotated
+		);
+		Check(foundRotated && (rotated - Vector3.Left * 100f).Length < 0.01f, "Up on the stick must aim up the screen for any camera yaw.");
+
+		var foundResting = PlayerAim.TryGetStickOffset(
+			stick: new Vector2(0.2f, -0.2f),
+			cameraYaw: 0f,
+			distance: 300f,
+			offset: out _
+		);
+		Check(!foundResting, "A stick near the middle must not change the aim.");
+	}
+
 	internal static void VisualHeights()
 	{
 		Near(Height(0f), 14f);

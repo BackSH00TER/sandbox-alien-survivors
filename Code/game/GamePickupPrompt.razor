@@ -9,7 +9,14 @@
 		<div class="pickup-marker" style="left: @ScreenLeft; top: @ScreenTop;">
 			<div class="pickup-card">
 				<div class="pickup-action">
-					<div class="pickup-key">@_useBinding</div>
+					@if (Input.UsingController)
+					{
+						<ControllerGlyph class="pickup-glyph" Action="Use" />
+					}
+					else
+					{
+						<div class="pickup-key">@_useBinding</div>
+					}
 					<div class="pickup-label">PICK UP WEAPON</div>
 				</div>
 				<div class="pickup-name">@_weaponName</div>
