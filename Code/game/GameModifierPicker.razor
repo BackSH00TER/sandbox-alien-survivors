@@ -80,6 +80,7 @@
 {
 	private readonly ControllerFocus _focus = new();
 	private GamePlayer _player;
+	private int _focusedOfferId;
 
 	public override void Tick()
 	{
@@ -127,8 +128,22 @@
 		// The left stick is still moving the player, so cards use the bumpers, which leave both thumbs on the
 		// sticks, or the D-pad.
 		var buttons = ControllerFocus.FindButtons(this);
-		_focus.Update(targets: buttons, canUseStick: false);
 		var cards = buttons.Where(target => target.Panel.HasClass("modifier-card")).ToList();
+		// Each new set of cards starts on the center one. A highlight on the reroll button stays there, so
+		// pressing A again rerolls instead of unlocking a card.
+		var isRerollFocused = buttons.Except(cards).Any(target => target.Panel.HasClass(ControllerFocus.FocusClass));
+		if (_focusedOfferId != _player.ModifierOfferId && !isRerollFocused)
+		{
+			_focus.Clear();
+		}
+
+		_focusedOfferId = _player.ModifierOfferId;
+		var centerCard = cards.ElementAtOrDefault((cards.Count - 1) / 2).Panel;
+		_focus.Update(
+			targets: buttons,
+			initial: centerCard,
+			canUseStick: false
+		);
 		if (Input.Pressed("SlotNext"))
 		{
 			_focus.Cycle(targets: cards, step: 1);
