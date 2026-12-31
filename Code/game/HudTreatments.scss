@@ -1,0 +1,572 @@
+// The looks being compared with the hud_treatment console variable. "Current" has no rules here.
+// Rarity, category, armor and dice colors carry meaning, so no treatment changes them.
+
+// Visor: thin glowing lines and almost no filled boxes, like a helmet display.
+GameHUD.hud-visor
+{
+	.title
+	{
+		letter-spacing: 6px;
+		color: #7ff3ff;
+		text-shadow: 0 0 8px #00c8ff;
+	}
+
+	.armor, .reroll-dice
+	{
+		padding: 4px 12px;
+		background-color: #04222e80;
+		border-left: 3px solid #7ff3ff;
+		border-radius: 0;
+		letter-spacing: 2px;
+	}
+
+	.experience
+	{
+		height: 20px;
+		background-color: #04222ecc;
+		border: 1px solid #7ff3ff99;
+		border-radius: 0;
+
+		.fill
+		{
+			background-color: #1f8fa6;
+		}
+
+		.label
+		{
+			font-size: 14px;
+			letter-spacing: 2px;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			top: 22px;
+			height: 4px;
+			background-color: #7ff3ff4d;
+			border: 0;
+			border-radius: 0;
+		}
+
+		.past-track
+		{
+			background-color: #7ff3ff;
+			border-radius: 0;
+		}
+
+		.event-icon
+		{
+			color: #7ff3ff;
+			text-shadow: 0 0 8px #00c8ff;
+		}
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-color: #04222e80;
+		border-width: 1px;
+		border-radius: 27px;
+
+		.modifier-count
+		{
+			background-color: #04222e;
+			border-color: #7ff3ff;
+			border-radius: 11px;
+		}
+	}
+
+	GameGrenadeHud .grenade-box
+	{
+		background-color: #04222e80;
+		border: 1px solid #7ff3ff99;
+		border-radius: 0;
+	}
+
+	GameModifierPicker
+	{
+		.modifier-heading
+		{
+			letter-spacing: 6px;
+			text-transform: uppercase;
+			color: #7ff3ff;
+			text-shadow: 0 0 8px #00c8ff;
+		}
+
+		.modifier-card
+		{
+			background-color: #04222ed9;
+			border-width: 1px;
+			border-top-width: 4px;
+			border-radius: 0;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #0b4a5ee6;
+			}
+		}
+
+		.modifier-key
+		{
+			background-color: #0a3a4a99;
+			border-radius: 0;
+		}
+
+		.reroll-button
+		{
+			background-color: #04222ed9;
+			border-width: 1px;
+			border-radius: 0;
+			letter-spacing: 2px;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #0b4a5ee6;
+			}
+		}
+	}
+}
+
+// Arcade: big rounded shapes, thick outlines and saturated fills that read at a glance.
+GameHUD.hud-arcade
+{
+	.title
+	{
+		font-size: 34px;
+		color: #ffe14d;
+		text-shadow: 0 4px 0 #2b1055;
+	}
+
+	.armor, .reroll-dice
+	{
+		padding: 6px 18px;
+		background-color: #2b1055;
+		border: 3px solid #fff;
+		border-radius: 20px;
+		font-size: 20px;
+	}
+
+	.armor
+	{
+		bottom: 72px;
+	}
+
+	.reroll-dice
+	{
+		bottom: 122px;
+	}
+
+	.experience
+	{
+		height: 36px;
+		background-color: #2b1055;
+		border: 4px solid #fff;
+		border-radius: 18px;
+
+		.fill
+		{
+			background-color: #ff4fa3;
+		}
+
+		.label
+		{
+			font-size: 20px;
+			text-shadow: 0 2px 0 #2b1055;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			top: 14px;
+			height: 20px;
+			background-color: #2b1055;
+			border: 3px solid #fff;
+			border-radius: 10px;
+		}
+
+		.past-track
+		{
+			background-color: #ff4fa3;
+			border-radius: 7px 0 0 7px;
+		}
+
+		.event-icon
+		{
+			color: #ffe14d;
+		}
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-color: #2b1055;
+		border-width: 4px;
+		border-radius: 16px;
+
+		.modifier-count
+		{
+			background-color: #ffe14d;
+			border: 0;
+			border-radius: 11px;
+			color: #2b1055;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		bottom: 72px;
+
+		.grenade-box
+		{
+			background-color: #2b1055;
+			border: 3px solid #fff;
+			border-radius: 20px;
+		}
+	}
+
+	GameModifierPicker
+	{
+		bottom: 84px;
+
+		.modifier-heading
+		{
+			font-size: 36px;
+			color: #ffe14d;
+			text-shadow: 0 4px 0 #2b1055;
+		}
+
+		.modifier-card
+		{
+			background-color: #2b1055;
+			border-width: 5px;
+			border-radius: 20px;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #4a2288;
+			}
+		}
+
+		.modifier-key
+		{
+			background-color: #1b0838;
+			border-radius: 0 0 14px 14px;
+			font-size: 24px;
+		}
+
+		.reroll-button
+		{
+			border-width: 4px;
+			border-radius: 24px;
+			font-size: 18px;
+		}
+	}
+}
+
+// Minimal: no boxes, smaller readouts, and owned upgrades moved out of the middle of the screen.
+GameHUD.hud-minimal
+{
+	.title
+	{
+		top: 84px;
+		font-size: 18px;
+	}
+
+	.armor, .reroll-dice
+	{
+		left: 20px;
+		padding: 0;
+		background-color: transparent;
+		font-size: 16px;
+		text-shadow: 0 0 4px #000;
+	}
+
+	.armor
+	{
+		bottom: 32px;
+	}
+
+	.reroll-dice
+	{
+		bottom: 56px;
+	}
+
+	.experience
+	{
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 16px;
+		background-color: #00000080;
+		border: 0;
+		border-radius: 0;
+
+		.fill
+		{
+			background-color: #4de38a99;
+		}
+
+		.label
+		{
+			font-size: 11px;
+		}
+	}
+
+	GameTimeline
+	{
+		top: 16px;
+
+		.timeline-track
+		{
+			top: 23px;
+			height: 2px;
+			background-color: #ffffff66;
+			border: 0;
+		}
+
+		.past-track
+		{
+			background-color: #ffffff;
+		}
+
+		.event-icon
+		{
+			font-size: 24px;
+			color: #fff;
+		}
+
+		.tick-line
+		{
+			opacity: 0;
+		}
+	}
+
+	GameModifierInventory
+	{
+		top: 140px;
+		left: 20px;
+		right: auto;
+		width: 40px;
+		flex-direction: column;
+		justify-content: flex-start;
+		gap: 4px;
+
+		.modifier-item
+		{
+			width: 36px;
+			height: 36px;
+			background-color: transparent;
+			border: 0;
+			text-shadow: 0 0 4px #000;
+		}
+
+		.modifier-icon
+		{
+			font-size: 26px;
+		}
+
+		.modifier-count
+		{
+			min-width: 0;
+			height: 16px;
+			padding: 0;
+			background-color: transparent;
+			border: 0;
+			font-size: 13px;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		bottom: 28px;
+
+		.grenade-box
+		{
+			width: 84px;
+			height: 40px;
+			background-color: transparent;
+			border: 0;
+		}
+
+		.grenade-icon
+		{
+			width: 32px;
+			height: 32px;
+			margin-right: 8px;
+		}
+
+		.grenade-count
+		{
+			font-size: 22px;
+			text-shadow: 0 0 4px #000;
+		}
+	}
+
+	GameModifierPicker
+	{
+		bottom: 40px;
+
+		.modifier-heading
+		{
+			font-size: 18px;
+		}
+
+		.modifier-card
+		{
+			width: 220px;
+			background-color: #0c0e12e6;
+			border-width: 0;
+			border-bottom-width: 3px;
+			border-radius: 0;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #2a303ae6;
+			}
+		}
+
+		.modifier-key
+		{
+			background-color: transparent;
+			border-top-width: 0;
+			border-radius: 0;
+		}
+
+		.reroll-button
+		{
+			background-color: #0c0e12e6;
+			border-width: 0;
+			border-radius: 0;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #2a303ae6;
+			}
+		}
+	}
+}
+
+// Quarantine: printed warning labels, with black type on hazard yellow for the headings.
+GameHUD.hud-quarantine
+{
+	.title
+	{
+		color: #ffc21a;
+		letter-spacing: 2px;
+		text-shadow: 0 2px 0 #000;
+	}
+
+	.armor, .reroll-dice
+	{
+		background-color: #17150f;
+		border-left: 8px solid #ffc21a;
+		border-radius: 0;
+		text-transform: uppercase;
+	}
+
+	.experience
+	{
+		height: 26px;
+		background-color: #17150f;
+		border: 3px solid #ffc21a;
+		border-radius: 0;
+
+		.fill
+		{
+			background-color: #b8860b;
+		}
+
+		.label
+		{
+			letter-spacing: 2px;
+			text-transform: uppercase;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			background-color: #17150f;
+			border: 2px solid #ffc21a;
+			border-radius: 0;
+		}
+
+		.past-track
+		{
+			background-color: #ffc21a;
+			border-radius: 0;
+		}
+
+		.event-icon
+		{
+			color: #ffc21a;
+		}
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		background-color: #17150f;
+		border-radius: 0;
+
+		.modifier-count
+		{
+			background-color: #ffc21a;
+			border: 0;
+			border-radius: 0;
+			color: #17150f;
+		}
+	}
+
+	GameGrenadeHud .grenade-box
+	{
+		background-color: #17150f;
+		border: 2px solid #ffc21a;
+		border-radius: 0;
+	}
+
+	GameModifierPicker
+	{
+		.modifier-heading
+		{
+			padding: 4px 24px;
+			background-color: #ffc21a;
+			color: #17150f;
+			text-shadow: none;
+			text-transform: uppercase;
+			letter-spacing: 2px;
+		}
+
+		.modifier-card
+		{
+			background-color: #17150f;
+			border-width: 3px;
+			border-radius: 0;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #40381f;
+			}
+		}
+
+		.modifier-name
+		{
+			text-transform: uppercase;
+		}
+
+		.modifier-key
+		{
+			background-color: #2a261b;
+			border-radius: 0;
+		}
+
+		.reroll-button
+		{
+			border-width: 3px;
+			border-radius: 0;
+			text-transform: uppercase;
+		}
+	}
+}
