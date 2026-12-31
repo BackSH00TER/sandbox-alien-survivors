@@ -55,6 +55,8 @@ var tests = new (string Name, Action Run)[]
 	("invalid shot rolls are rejected", ShotModifierTests.Invalid),
 	("critical chance progression and bullet damage are captured once", ShotModifierTests.CriticalHits),
 	("critical effects preserve fire ticks, spread and shock chains", ShotModifierTests.CriticalEffects),
+	("loot catalog is rebuilt when code reloads", LootCatalogTests.RebuiltOnReload),
+	("pickup text shows what was really gained", LootCatalogTests.PopupTexts),
 	("pickup bonuses use scaled amounts and armor capacity", LootCatalogTests.Bonuses),
 	("invalid modifier draws and IDs are rejected", ModifierCatalogTests.Invalid),
 	("vacuum range scales, caps and uses common rarity", Vacuum),
@@ -156,6 +158,8 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history continues on a new host with matching totals", StatHistoryTests.Restore),
 	("rejoining players get back every synced progress value", RoundStateTests.PlayerRecord),
+	("timeline markers never overlap or lose a moment", TimelineClusterTests.Spacing),
+	("a death leads its timeline marker and absorbs the revive", TimelineClusterTests.Deaths),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))

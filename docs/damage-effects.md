@@ -119,8 +119,9 @@ Healing stays capped at maximum health and does not revive dead players.
 Player health text displays whole numbers, rounded down; fractional health and
 regeneration remain unchanged internally, and the health bar still fills smoothly.
 Better Medicine affects pickups only, not regeneration, Vitality, or revives.
-Armor eligibility and collection both use the boosted, rounded amount and reject
-integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 8.
+Players can hold up to 50 armor (`GamePlayer.MaxArmor`), however many Armor Salvager
+picks they have. A pickup only fills what is missing, and players at the cap leave
+armor for teammates. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
 their settings for its lifetime. Splash deals 100% of that bullet's damage by
@@ -312,7 +313,8 @@ Health, armor, reroll dice and flare drops also use the XP magnet's 150-unit bas
 attraction range and proximity-based movement speed. Vacuum upgrades increase this
 range by 50% per rank, up to 375 units at rank three, just like XP. Loot only moves
 toward active, living players with line of sight; its existing contact collection
-rules still apply. Attraction and contact collection share eligibility checks:
+rules still apply. Only the world blocks that line: enemies, corpses, teammates,
+crates and dropships do not. Attraction and contact collection share eligibility checks:
 full-health players do not attract health, flares stay put while nobody is dead,
 and armor/dice are not attracted to players whose counters are full.
 Health drops can still move toward another nearby injured player.
@@ -386,9 +388,8 @@ the probability of at least one armor pickup in a multi-item crate. Supply crate
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
 the separate `RollWeapon` pool (one third each for rifle, shotgun and baseball bat, no armor or flares).
 Normal enemies drop XP only; explicit dropship reward counts and debug-spawned
-armor bypass the random supply draw and remain unchanged. Armor remains
-uncapped for gameplay, subject to integer capacity and the existing boosted
-pickup eligibility checks; ineligible pickups are not rerolled into other items.
+armor bypass the random supply draw and remain unchanged. Armor from every source
+stops at the player's armor cap; ineligible pickups are not rerolled into other items.
 Deterministic tests enumerate roll midpoints and check adjacent floating-point
 boundaries, flare priority, weapon exclusion and unchanged collection capacity.
 
@@ -402,6 +403,11 @@ engine. `GamePlayer` implements the contract using its existing health, armor,
 dice and revive-flare operations. Pickups retain host, round-state, range and
 line-of-sight checks and only disappear after successful effect application.
 Each armor pickup grants 5 armor points and is displayed as `Armor +5`.
+Collecting an item shows short text above the player, such as `+5 Armor` or `+1 Reroll`.
+Only the player who collected it sees it. It shows what was really gained, after
+bonuses and caps, and items collected together stack as separate lines. Weapons
+have no text because the pickup prompt already names them. New consumables need a
+`PopupLabel`, plus `GetHeld` if they have an amount.
 The display name for weapons still comes from
 their actual weapon resource. To add an item using an existing effect, append a
 stable ID to `LootKind` and add a catalog entry with its settings and visual parts.

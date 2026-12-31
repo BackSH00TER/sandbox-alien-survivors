@@ -66,17 +66,15 @@ internal static class LootCatalogTests
 		var armor = GameLootCatalog.Get(LootKind.Armor);
 		Check(condition: armor.Collect(collector, armor.Amount) && collector.Armor == 5, message: "An armor pickup must grant five points from zero.");
 		Check(condition: armor.Collect(collector, armor.Amount) && collector.Armor == 10, message: "Another armor pickup must add five more points.");
-		collector.Armor = int.MaxValue - 4;
-		Check(condition: !armor.CanCollect(collector, armor.Amount), message: "Armor eligibility must reject capacity below five points.");
+		collector.Armor = collector.MaxArmor - 2;
+		Check(armor.CanCollect(collector, armor.Amount), "Players just below the armor cap must still be eligible.");
+		Check(armor.Collect(collector, armor.Amount) && collector.Armor == collector.MaxArmor, "Armor must fill up to the cap and never past it.");
 		var effectCalls = collector.EffectCalls;
-		var collectedArmor = armor.Collect(collector, armor.Amount);
-		Check(condition: !collectedArmor, message: "Direct armor collection must also reject capacity below five points.");
-		Check(condition: collector.Armor == int.MaxValue - 4 && collector.EffectCalls == effectCalls, message: "Rejected armor must not change the counter or apply an effect.");
-		collector.Armor = int.MaxValue;
-		Check(!armor.CanCollect(collector, armor.Amount), "Armor eligibility must reject counter overflow.");
-		collector.Armor = int.MaxValue - armor.Amount;
-		Check(armor.CanCollect(collector, armor.Amount), "Exact remaining armor capacity must be eligible.");
-		Check(armor.Collect(collector, armor.Amount) && collector.Armor == int.MaxValue, "Armor callback must forward the configured amount.");
+		Check(!armor.CanCollect(collector, armor.Amount), "Players at the armor cap must leave armor for teammates.");
+		Check(!armor.Collect(collector, armor.Amount), "Direct collection must also reject armor at the cap.");
+		collector.Armor = collector.MaxArmor + 1;
+		Check(!armor.CanCollect(collector, armor.Amount) && !armor.Collect(collector, armor.Amount), "Armor above the cap must be rejected.");
+		Check(collector.Armor == collector.MaxArmor + 1 && collector.EffectCalls == effectCalls, "Rejected armor must not change the counter or apply an effect.");
 
 		var dice = GameLootCatalog.Get(LootKind.RerollDice);
 		collector.RerollDice = int.MaxValue;
@@ -111,6 +109,47 @@ internal static class LootCatalogTests
 		}
 	}
 
+	// A code reload can attach carried-over callbacks to the wrong items, which made dice give armor.
+	internal static void RebuiltOnReload()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+		var itemFields = typeof(GameLootCatalog).GetFields(flags)
+			.Where(field => field.FieldType.ToString().Contains(nameof(LootDefinition)))
+			.ToArray();
+		Check(itemFields.Length >= 4, "The check must find the item list and its lookups.");
+		foreach (var field in itemFields)
+		{
+			var isSkipped = field.IsDefined(attributeType: typeof(Sandbox.SkipHotloadAttribute), inherit: false);
+			Check(isSkipped, $"{field.Name} must be rebuilt when code reloads.");
+		}
+	}
+
+	internal static void PopupTexts()
+	{
+		string Collected(TestCollector collector, LootKind kind)
+		{
+			var item = GameLootCatalog.Get(kind);
+			var before = item.GetHeld?.Invoke(collector) ?? 0f;
+			Check(item.Collect(collector, item.Amount), $"{kind} must collect.");
+			var after = item.GetHeld?.Invoke(collector) ?? 0f;
+			return GameLootCatalog.PopupText(definition: item, gained: after - before);
+		}
+
+		var collector = new TestCollector { Health = 40f, HasDeadTeammate = true };
+		Check(Collected(collector, LootKind.Health) == "+50 Health", "Health text must show the healing.");
+		Check(Collected(collector, LootKind.Health) == "+10 Health", "Health text must show only what was missing.");
+		Check(Collected(collector, LootKind.RerollDice) == "+1 Reroll", "Dice text must show one reroll.");
+		Check(collector.Armor == 0, "Dice must never give armor.");
+		Check(Collected(collector, LootKind.SentryKit) == "+1 Sentry Kit" && collector.HasSentryKit,
+			"Sentry collection must show its actual one-kit gain through the shared pickup text.");
+		Check(Collected(collector, LootKind.Armor) == "+5 Armor", "Armor text must show the base amount.");
+		collector.Armor = collector.MaxArmor - 2;
+		Check(Collected(collector, LootKind.Armor) == "+2 Armor", "Armor text must show only what fit under the cap.");
+		Check(Collected(collector, LootKind.Flare) == "Flare fired", "Flares have no amount to show.");
+		collector.Health = 99.9f;
+		Check(Collected(collector, LootKind.Health) == "+1 Health", "Tiny amounts must not show as zero.");
+	}
+
 	internal static void Bonuses()
 	{
 		var collector = new TestCollector
@@ -128,14 +167,11 @@ internal static class LootCatalogTests
 
 		var armor = GameLootCatalog.Get(LootKind.Armor);
 		Check(armor.Collect(collector, armor.Amount) && collector.Armor == 7, "One armor pick must round 6.25 up to seven.");
-		collector.Armor = int.MaxValue - 6;
-		Check(!armor.CanCollect(collector, armor.Amount), "Eligibility must use boosted armor, not the base five.");
-		Check(!armor.Collect(collector, armor.Amount), "Direct collection must also reject boosted overflow.");
-		collector.Armor = int.MaxValue - 7;
-		Check(armor.CanCollect(collector, armor.Amount), "Exact boosted capacity must be eligible.");
-		Check(armor.Collect(collector, armor.Amount) && collector.Armor == int.MaxValue, "Exact boosted capacity must collect.");
+		collector.Armor = collector.MaxArmor - 6;
+		Check(armor.Collect(collector, armor.Amount) && collector.Armor == collector.MaxArmor, "Boosted armor must stop at the cap.");
+		collector.Armor = 0;
 		collector.ArmorPickupMultiplier = float.MaxValue;
-		Check(!armor.CanCollect(collector, armor.Amount), "Amounts beyond integer capacity must be rejected before casting.");
+		Check(armor.Collect(collector, armor.Amount) && collector.Armor == collector.MaxArmor, "Amounts beyond integer capacity must be limited to the cap before casting.");
 	}
 
 	internal static void Drops()
@@ -383,6 +419,7 @@ internal static class LootCatalogTests
 		public float Health { get; set; } = 100f;
 		public float MaxHealth { get; set; } = 100f;
 		public int Armor { get; set; }
+		public int MaxArmor { get; set; } = 50;
 		public int RerollDice { get; set; }
 		public float HealthPickupMultiplier { get; set; } = 1f;
 		public float ArmorPickupMultiplier { get; set; } = 1f;
