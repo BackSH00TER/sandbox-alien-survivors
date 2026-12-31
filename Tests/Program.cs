@@ -10,6 +10,7 @@ var tests = new (string Name, Action Run)[]
 	("stat submission upgrades revival and single-run level checkpoints without replay", StatSubmissionTests.RevivalsAndLevels),
 	("stat submission rejects invalid revival totals and levels", StatSubmissionTests.InvalidProgress),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
+	("teammate indicators and objective arrows handle projections clamped to the edge", TeammateIndicatorTests.ClampedProjection),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
 	("teammate indicators handle behind-camera and camera-plane targets", TeammateIndicatorTests.BehindCamera),

@@ -8,8 +8,8 @@ internal static class TeammateIndicatorTests
 		foreach (var screenPosition in new[]
 		{
 			new Vector2(0.5f, 0.5f),
-			new Vector2(0f, 0f),
-			new Vector2(1f, 1f),
+			new Vector2(0.001f, 0.001f),
+			new Vector2(0.999f, 0.999f),
 			new Vector2(0.999f, 0.001f)
 		})
 		{
@@ -19,7 +19,39 @@ internal static class TeammateIndicatorTests
 				viewportSize: new Vector2(1920f, 1080f),
 				isInFront: true
 			);
-			Check(placement == null, "Visible teammates, including viewport boundaries, must not have edge indicators.");
+			Check(placement == null, "Visible teammates, including near the viewport edge, must not have edge indicators.");
+		}
+	}
+
+	public static void ClampedProjection()
+	{
+		// Measured in game: the engine reports offscreen targets in front of the camera as clamped to the edge.
+		var viewport = new Vector2(1280f, 720f);
+		foreach (var (screenPosition, cameraDirection) in new[]
+		{
+			(new Vector2(0.568f, 0f), new Vector2(9f, -100f)),
+			(new Vector2(0f, 0.846f), new Vector2(-100f, 8f)),
+			(new Vector2(1f, 1f), new Vector2(100f, 20f))
+		})
+		{
+			float expectedAngle = MathF.Atan2(cameraDirection.y, cameraDirection.x) * 180f / MathF.PI;
+			var teammate = ScreenIndicatorLayout.Calculate(
+				screenPosition: screenPosition,
+				cameraDirection: cameraDirection,
+				viewportSize: viewport,
+				isInFront: true
+			);
+			Check(teammate.HasValue, "A teammate clamped to the viewport edge is offscreen and needs an indicator.");
+			Near(teammate.Value.ArrowAngle, expectedAngle);
+
+			var objective = ObjectiveMarkerLayout.Calculate(
+				screenPosition: screenPosition,
+				cameraDirection: cameraDirection,
+				viewportSize: viewport,
+				isInFront: true
+			);
+			Check(objective.HasValue, "An offscreen objective needs an arrow.");
+			Near(objective.Value.ArrowAngle, expectedAngle);
 		}
 	}
 

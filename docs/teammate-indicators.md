@@ -24,7 +24,9 @@ The 48 UI-pixel inset keeps the 76-pixel avatar/arrow assembly inside normal
 viewports. Pixel-space direction preserves arrow angles on ultrawide and portrait
 displays. The inset scales down for tiny/minimized windows. Behind-camera and
 camera-plane targets use camera-space right/up instead of mirrored/singular
-perspective projection; exactly behind falls back to the bottom edge.
+perspective projection; exactly behind falls back to the bottom edge. The engine
+clamps the projection of offscreen targets to exactly the viewport edge, so a target
+on the edge counts as offscreen and also uses camera-space right/up.
 
 ## Validation
 

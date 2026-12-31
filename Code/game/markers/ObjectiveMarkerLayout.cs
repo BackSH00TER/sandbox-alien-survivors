@@ -33,8 +33,12 @@ internal static class ObjectiveMarkerLayout
 			return new ScreenIndicatorPlacement(position, fitsAbove ? 90f : -90f);
 		}
 
-		// Behind-camera perspective is mirrored and becomes singular at the camera plane.
-		var direction = isInFront && hasProjection ? offset : cameraDirection;
+		var direction = ScreenIndicatorLayout.DirectionToTarget(
+			screenPosition: screenPosition,
+			cameraDirection: cameraDirection,
+			viewportSize: viewportSize,
+			isInFront: isInFront
+		);
 		if (!IsFinite(direction))
 		{
 			return null;

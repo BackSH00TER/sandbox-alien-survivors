@@ -19,18 +19,17 @@ internal static class ScreenIndicatorLayout
 			return null;
 		}
 
-		bool hasProjection = IsFinite(screenPosition);
-		if (isInFront && hasProjection
-			&& screenPosition.x >= 0f && screenPosition.x <= 1f
-			&& screenPosition.y >= 0f && screenPosition.y <= 1f)
+		if (isInFront && IsInsideViewport(screenPosition))
 		{
 			return null;
 		}
 
-		// Behind-camera perspective projection is mirrored. Use camera-space right/up instead.
-		Vector2 direction = isInFront && hasProjection
-			? new Vector2((screenPosition.x - 0.5f) * viewportSize.x, (screenPosition.y - 0.5f) * viewportSize.y)
-			: cameraDirection;
+		Vector2 direction = DirectionToTarget(
+			screenPosition: screenPosition,
+			cameraDirection: cameraDirection,
+			viewportSize: viewportSize,
+			isInFront: isInFront
+		);
 		if (!IsFinite(direction))
 		{
 			return null;
@@ -47,6 +46,30 @@ internal static class ScreenIndicatorLayout
 			viewportSize: viewportSize,
 			edgeInset: new Vector2(inset, inset)
 		);
+	}
+
+	/// <summary>Pixel-space direction from the screen center to a target that may be offscreen or behind the camera.</summary>
+	public static Vector2 DirectionToTarget(
+		Vector2 screenPosition,
+		Vector2 cameraDirection,
+		Vector2 viewportSize,
+		bool isInFront
+	)
+	{
+		// Behind-camera perspective projection is mirrored. Use camera-space right/up instead.
+		if (!isInFront || !IsFinite(screenPosition))
+		{
+			return cameraDirection;
+		}
+
+		// The engine clamps offscreen projections to the viewport edge, which bends their direction.
+		bool hasCameraDirection = IsFinite(cameraDirection) && cameraDirection != Vector2.Zero;
+		if (hasCameraDirection && !IsInsideViewport(screenPosition))
+		{
+			return cameraDirection;
+		}
+
+		return (screenPosition - new Vector2(0.5f, 0.5f)) * viewportSize;
 	}
 
 	public static ScreenIndicatorPlacement? ClampToEdge(
@@ -79,6 +102,13 @@ internal static class ScreenIndicatorLayout
 		);
 		float angle = MathF.Atan2(direction.y, direction.x) * 180f / MathF.PI;
 		return new ScreenIndicatorPlacement(position, angle);
+	}
+
+	// Exactly on the edge counts as outside because that is where the engine clamps offscreen projections.
+	private static bool IsInsideViewport(Vector2 screenPosition)
+	{
+		return screenPosition.x > 0f && screenPosition.x < 1f
+			&& screenPosition.y > 0f && screenPosition.y < 1f;
 	}
 
 	private static bool IsFinite(Vector2 value)
