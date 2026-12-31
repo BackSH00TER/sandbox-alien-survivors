@@ -1,13 +1,14 @@
 GameModifierInventory
 {
-	// Down the right edge, above the equipment slots. Extra columns grow toward the middle.
+	// From the top right corner down, stopping above the equipment slots. Extra columns grow toward the middle. Tiles use
+	// the same panel, corners, borders and highlight as the upgrade cards.
 	position: absolute;
-	top: 90px;
+	top: 24px;
 	right: 24px;
 	bottom: 150px;
 	flex-direction: column;
 	flex-wrap: wrap-reverse;
-	justify-content: center;
+	justify-content: flex-start;
 	align-content: flex-start;
 	gap: 8px;
 	pointer-events: none;
@@ -21,21 +22,39 @@ GameModifierInventory
 		height: 46px;
 		align-items: center;
 		justify-content: center;
-		background-color: #04222e99;
-		border: 1px solid #7ff3ff;
-		border-radius: 23px;
+		background-color: #04222ed9;
+		border: 1px solid #7ff3ff99;
+		border-top: 3px solid #c4cbd4;
 		transition: transform 0.15s ease-out;
 
 		&.offered
 		{
-			border-width: 2px;
-			transform: scale( 1.2 );
+			background-color: #0b4a5e;
+			transform: scale( 1.1 );
+		}
+
+		&.rarity-Uncommon
+		{
+			border-top-color: #4dff8c;
+		}
+
+		&.rarity-Rare
+		{
+			border-top-color: #4080ff;
+		}
+
+		&.rarity-Epic
+		{
+			border-top-color: #bf4dff;
+		}
+
+		&.rarity-Legendary
+		{
+			border-top-color: #ffd933;
 		}
 
 		&.category-Health
 		{
-			border-color: #7df0a5;
-
 			.modifier-icon
 			{
 				color: #7df0a5;
@@ -44,8 +63,6 @@ GameModifierInventory
 
 		&.category-Fire
 		{
-			border-color: #ff9a42;
-
 			.modifier-icon
 			{
 				color: #ff9a42;
@@ -54,8 +71,6 @@ GameModifierInventory
 
 		&.category-Lightning
 		{
-			border-color: #9ce8ff;
-
 			.modifier-icon
 			{
 				color: #9ce8ff;
@@ -64,8 +79,6 @@ GameModifierInventory
 
 		&.category-Critical
 		{
-			border-color: #fff4a8;
-
 			.modifier-icon
 			{
 				color: #fff4a8;
@@ -92,7 +105,6 @@ GameModifierInventory
 		justify-content: center;
 		background-color: #04222e;
 		border: 1px solid #7ff3ff99;
-		border-radius: 10px;
 		font-family: Oxanium;
 		font-size: 13px;
 		color: #fff;

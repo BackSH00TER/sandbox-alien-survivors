@@ -10,7 +10,7 @@
 		int stacks = StacksOf(modifier);
 		if (stacks > 0)
 		{
-			<div class="modifier-item category-@definition.Category @(IsOffered(modifier) ? "offered" : "")" tooltip="@($"{definition.Name}: {definition.Description}")">
+			<div class="modifier-item rarity-@definition.Rarity category-@definition.Category @(IsOffered(modifier) ? "offered" : "")" tooltip="@($"{definition.Name}: {definition.Description}")">
 				<div class="modifier-icon">@definition.Icon</div>
 				<div class="modifier-count">@stacks</div>
 			</div>

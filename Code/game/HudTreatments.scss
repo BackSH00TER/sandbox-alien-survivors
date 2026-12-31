@@ -255,16 +255,6 @@ GameHUD.hud-scanline
 		opacity: 0.35;
 	}
 
-	GameModifierInventory .modifier-item
-	{
-		border-radius: 0;
-
-		.modifier-count
-		{
-			border-radius: 0;
-		}
-	}
-
 	GameModifierPicker
 	{
 		.modifier-pips
@@ -322,8 +312,14 @@ GameHUD.hud-depth
 
 	GameModifierInventory .modifier-item
 	{
-		background-color: #0a3240e6;
+		background-image: linear-gradient( to bottom, #124757, #04222e );
+		border-radius: 6px;
 		box-shadow: 0 6px 12px #000000b3;
+
+		&.offered
+		{
+			background-image: linear-gradient( to bottom, #1c6a80, #0a3a4a );
+		}
 	}
 
 	GameModifierPicker
@@ -434,6 +430,7 @@ GameHUD.hud-neon
 		.category-Other
 		{
 			border-width: 2px;
+			border-color: #7ff3ff;
 			box-shadow: 0 0 10px #7ff3ff99;
 
 			&.offered
@@ -451,6 +448,7 @@ GameHUD.hud-neon
 		.category-Health
 		{
 			border-width: 2px;
+			border-color: #7df0a5;
 			box-shadow: 0 0 10px #7df0a599;
 
 			&.offered
@@ -468,6 +466,7 @@ GameHUD.hud-neon
 		.category-Fire
 		{
 			border-width: 2px;
+			border-color: #ff9a42;
 			box-shadow: 0 0 10px #ff9a4299;
 
 			&.offered
@@ -485,6 +484,7 @@ GameHUD.hud-neon
 		.category-Lightning
 		{
 			border-width: 2px;
+			border-color: #9ce8ff;
 			box-shadow: 0 0 10px #9ce8ff99;
 
 			&.offered
@@ -502,6 +502,7 @@ GameHUD.hud-neon
 		.category-Critical
 		{
 			border-width: 2px;
+			border-color: #fff4a8;
 			box-shadow: 0 0 10px #fff4a899;
 
 			&.offered
@@ -519,6 +520,7 @@ GameHUD.hud-neon
 		.category-Base
 		{
 			border-width: 2px;
+			border-color: #7ff3ff;
 			box-shadow: 0 0 10px #7ff3ff99;
 
 			&.offered
@@ -899,14 +901,37 @@ GameHUD.hud-familiar
 		.modifier-item
 		{
 			background-color: #101218e6;
-			border-width: 2px;
+			border: 2px solid #c4cbd4;
 			border-radius: 6px;
+
+			&.offered
+			{
+				background-color: #303844;
+			}
+
+			&.rarity-Uncommon
+			{
+				border-color: #4dff8c;
+			}
+
+			&.rarity-Rare
+			{
+				border-color: #4080ff;
+			}
+
+			&.rarity-Epic
+			{
+				border-color: #bf4dff;
+			}
+
+			&.rarity-Legendary
+			{
+				border-color: #ffd933;
+			}
 		}
 
 		.category-Base, .category-Other
 		{
-			border-color: #c4cbd4;
-
 			.modifier-icon
 			{
 				color: #c4cbd4;
@@ -1068,6 +1093,26 @@ GameHUD.hud-polished
 	GameModifierInventory .modifier-item
 	{
 		box-shadow: 0 4px 8px #00000099;
+
+		&.rarity-Common.category-Health
+		{
+			border-color: #7df0a5;
+		}
+
+		&.rarity-Common.category-Fire
+		{
+			border-color: #ff9a42;
+		}
+
+		&.rarity-Common.category-Lightning
+		{
+			border-color: #9ce8ff;
+		}
+
+		&.rarity-Common.category-Critical
+		{
+			border-color: #fff4a8;
+		}
 	}
 
 	GameModifierPicker
@@ -1239,20 +1284,39 @@ GameHUD.hud-blend
 	{
 		.modifier-item
 		{
-			border-width: 1px;
+			background-color: #181d25e6;
+			border: 1px solid #7ff3ff99;
 			box-shadow: 0 0 8px #7ff3ff33;
 
 			&.offered
 			{
-				border-width: 2px;
+				background-color: #24404d;
 				box-shadow: 0 0 14px #7ff3ff99;
+			}
+
+			&.rarity-Uncommon
+			{
+				border-color: #4dff8c;
+			}
+
+			&.rarity-Rare
+			{
+				border-color: #4080ff;
+			}
+
+			&.rarity-Epic
+			{
+				border-color: #bf4dff;
+			}
+
+			&.rarity-Legendary
+			{
+				border-color: #ffd933;
 			}
 		}
 
 		.category-Base, .category-Other
 		{
-			border-color: #7ff3ff;
-
 			.modifier-icon
 			{
 				color: #7ff3ff;
@@ -1394,7 +1458,8 @@ GameHUD.hud-detailed GameModifierPicker
 	.modifier-rarity
 	{
 		position: absolute;
-		right: 0;
+		top: 49px;
+		right: 14px;
 	}
 
 	.modifier-name
@@ -1460,5 +1525,517 @@ GameHUD.hud-detailed GameModifierPicker
 	.rarity-Legendary .modifier-rarity
 	{
 		color: #ffd933;
+	}
+}
+
+// Shared by the four Blend iterations: progress squares, a large faded icon behind the text, and the rarity as a label
+// and border color. Each iteration then places these differently and handles the level text its own way.
+GameHUD.hud-blendicon GameModifierPicker
+{
+	.modifier-card
+	{
+		height: 186px;
+		padding-top: 42px;
+		border-width: 2px;
+
+		&.rarity-Common
+		{
+			border-color: #c4cbd4;
+			box-shadow: 0 0 14px #c4cbd440;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #c4cbd4b3;
+			}
+
+			&.controller-focus
+			{
+				border-color: #fff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #c4cbd480;
+			}
+
+			.modifier-rarity
+			{
+				color: #c4cbd4;
+			}
+		}
+
+		&.rarity-Uncommon
+		{
+			border-color: #4dff8c;
+			box-shadow: 0 0 14px #4dff8c40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #4dff8cb3;
+			}
+
+			&.controller-focus
+			{
+				border-color: #fff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #4dff8c80;
+			}
+
+			.modifier-rarity
+			{
+				color: #4dff8c;
+			}
+		}
+
+		&.rarity-Rare
+		{
+			border-color: #4080ff;
+			box-shadow: 0 0 14px #4080ff40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #4080ffb3;
+			}
+
+			&.controller-focus
+			{
+				border-color: #fff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #4080ff80;
+			}
+
+			.modifier-rarity
+			{
+				color: #4080ff;
+			}
+		}
+
+		&.rarity-Epic
+		{
+			border-color: #bf4dff;
+			box-shadow: 0 0 14px #bf4dff40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #bf4dffb3;
+			}
+
+			&.controller-focus
+			{
+				border-color: #fff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #bf4dff80;
+			}
+
+			.modifier-rarity
+			{
+				color: #bf4dff;
+			}
+		}
+
+		&.rarity-Legendary
+		{
+			border-color: #ffd933;
+			box-shadow: 0 0 14px #ffd93340;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #ffd933b3;
+			}
+
+			&.controller-focus
+			{
+				border-color: #fff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #ffd93380;
+			}
+
+			.modifier-rarity
+			{
+				color: #ffd933;
+			}
+		}
+	}
+
+	// Clips the icon to the card without clipping labels that sit on the card's edge.
+	.modifier-type
+	{
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 30px;
+		left: 0;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+	}
+
+	.modifier-icon
+	{
+		font-size: 140px;
+		opacity: 0.07;
+	}
+
+	.modifier-rarity
+	{
+		display: flex;
+		position: absolute;
+		top: 9px;
+		left: 10px;
+		font-size: 12px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+	}
+
+	.modifier-name
+	{
+		font-size: 16px;
+	}
+
+	.modifier-stat
+	{
+		margin-top: 4px;
+	}
+
+	.stat-before
+	{
+		font-size: 18px;
+	}
+
+	.stat-after
+	{
+		font-size: 35px;
+		line-height: 40px;
+	}
+
+	.modifier-pips
+	{
+		top: 12px;
+		opacity: 1;
+	}
+
+	.pip
+	{
+		width: 9px;
+		height: 9px;
+		border-color: #7ff3ff99;
+		border-radius: 0;
+
+		&.filled
+		{
+			background-color: #7ff3ff;
+		}
+
+		&.next
+		{
+			border-color: #fff;
+		}
+	}
+}
+
+// Acquired upgrades take the same rarity border and glow as the cards.
+GameHUD.hud-blendicon GameModifierInventory .modifier-item
+{
+	border-width: 2px;
+
+	&.rarity-Common
+	{
+		border-color: #c4cbd4;
+		box-shadow: 0 0 8px #c4cbd433;
+
+		&.offered
+		{
+			box-shadow: 0 0 14px #c4cbd4b3;
+		}
+	}
+
+	&.rarity-Uncommon
+	{
+		border-color: #4dff8c;
+		box-shadow: 0 0 8px #4dff8c33;
+
+		&.offered
+		{
+			box-shadow: 0 0 14px #4dff8cb3;
+		}
+	}
+
+	&.rarity-Rare
+	{
+		border-color: #4080ff;
+		box-shadow: 0 0 8px #4080ff33;
+
+		&.offered
+		{
+			box-shadow: 0 0 14px #4080ffb3;
+		}
+	}
+
+	&.rarity-Epic
+	{
+		border-color: #bf4dff;
+		box-shadow: 0 0 8px #bf4dff33;
+
+		&.offered
+		{
+			box-shadow: 0 0 14px #bf4dffb3;
+		}
+	}
+
+	&.rarity-Legendary
+	{
+		border-color: #ffd933;
+		box-shadow: 0 0 8px #ffd93333;
+
+		&.offered
+		{
+			box-shadow: 0 0 14px #ffd933b3;
+		}
+	}
+}
+
+// Corner: rarity and squares share the top line, and the level text is gone. Owned cue: filled squares alone.
+GameHUD.hud-blendcorner GameModifierPicker
+{
+	.modifier-rank
+	{
+		display: none;
+	}
+}
+
+// Level: keeps the level tag on the top edge for comparison, with a matching outlined tag on new upgrades. The icon runs
+// off the lower right corner.
+GameHUD.hud-blendlevel GameModifierPicker
+{
+	.modifier-type
+	{
+		align-items: flex-end;
+		justify-content: flex-end;
+	}
+
+	.modifier-icon
+	{
+		margin-right: -34px;
+		margin-bottom: -34px;
+		font-size: 150px;
+		opacity: 0.09;
+	}
+
+	.new .modifier-rank
+	{
+		top: -13px;
+		left: 56px;
+		right: 56px;
+		height: 24px;
+		justify-content: center;
+		background-color: #181d25;
+		border: 1px solid #7ff3ff99;
+		border-radius: 12px;
+	}
+
+	.rank-new
+	{
+		color: #7ff3ff;
+	}
+
+	.modifier-rarity
+	{
+		top: 14px;
+	}
+
+	.modifier-pips
+	{
+		top: 17px;
+	}
+}
+
+// Strip: the rarity is a filled tag on the top edge, and the squares become a wide bar above the key. No level text.
+// Owned cue: lit segments.
+GameHUD.hud-blendstrip GameModifierPicker
+{
+	.modifier-card
+	{
+		padding-top: 22px;
+
+		&.rarity-Common .modifier-rarity
+		{
+			background-color: #c4cbd4;
+			color: #101218;
+		}
+
+		&.rarity-Uncommon .modifier-rarity
+		{
+			background-color: #4dff8c;
+			color: #101218;
+		}
+
+		&.rarity-Rare .modifier-rarity
+		{
+			background-color: #4080ff;
+			color: #101218;
+		}
+
+		&.rarity-Epic .modifier-rarity
+		{
+			background-color: #bf4dff;
+			color: #101218;
+		}
+
+		&.rarity-Legendary .modifier-rarity
+		{
+			background-color: #ffd933;
+			color: #101218;
+		}
+	}
+
+	.modifier-rank
+	{
+		display: none;
+	}
+
+	.modifier-rarity
+	{
+		top: -13px;
+		left: 38px;
+		right: 38px;
+		height: 24px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 12px;
+	}
+
+	.modifier-pips
+	{
+		top: 134px;
+		left: 12px;
+		right: 12px;
+		justify-content: center;
+		gap: 5px;
+	}
+
+	.pip
+	{
+		flex-grow: 1;
+		max-width: 34px;
+		height: 10px;
+
+		&.filled
+		{
+			box-shadow: 0 0 8px #7ff3ff80;
+		}
+	}
+}
+
+// Banner: a header filled with the rarity color holds the label and squares. The icon runs off the lower left corner, and
+// there is no level text. Owned cue: filled squares and a lighter, tinted card.
+GameHUD.hud-blendbanner GameModifierPicker
+{
+	.modifier-card
+	{
+		padding-top: 38px;
+
+		&.rarity-Common::before
+		{
+			background-color: #c4cbd4;
+		}
+
+		&.rarity-Uncommon::before
+		{
+			background-color: #4dff8c;
+		}
+
+		&.rarity-Rare::before
+		{
+			background-color: #4080ff;
+		}
+
+		&.rarity-Epic::before
+		{
+			background-color: #bf4dff;
+		}
+
+		&.rarity-Legendary::before
+		{
+			background-color: #ffd933;
+		}
+
+		// The banner sits first in the card, so the label and squares draw on top of it.
+		&::before
+		{
+			content: "";
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 26px;
+			border-radius: 5px 5px 0 0;
+		}
+
+		&.rarity-Common .modifier-rarity, &.rarity-Uncommon .modifier-rarity, &.rarity-Rare .modifier-rarity, &.rarity-Epic .modifier-rarity, &.rarity-Legendary .modifier-rarity
+		{
+			color: #101218;
+		}
+
+		&.owned
+		{
+			background-image: linear-gradient( to bottom, #7ff3ff26, #7ff3ff0d );
+		}
+
+		// The squares sit on the banner, so they use its dark text color instead of the upgrade's.
+		.pip
+		{
+			border-color: #101218;
+
+			&.filled, &.next
+			{
+				border-color: #101218;
+			}
+
+			&.filled
+			{
+				background-color: #101218;
+			}
+		}
+	}
+
+	.modifier-rank
+	{
+		display: none;
+	}
+
+	.modifier-type
+	{
+		align-items: flex-end;
+		justify-content: flex-start;
+	}
+
+	.modifier-icon
+	{
+		margin-left: -34px;
+		margin-bottom: -34px;
+		font-size: 150px;
+		opacity: 0.09;
+	}
+
+	.modifier-rarity
+	{
+		top: 6px;
+	}
+
+	.modifier-pips
+	{
+		top: 8px;
 	}
 }
