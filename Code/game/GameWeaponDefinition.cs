@@ -1,10 +1,19 @@
 using Sandbox;
 
+public enum GameWeaponAttack
+{
+	Projectile = 0,
+	Melee = 1
+}
+
 /// <summary>Base weapon stats; player modifiers are applied without changing the shared resource.</summary>
 [AssetType(Name = "Weapon", Extension = "weapon", Category = "weapons")]
 public sealed partial class GameWeaponDefinition : GameResource
 {
 	[Property] public string DisplayName { get; set; } = "Pistol";
+	[Property, Description("Projectile weapons fire bullets. Melee weapons hit everything within an arc in front of the player.")] public GameWeaponAttack Attack { get; set; }
+	[Property, Group("Melee"), Range(1f, 360f), Description("Total angle of the swing. Bonus bullets widen it.")] public float SwingDegrees { get; set; } = 130f;
+	[Property, Group("Melee"), Range(1, 32), Description("Most targets one swing can hit, nearest first. Bonus bullets and piercing add more.")] public int SwingTargets { get; set; } = 4;
 	[Property, Range(0.1f, 20f)] public float FireRate { get; set; } = 1f;
 	[Property, Range(1, 32)] public int BulletsPerShot { get; set; } = 1;
 	[Property, Range(0f, 180f), Description("Total angle of an evenly spaced multi-bullet fan. Bonus bullets widen it. A single bullet fires straight.")] public float SpreadDegrees { get; set; } = 0f;
@@ -29,7 +38,10 @@ public sealed partial class GameWeaponDefinition : GameResource
 			|| !float.IsFinite(Range) || Range <= 0f
 			|| !float.IsFinite(ProjectileSpeed) || ProjectileSpeed <= 0f
 			|| !float.IsFinite(ProjectileRadius) || ProjectileRadius <= 0f
-			|| !float.IsFinite(Recoil) || Recoil < 0f)
+			|| !float.IsFinite(Recoil) || Recoil < 0f
+			|| !System.Enum.IsDefined(Attack)
+			|| !float.IsFinite(SwingDegrees) || SwingDegrees <= 0f || SwingDegrees > 360f
+			|| SwingTargets < 1)
 		{
 			Log.Error($"Weapon '{ResourcePath}' has invalid firing stats.");
 			return false;

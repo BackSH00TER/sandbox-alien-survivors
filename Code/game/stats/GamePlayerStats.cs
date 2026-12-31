@@ -16,6 +16,7 @@ public sealed class GamePlayerStats : Component
 	private bool _isHistoryLoaded;
 	private TimeSince _sincePublish;
 	private GameManager _manager;
+	private TimeSince _sinceSubmit;
 
 	/// <summary>Remembered because the owner's connection is already gone when their player is destroyed.</summary>
 	public ulong OwnerSteamId { get; private set; }
@@ -37,6 +38,20 @@ public sealed class GamePlayerStats : Component
 
 	public float Get(string key) => Values.TryGetValue(key, out float value) ? value : 0f;
 
+	/// <summary>Copies the results for the end of round scoreboard.</summary>
+	public ScoreboardPlayer ToScoreboardPlayer()
+	{
+		return new ScoreboardPlayer
+		{
+			Name = PlayerName,
+			IsLocal = !IsProxy,
+			Totals = Values.ToDictionary(pair => pair.Key, pair => pair.Value),
+			Buckets = HistoryBuckets.ToList(),
+			Moments = HistoryMoments.ToList(),
+			Levels = HistoryLevels.ToList()
+		};
+	}
+
 	/// <summary>Changes whenever any stat changes, so UI can tell when to redraw.</summary>
 	public int ContentHash()
 	{
@@ -57,6 +72,12 @@ public sealed class GamePlayerStats : Component
 			OwnerSteamId = owner.SteamId;
 		}
 
+		if (_sinceSubmit >= PublishSeconds && Manager.IsValid() && Manager.TimelineReady)
+		{
+			_sinceSubmit = 0f;
+			GameLifetimeStats.Submit(this, Manager.Round);
+		}
+
 		if (!Networking.IsHost || IsRoundOver || _sincePublish < PublishSeconds)
 		{
 			return;
@@ -74,6 +95,11 @@ public sealed class GamePlayerStats : Component
 	/// <summary>Every peer keeps the record, since a client only learns it is the next host around when this runs.</summary>
 	protected override void OnDestroy()
 	{
+		if (Manager.IsValid() && Manager.TimelineReady)
+		{
+			GameLifetimeStats.Submit(this, Manager.Round);
+		}
+
 		if (OwnerSteamId == 0 || !Manager.IsValid() || !Manager.TimelineReady)
 		{
 			return;

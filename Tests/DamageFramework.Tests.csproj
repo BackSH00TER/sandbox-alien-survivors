@@ -35,7 +35,11 @@
     <Compile Include="..\Code\game\enemies\MinibossAttackRules.cs" Link="MinibossAttackRules.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
+    <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />
+    <None Include="..\ProjectSettings\Input.config" Link="Input.config" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />
+    <Compile Include="..\Code\game\WeaponSwing.cs" Link="WeaponSwing.cs" />
+    <Compile Include="..\Code\game\MeleeArc.cs" Link="MeleeArc.cs" />
     <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
     <Compile Include="..\Code\game\SoundThrottle.cs" Link="SoundThrottle.cs" />
@@ -49,6 +53,7 @@
     <None Include="..\Code\game\GameManager.cs;..\Code\game\GameRoundState.cs;..\Code\game\GamePlayerRecord.cs" Link="RoundSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\events\GameFogEnvelope.cs" Link="GameFogEnvelope.cs" />
     <Compile Include="..\Code\game\events\GameEventCatalog.cs" Link="GameEventCatalog.cs" />
+    <Compile Include="..\Code\game\GameGrenadeCatalog.cs" Link="GameGrenadeCatalog.cs" />
     <Compile Include="..\Code\game\GameLootDrop.cs" Link="GameLootDrop.cs" />
     <Compile Include="..\Code\game\GameLootCatalog.cs" Link="GameLootCatalog.cs" />
     <Compile Include="..\Code\game\CrateSpawnCoverage.cs" Link="CrateSpawnCoverage.cs" />
@@ -57,6 +62,8 @@
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />
     <Compile Include="..\Code\game\stats\GameStatCatalog.cs" Link="GameStatCatalog.cs" />
     <Compile Include="..\Code\game\stats\GameStatHistory.cs" Link="GameStatHistory.cs" />
+    <Compile Include="..\Code\game\stats\GameStatSubmission.cs" Link="GameStatSubmission.cs" />
+    <Compile Include="..\Code\game\stats\scoreboard\TimelineCluster.cs" Link="TimelineCluster.cs" />
     <Compile Include="..\Code\shared\PlayerModelOrientation.cs" Link="PlayerModelOrientation.cs" />
     <Compile Include="..\Code\lobby\LobbyPose.cs" Link="LobbyPose.cs" />
     <Compile Include="..\Code\shared\PlayerMovementBlend.cs" Link="PlayerMovementBlend.cs" />

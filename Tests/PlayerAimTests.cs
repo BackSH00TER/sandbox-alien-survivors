@@ -95,6 +95,134 @@ internal static class PlayerAimTests
 		}
 	}
 
+	internal static void Stick()
+	{
+		var directions = new (Vector2 Stick, float Yaw)[]
+		{
+			(new Vector2(0f, -1f), 0f),
+			(new Vector2(-1f, 0f), 90f),
+			(new Vector2(1f, 0f), -90f),
+			(new Vector2(0.7f, 0.7f), -135f)
+		};
+		foreach (var (stick, expected) in directions)
+		{
+			var yaw = Turn(
+				yaw: 10f,
+				stick: stick,
+				seconds: 1f
+			);
+			Near(yaw, expected);
+		}
+
+		var up = new Vector2(0f, -1f);
+		var rotated = PlayerAim.TurnTowardStick(
+			yaw: 0f,
+			stick: up,
+			cameraYaw: 90f,
+			maxTurnSpeed: 900f,
+			deltaTime: 1f
+		);
+		Near(rotated, 90f);
+	}
+
+	internal static void StickSpeed()
+	{
+		var left = new Vector2(-1f, 0f);
+		var full = Turn(
+			yaw: 0f,
+			stick: left,
+			seconds: 0.01f
+		);
+		Near(full, 9f);
+		var light = Turn(
+			yaw: 0f,
+			stick: left * 0.5f,
+			seconds: 0.01f
+		);
+		Check(light > 0f && light < full, "A light push must turn slower than a full push.");
+		var resting = Turn(
+			yaw: 25f,
+			stick: left * 0.3f,
+			seconds: 0.01f
+		);
+		Near(resting, 25f);
+		// From 170 to -135 the short way is 55 degrees forward, past 180.
+		var wrapped = Turn(
+			yaw: 170f,
+			stick: new Vector2(0.7f, 0.7f),
+			seconds: 0.01f
+		);
+		Check(wrapped > 170f, "The aim must turn the short way around.");
+		var jitter = Turn(
+			yaw: 89f,
+			stick: left,
+			seconds: 1f / 60f
+		);
+		Check(jitter > 89f && jitter < 89.5f, "Small stick jitter must be smoothed.");
+	}
+
+	internal static void StickFrameRate()
+	{
+		foreach (var frameRate in new[] { 30, 60, 144 })
+		{
+			var yaw = 0f;
+			for (var frame = 0; frame < frameRate * 0.4f; frame++)
+			{
+				yaw = Turn(
+					yaw: yaw,
+					stick: new Vector2(0.05f, 1f),
+					seconds: 1f / frameRate
+				);
+			}
+
+			var remaining = PlayerAim.AngleDifference(from: yaw, to: 180f);
+			Check(MathF.Abs(remaining) < 5f, $"A half turn must finish within 0.4 seconds at {frameRate} fps.");
+		}
+	}
+
+	internal static void Assist()
+	{
+		Near(PlayerAim.AssistStrength(0f), 1f);
+		Near(PlayerAim.AssistStrength(PlayerAim.MaxAssistMiss), 0f);
+		var closeMiss = Miss(angle: 14f, distance: 60f);
+		var farMiss = Miss(angle: 14f, distance: 600f);
+		Check(closeMiss == 0f && farMiss > PlayerAim.MaxAssistMiss, "A close target must look wider than a distant one.");
+
+		// Pushing the stick further from a target must always move the aim further from it, or the aim would stick.
+		var previousError = 0f;
+		for (var angle = 0.5f; angle <= 40f; angle += 0.5f)
+		{
+			var miss = Miss(angle: angle, distance: 200f);
+			var error = angle * (1f - PlayerAim.AssistStrength(miss) * 0.75f);
+			Check(error > previousError, "Aim assist must never trap the aim.");
+			previousError = error;
+		}
+	}
+
+	private static float Miss(float angle, float distance)
+	{
+		return PlayerAim.AssistMiss(
+			angle: angle,
+			targetRadius: 16f,
+			distance: distance
+		);
+	}
+
+	private static float Turn(
+		float yaw,
+		Vector2 stick,
+		float seconds
+	)
+	{
+		return PlayerAim.TurnTowardStick(
+			yaw: yaw,
+			stick: stick,
+			cameraYaw: 0f,
+			maxTurnSpeed: 900f,
+			deltaTime: seconds
+		);
+	}
+
 	internal static void VisualHeights()
 	{
 		Near(Height(0f), 14f);

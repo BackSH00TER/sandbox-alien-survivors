@@ -76,6 +76,14 @@ internal static class GameDebugTools
 		}
 	}
 
+	public static void GiveGrenades(GamePlayer player)
+	{
+		foreach (var grenade in GameGrenadeCatalog.All)
+		{
+			player.AddGrenades(kind: grenade.Id, amount: grenade.MaxCarried);
+		}
+	}
+
 	public static void SpawnCrate(GamePlayer player)
 	{
 		if (!TryGetSpawnPosition(player, out var position))
