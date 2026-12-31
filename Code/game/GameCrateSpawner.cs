@@ -1,4 +1,5 @@
 using Sandbox;
+using Sandbox.Navigation;
 
 public sealed class GameCrateSpawner : Component
 {
@@ -24,6 +25,7 @@ public sealed class GameCrateSpawner : Component
 
 	private readonly List<Slot> _slots = new();
 	private CrateSpawnCoverage _coverage;
+	private Vector3 _coverageOrigin;
 	private float _coverageRetryAt;
 	private bool _spawnFailureLogged;
 
@@ -150,18 +152,7 @@ public sealed class GameCrateSpawner : Component
 		{
 			var cellIndex = Game.Random.Int(0, _coverage.RemainingCellCount - 1);
 			var cell = _coverage.TakeCell(cellIndex);
-			var halfCell = CrateSpawnCoverage.CellSize * 0.5f;
-			var offset = new Vector3(
-				x: Game.Random.Float(-halfCell, halfCell),
-				y: Game.Random.Float(-halfCell, halfCell),
-				z: 0f
-			);
-			var candidate = cell + offset;
-			if (!TryFindConnectedGround(
-				from: cell,
-				candidate: candidate,
-				ground: out candidate
-			))
+			if (!TryFindNavigableGround(cell, out var candidate))
 			{
 				continue;
 			}
@@ -226,25 +217,40 @@ public sealed class GameCrateSpawner : Component
 
 	private bool PrepareCoverage()
 	{
-		if (_coverage == null)
+		if (Time.Now < _coverageRetryAt)
 		{
-			if (Time.Now < _coverageRetryAt)
+			return false;
+		}
+
+		if (!Scene.NavMesh.IsEnabled)
+		{
+			if (!_spawnFailureLogged)
 			{
-				return false;
+				Log.Warning("CrateSpawner requires an enabled navigation mesh; retrying in one second.");
+				_spawnFailureLogged = true;
 			}
 
+			_coverageRetryAt = Time.Now + 1f;
+			return false;
+		}
+
+		if (Scene.NavMesh.IsGenerating || Scene.NavMesh.IsDirty)
+		{
+			_coverage = null;
+			return false;
+		}
+
+		if (_coverage == null)
+		{
 			var spawn = Scene.GetAllComponents<SpawnPoint>().FirstOrDefault();
-			var origin = spawn.IsValid() ? spawn.WorldPosition : WorldPosition;
-			if (!TryFindGround(
-				candidate: origin,
-				up: 512f,
-				down: 2000f,
-				ground: out origin
-			))
+			_coverageOrigin = spawn.IsValid() ? spawn.WorldPosition : WorldPosition;
+			var bounds = Scene.NavMesh.Bounds;
+			if (!float.IsFinite(bounds.Size.x) || !float.IsFinite(bounds.Size.y)
+				|| bounds.Size.x <= 0f || bounds.Size.y <= 0f)
 			{
 				if (!_spawnFailureLogged)
 				{
-					Log.Warning("CrateSpawner could not find ground at the player spawn; retrying in one second.");
+					Log.Warning("CrateSpawner requires valid navigation bounds; retrying in one second.");
 					_spawnFailureLogged = true;
 				}
 
@@ -252,65 +258,67 @@ public sealed class GameCrateSpawner : Component
 				return false;
 			}
 
-			_coverage = new CrateSpawnCoverage(origin);
+			_coverage = new CrateSpawnCoverage(bounds);
 		}
 
-		_coverage.Advance(budget: 16, resolve: TryFindConnectedGround);
-		return _coverage.IsComplete;
-	}
-
-	private bool TryFindConnectedGround(
-		Vector3 from,
-		Vector3 candidate,
-		out Vector3 ground
-	)
-	{
-		return CrateSpawnCoverage.TryFollowGround(
-			from: from,
-			candidate: candidate,
-			resolve: TryFindGroundStep,
-			ground: out ground
-		);
-	}
-
-	private bool TryFindGroundStep(
-		Vector3 from,
-		Vector3 candidate,
-		out Vector3 ground
-	)
-	{
-		if (!TryFindGround(
-			candidate: candidate,
-			up: 18f,
-			down: 18f,
-			ground: out ground
-		))
+		_coverage.Advance(budget: 16, resolve: TryFindNavigableGround);
+		if (!_coverage.IsComplete)
 		{
 			return false;
 		}
 
-		var bounds = ClearanceBounds;
-		var passage = Scene.Trace.Box(
-			bbox: bounds,
-			from: from,
-			to: ground
-		).IgnoreDynamic().Run();
-		if (passage.Hit || passage.StartedSolid)
+		if (_coverage.Positions.Count == 0)
+		{
+			if (!_spawnFailureLogged)
+			{
+				Log.Warning("CrateSpawner found no reachable navigation ground; retrying in one second.");
+				_spawnFailureLogged = true;
+			}
+
+			_coverage = null;
+			_coverageRetryAt = Time.Now + 1f;
+			return false;
+		}
+
+		return true;
+	}
+
+	private bool TryFindNavigableGround(BBox bounds, out Vector3 ground)
+	{
+		ground = default;
+		var point = Scene.NavMesh.GetRandomPoint(bounds);
+		if (!point.HasValue)
 		{
 			return false;
 		}
 
-		// Check the footprint, not just its center, so crates cannot hang over ledges.
+		var pathRequest = new CalculatePathRequest
+		{
+			Start = _coverageOrigin,
+			Target = point.Value
+		};
+		var path = Scene.NavMesh.CalculatePath(pathRequest);
+		if (path.Status != NavMeshPathStatus.Complete
+			|| !TryFindGround(
+				candidate: point.Value,
+				up: 8f,
+				down: 32f,
+				ground: out ground
+			))
+		{
+			return false;
+		}
+
 		for (var x = -20f; x <= 20f; x += 40f)
 		{
 			for (var y = -20f; y <= 20f; y += 40f)
 			{
-				var cornerOffset = new Vector3(
+				var offset = new Vector3(
 					x: x,
 					y: y,
 					z: 0f
 				);
-				var corner = ground + cornerOffset;
+				var corner = ground + offset;
 				if (!TryFindGround(
 					candidate: corner,
 					up: 4f,

@@ -16,8 +16,25 @@ internal static class CrateSpawnCoverageTests
 		);
 		var json = File.ReadAllText(path);
 		using var document = JsonDocument.Parse(json);
+		var navigation = document.RootElement.GetProperty("SceneProperties").GetProperty("NavMesh");
+		var navigationEnabled = navigation.GetProperty("Enabled").GetBoolean();
+		Check(navigationEnabled, "The gameplay scene must enable shared navigation for crate and airdrop placement.");
+		var bakeReference = navigation.GetProperty("BakedDataPath").GetProperty("path").GetString();
+		var relativeBakePath = bakeReference["scenes/".Length..].Replace('/', Path.DirectorySeparatorChar);
+		var bakePath = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "EnemyPrefabs",
+			path3: relativeBakePath
+		);
+		var bake = File.ReadAllBytes(bakePath);
+		Check(bake.Length > 0, "The scene's shared navigation bake must be included, not just its reference.");
 		var objects = document.RootElement.GetProperty("GameObjects").EnumerateArray()
 			.Where(obj => obj.TryGetProperty("Name", out _)).ToArray();
+		var navigationBlockers = objects.Single(obj => obj.GetProperty("Name").GetString() == "House Navigation Blockers");
+		var hasBlockedAreas = navigationBlockers.GetProperty("Components").EnumerateArray()
+			.Any(component => component.GetProperty("__type").GetString() == "Sandbox.NavMeshArea"
+				&& component.GetProperty("IsBlocker").GetBoolean());
+		Check(hasBlockedAreas, "Shared navigation must retain the house/backyard blockers used for crate reachability.");
 		var boundary = objects.Single(obj => obj.GetProperty("Name").GetString() == "OutOfBoundsCollider");
 		var boundaryPosition = ReadVector(boundary, "Position");
 		var walls = boundary.GetProperty("Components").EnumerateArray()
@@ -41,20 +58,18 @@ internal static class CrateSpawnCoverageTests
 		var floorCollider = floor.GetProperty("Components").EnumerateArray()
 			.Single(component => component.GetProperty("__type").GetString() == "Sandbox.BoxCollider");
 		var floorSize = ReadVector(floorCollider, "Scale");
-		var spawnPoints = objects.Single(obj => obj.GetProperty("Name").GetString() == "PlayerSpawnPoints");
-		var spawn = spawnPoints.GetProperty("Children")[0];
-		var origin = ReadVector(spawn, "Position");
-		origin.z = floorPosition.z + floorSize.z * floorScale.z * 0.5f;
-		Check(floorSize.x * floorScale.x > maxX - minX,
+		var halfSize = floorSize * floorScale * 0.5f;
+		var bounds = new BBox(floorPosition - halfSize, floorPosition + halfSize);
+		Check(bounds.Size.x > maxX - minX,
 			"The scene fixture must include floor outside the enclosing walls to reproduce the bounds regression.");
 
-		var coverage = new CrateSpawnCoverage(origin);
+		var coverage = new CrateSpawnCoverage(bounds);
 		while (!coverage.IsComplete)
 		{
 			coverage.Advance(budget: 16, resolve: ResolveArena);
 		}
 
-		Check(coverage.Positions.Count == 256, "The enclosed new-map-sized arena should expose all 256 connected cells.");
+		Check(coverage.Positions.Count == 256, "The scene-sized unobstructed envelope should accept 256 connected sample cells.");
 		foreach (var x in new[] { -1, 1 })
 		{
 			foreach (var y in new[] { -1, 1 })
@@ -70,133 +85,116 @@ internal static class CrateSpawnCoverageTests
 		var referenceCount = spawner.GetProperty("MaxCrates").GetInt32();
 		var referenceRadius = spawner.GetProperty("SpawnRadius").GetSingle();
 		var count = coverage.GetCrateCount(referenceCount: referenceCount, referenceRadius: referenceRadius);
-		Check(count == 46, "The larger accessible area should preserve the original crate density.");
+		Check(count == 46, "The larger accepted area should preserve the original crate density.");
 		var staysInsideWalls = coverage.Positions.All(point => point.x > minX && point.x < maxX
 			&& point.y > minY && point.y < maxY);
-		Check(staysInsideWalls,
-			"Coverage must not escape the enclosing walls onto the larger floor outside.");
+		Check(staysInsideWalls, "Disconnected floor outside the walls must not contribute.");
 
-		bool ResolveArena(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
+		bool ResolveArena(BBox cell, out Vector3 ground)
 		{
-			ground = candidate;
-			return candidate.x - 21f > minX && candidate.x + 21f < maxX
-				&& candidate.y - 21f > minY && candidate.y + 21f < maxY;
+			ground = cell.Center;
+			ground.z = bounds.Maxs.z;
+			return ground.x - 21f > minX && ground.x + 21f < maxX
+				&& ground.y - 21f > minY && ground.y + 21f < maxY;
 		}
 	}
 
 	public static void BlockedPassages()
 	{
-		var coverage = new CrateSpawnCoverage(Vector3.Zero);
+		var bounds = CreateBounds(1200f);
+		var coverage = new CrateSpawnCoverage(bounds);
 		while (!coverage.IsComplete)
 		{
-			coverage.Advance(budget: 16, resolve: ResolveDividedArena);
+			coverage.Advance(budget: 16, resolve: ResolveReachable);
 		}
 
-		Check(coverage.Positions.Count == 49, "Only the connected side of a divided floor should be sampled.");
-		var staysOnConnectedSide = coverage.Positions.All(point => point.x < 750f);
-		Check(staysOnConnectedSide, "A wall between clear endpoints must block traversal.");
+		Check(coverage.Positions.Count == 8, "Only cells whose navigation resolver finds a complete route may contribute.");
+		var rejectsDisconnectedSide = coverage.Positions.All(point => point.x < 0f);
+		Check(rejectsDisconnectedSide, "A disconnected navmesh island must not contribute.");
+		var includesDetour = coverage.Positions.Any(point => point.x == -450f && point.y == 450f);
+		Check(includesDetour, "A cell reachable by a winding path must not depend on neighboring grid connections.");
 
-		var detourCoverage = new CrateSpawnCoverage(Vector3.Zero);
-		while (!detourCoverage.IsComplete)
+		static bool ResolveReachable(BBox cell, out Vector3 ground)
 		{
-			detourCoverage.Advance(budget: 16, resolve: ResolveDetour);
-		}
-
-		Check(detourCoverage.Positions.Count == 25, "A failed connection must not exclude ground reachable around the obstacle from another cell.");
-
-		static bool ResolveDetour(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
-		{
-			ground = candidate;
-			var crossesBarrier = (from.x < 150f) != (candidate.x < 150f)
-				&& from.y == 0f && candidate.y == 0f;
-			var inArena = MathF.Abs(candidate.x) <= 600f && MathF.Abs(candidate.y) <= 600f;
-			return inArena && !crossesBarrier;
-		}
-
-		static bool ResolveDividedArena(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
-		{
-			ground = candidate;
-			var crossesWall = from.x < 750f && candidate.x >= 750f;
-			var inArena = MathF.Abs(candidate.x) <= 1200f && MathF.Abs(candidate.y) <= 900f;
-			return inArena && !crossesWall;
+			ground = cell.Center;
+			return ground.x < 0f;
 		}
 	}
 
 	public static void GroundHeights()
 	{
-		var coverage = new CrateSpawnCoverage(Vector3.Zero);
+		var bounds = CreateBounds(600f);
+		var coverage = new CrateSpawnCoverage(bounds);
 		while (!coverage.IsComplete)
 		{
 			coverage.Advance(budget: 16, resolve: ResolveSlope);
 		}
 
-		Check(coverage.Positions.Count == 25, "Connected changes in floor height must not truncate coverage.");
-		var retainsHeights = coverage.Positions.All(point => point.z == point.x * 0.02f);
-		Check(retainsHeights, "Resolved ground heights must be retained for later traces.");
+		Check(coverage.Positions.Count == 4, "All reachable cells should be retained regardless of floor elevation.");
+		var retainsHeights = coverage.Positions.All(point => point.z == point.x * 0.3f);
+		Check(retainsHeights, "Navigation-resolved ground heights must be retained.");
 
-		static bool ResolveSlope(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
+		static bool ResolveSlope(BBox cell, out Vector3 ground)
 		{
-			Check(candidate.z == from.z, "Each probe must start at the connected cell's floor height, not the spawner's height.");
-			ground = candidate;
-			ground.z = candidate.x * 0.02f;
-			return MathF.Abs(candidate.x) <= 600f && MathF.Abs(candidate.y) <= 600f;
+			ground = cell.Center;
+			ground.z = ground.x * 0.3f;
+			return true;
 		}
 	}
 
 	public static void BoundedWorkAndDensity()
 	{
-		var coverage = new CrateSpawnCoverage(Vector3.Zero);
+		var bounds = CreateBounds(60000f);
+		var coverage = new CrateSpawnCoverage(bounds);
 		var calls = 0;
-		coverage.Advance(budget: 1, resolve: ResolveInfiniteFloor);
-		Check(calls == 4 && !coverage.IsComplete, "A frame budget must bound ground probes rather than scan the entire map at once.");
+		coverage.Advance(budget: 1, resolve: ResolveGround);
+		Check(calls == 1 && !coverage.IsComplete, "A frame budget must bound navigation sampling calls.");
 		while (!coverage.IsComplete)
 		{
 			var before = calls;
-			coverage.Advance(budget: 16, resolve: ResolveInfiniteFloor);
-			Check(calls - before <= 64, "Every update must respect its discovery budget.");
+			coverage.Advance(budget: 16, resolve: ResolveGround);
+			Check(calls - before <= 16, "Every update must respect its cell budget.");
 		}
 
-		Check(coverage.Positions.Count == CrateSpawnCoverage.MaximumCells, "Infinite or malformed floors must have a finite discovery cap.");
+		Check(coverage.Positions.Count == 1024, "Large bounds must use at most 32 by 32 sample cells.");
+		var reachesAllBounds = coverage.Positions.Min(point => point.x) < -28000f
+			&& coverage.Positions.Max(point => point.x) > 28000f
+			&& coverage.Positions.Min(point => point.y) < -28000f
+			&& coverage.Positions.Max(point => point.y) > 28000f;
+		Check(reachesAllBounds, "The sampling cap must coarsen cells, never truncate coverage to central bounds.");
 		var maximumCount = coverage.GetCrateCount(referenceCount: 5, referenceRadius: 900f);
 		Check(maximumCount == 50, "Large maps must respect the existing maximum of 50 live crates.");
-		var smallCoverage = new CrateSpawnCoverage(Vector3.Zero);
+		var smallBounds = CreateBounds(100f);
+		var smallCoverage = new CrateSpawnCoverage(smallBounds);
+		smallCoverage.Advance(budget: 16, resolve: ResolveGround);
 		var minimumCount = smallCoverage.GetCrateCount(referenceCount: 5, referenceRadius: 900f);
 		Check(minimumCount == 5, "Small maps must retain the configured base count.");
+		var emptyCoverage = new CrateSpawnCoverage(smallBounds);
+		emptyCoverage.Advance(budget: 16, resolve: RejectGround);
+		Check(emptyCoverage.IsComplete && emptyCoverage.RemainingCellCount == 0,
+			"Missing or disconnected navigation must complete with no accepted cells so the spawner can log and retry.");
 
-		bool ResolveInfiniteFloor(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
+		bool ResolveGround(BBox cell, out Vector3 ground)
 		{
 			calls++;
-			ground = candidate;
+			ground = cell.Center;
 			return true;
+		}
+
+		static bool RejectGround(BBox cell, out Vector3 ground)
+		{
+			ground = default;
+			return false;
 		}
 	}
 
 	public static void DistributedCells()
 	{
-		var coverage = new CrateSpawnCoverage(Vector3.Zero);
+		var bounds = CreateBounds(4200f);
+		var coverage = new CrateSpawnCoverage(bounds);
 		while (!coverage.IsComplete)
 		{
-			coverage.Advance(budget: 16, resolve: ResolveArena);
+			coverage.Advance(budget: 16, resolve: ResolveGround);
 		}
 
 		var random = new Random(133);
@@ -206,69 +204,62 @@ internal static class CrateSpawnCoverageTests
 			for (var i = 0; i < coverage.Positions.Count; i++)
 			{
 				var index = random.Next(coverage.RemainingCellCount);
-				var position = coverage.TakeCell(index);
-				Check(drawn.Add(position), "A placement pass must visit every cell before repeating any cell.");
+				var cell = coverage.TakeCell(index);
+				var added = drawn.Add(cell.Center);
+				Check(added, "A placement pass must visit every accepted cell before repeating any cell.");
 			}
 
-			Check(drawn.SetEquals(coverage.Positions), "Initial and replacement placement passes must cover the entire map.");
+			var coversAcceptedCells = drawn.SetEquals(coverage.Positions);
+			Check(coversAcceptedCells, "Initial and replacement placement passes must cover the entire accepted map.");
 		}
 
-		static bool ResolveArena(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
+		static bool ResolveGround(BBox cell, out Vector3 ground)
 		{
-			ground = candidate;
-			return MathF.Abs(candidate.x) <= 2100f && MathF.Abs(candidate.y) <= 2100f;
+			ground = cell.Center;
+			return true;
 		}
 	}
 
-	public static void SupportedConnections()
+	public static void NavigationContract()
 	{
-		var end = new Vector3(
-			x: 300f,
-			y: 0f,
-			z: 0f
+		var path = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "CrateSpawning",
+			path3: "GameCrateSpawner.cs"
 		);
-		var crossedGap = CrateSpawnCoverage.TryFollowGround(
-			from: Vector3.Zero,
-			candidate: end,
-			resolve: ResolveGap,
-			ground: out _
+		var source = File.ReadAllText(path);
+		var usesNavigationBounds = source.Contains("var bounds = Scene.NavMesh.Bounds;");
+		Check(usesNavigationBounds, "Sampling must use the navigation mesh's real bounds.");
+		var samplesNavigation = source.Contains("Scene.NavMesh.GetRandomPoint(bounds)");
+		Check(samplesNavigation, "Crate and airdrop placement must sample the shared navigation mesh.");
+		var requiresCompletePath = source.Contains("Start = _coverageOrigin") && source.Contains("Target = point.Value")
+			&& source.Contains("path.Status != NavMeshPathStatus.Complete");
+		Check(requiresCompletePath,
+			"Partial/failed paths from the player spawn must be rejected, not treated as reachable ground.");
+		var warnsOnMissingNavigation = source.Contains("!Scene.NavMesh.IsEnabled")
+			&& source.Contains("Log.Warning(\"CrateSpawner requires an enabled navigation mesh;");
+		Check(warnsOnMissingNavigation,
+			"Missing navigation must produce an explicit warning, not silently revert to unsafe radius placement.");
+		var waitsForNavigation = source.Contains("Scene.NavMesh.IsGenerating || Scene.NavMesh.IsDirty");
+		Check(waitsForNavigation, "Coverage must wait for regeneration instead of sampling incomplete navigation.");
+		var checksClearance = source.Contains("var bounds = ClearanceBounds;")
+			&& source.Contains("clearance.Hit || clearance.StartedSolid");
+		Check(checksClearance, "Navigation reachability does not replace actual crate clearance checks.");
+	}
+
+	private static BBox CreateBounds(float size)
+	{
+		var minimum = new Vector3(
+			x: -size * 0.5f,
+			y: -size * 0.5f,
+			z: -100f
 		);
-		Check(!crossedGap, "Clear endpoints must not allow discovery or jittered placement to jump across unsupported ground.");
-
-		var followedSlope = CrateSpawnCoverage.TryFollowGround(
-			from: Vector3.Zero,
-			candidate: end,
-			resolve: ResolveSlope,
-			ground: out var ground
+		var maximum = new Vector3(
+			x: size * 0.5f,
+			y: size * 0.5f,
+			z: 100f
 		);
-		Check(followedSlope && ground.z == 90f, "Short connected probes must retain resolved heights beyond one probe's vertical range.");
-
-		static bool ResolveGap(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
-		{
-			Check((candidate - from).Length <= 40.01f, "Each connection must probe support at crate-width intervals.");
-			ground = candidate;
-			return candidate.x < 100f || candidate.x > 200f;
-		}
-
-		static bool ResolveSlope(
-			Vector3 from,
-			Vector3 candidate,
-			out Vector3 ground
-		)
-		{
-			Check(candidate.z == from.z, "Each short ground probe must use the previous resolved height.");
-			ground = candidate;
-			ground.z = candidate.x * 0.3f;
-			return ground.z - from.z <= 18f;
-		}
+		return new BBox(minimum, maximum);
 	}
 
 	private static Vector3 ReadVector(JsonElement parent, string propertyName)

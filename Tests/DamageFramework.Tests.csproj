@@ -18,6 +18,8 @@
     <None Include="..\Code\game\GameWeaponProjectile.cs" Link="ProjectileSources\GameWeaponProjectile.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GamePlayer.cs" Link="ProjectileSources\GamePlayer.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameEntity.cs" Link="ProjectileSources\GameEntity.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameCrateSpawner.cs" Link="CrateSpawning\GameCrateSpawner.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Assets\scenes\game_scene_data\navmesh\baked.navdata" Link="EnemyPrefabs\game_scene_data\navmesh\baked.navdata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
