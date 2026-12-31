@@ -253,6 +253,13 @@ public class GameEnemy : GameEntity
 		var distanceSquared = _pursuitTarget.IsValid()
 			? (_pursuitTarget.WorldPosition - WorldPosition).LengthSquared
 			: float.PositiveInfinity;
+		var minibossAttack = GetComponent<GameMinibossAttack>();
+		if (minibossAttack.IsValid() && minibossAttack.Active && minibossAttack.TryAttack(_pursuitTarget))
+		{
+			CancelMeleeAttack();
+			return;
+		}
+
 		UpdateCombat(target: _pursuitTarget, distanceSquared: distanceSquared);
 	}
 
@@ -589,6 +596,17 @@ public class GameEnemy : GameEntity
 	}
 
 	protected virtual void CancelAttack()
+	{
+		var minibossAttack = GetComponent<GameMinibossAttack>();
+		if (minibossAttack.IsValid())
+		{
+			minibossAttack.Cancel();
+		}
+
+		CancelMeleeAttack();
+	}
+
+	private void CancelMeleeAttack()
 	{
 		var locomotion = GetComponent<CharacterLocomotion>();
 		if (locomotion.IsValid() && locomotion.IsPlayingAttack)

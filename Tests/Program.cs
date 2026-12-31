@@ -4,6 +4,9 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("miniboss promotions are bounded, ordered and resume without duplicates", MinibossAttackTests.Promotions),
+	("miniboss groundburst rejects targets outside the warning footprint", MinibossAttackTests.BurstFootprint),
+	("miniboss fan volley leaves symmetric dodge lanes", MinibossAttackTests.VolleyLanes),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),

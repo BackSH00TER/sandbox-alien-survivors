@@ -32,6 +32,7 @@
     <Compile Include="..\Code\game\enemies\EnemyTargetScore.cs" Link="EnemyTargetScore.cs" />
     <Compile Include="..\Code\game\enemies\EnemyFlailMotion.cs" Link="EnemyFlailMotion.cs" />
     <Compile Include="..\Code\game\enemies\RangedEnemySpacing.cs" Link="RangedEnemySpacing.cs" />
+    <Compile Include="..\Code\game\enemies\MinibossAttackRules.cs" Link="MinibossAttackRules.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />
