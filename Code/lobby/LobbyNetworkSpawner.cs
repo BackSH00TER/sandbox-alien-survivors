@@ -96,7 +96,6 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		ulong steamId = connection.SteamId;
 		if (_playerLookup.TryGetValue(steamId, out GameObject existingPlayer) && existingPlayer.IsValid())
 		{
-			ApplySpawnTransform(existingPlayer, steamId);
 			return;
 		}
 
@@ -112,11 +111,10 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 			return;
 		}
 
-		GameObject playerObject = CreatePlayerForConnection(connection, spawnPoints[spawnIndex]);
-		ApplySpawnTransform(playerObject, steamId);
+		CreatePlayerForConnection(connection, spawnPoints[spawnIndex]);
 	}
 
-	private GameObject CreatePlayerForConnection(Connection connection, SpawnPoint spawnPoint)
+	private void CreatePlayerForConnection(Connection connection, SpawnPoint spawnPoint)
 	{
 		if (PlayerPrefab == null)
 		{
@@ -130,6 +128,10 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 
 		LobbyPlayerPose pose = playerObject.GetOrAddComponent<LobbyPlayerPose>();
 		pose.Slot = _spawnIndexByConnection[connection.SteamId];
+		pose.Facing = spawnPoint.WorldRotation;
+
+		// The controller cleared this when the clone was enabled. Restored so other players never see a wrong facing.
+		playerObject.WorldRotation = pose.Facing;
 
 		// Created before NetworkSpawn so it replicates with the player to every client.
 		SpawnNameplateForPlayer(playerObject, connection);
@@ -137,8 +139,6 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		playerObject.NetworkSpawn(connection);
 
 		_playerLookup[connection.SteamId] = playerObject;
-
-		return playerObject;
 	}
 
 	private void SpawnNameplateForPlayer(GameObject playerObject, Connection connection)
@@ -160,30 +160,6 @@ public sealed class LobbyNetworkSpawner : Component, Component.INetworkListener
 		worldPanel.RenderOptions.Overlay = true;
 
 		nameplateObject.Components.Create<LobbyPlayerNameplate>();
-	}
-
-	private void ApplySpawnTransform(GameObject playerObject, ulong steamId)
-	{
-		List<SpawnPoint> spawnPoints = GetSpawnPoints();
-		if (spawnPoints.Count == 0)
-		{
-			return;
-		}
-
-		if (!_spawnIndexByConnection.TryGetValue(steamId, out int slotIndex))
-		{
-			return;
-		}
-
-		if (slotIndex < 0 || slotIndex >= spawnPoints.Count)
-		{
-			return;
-		}
-
-		SpawnPoint spawnPoint = spawnPoints[slotIndex];
-		playerObject.SetParent(GameObject);
-		playerObject.WorldPosition = spawnPoint.WorldPosition;
-		playerObject.WorldRotation = spawnPoint.WorldRotation;
 	}
 
 	private int GetSpawnIndexForConnection(ulong steamId)
