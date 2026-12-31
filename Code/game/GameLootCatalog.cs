@@ -10,8 +10,9 @@ public enum LootKind
 	Flare = 3,
 	Armor = 4,
 	RerollDice = 5,
-	FragGrenade = 6,
-	StickyGrenade = 7
+	BaseballBat = 6,
+	FragGrenade = 7,
+	StickyGrenade = 8
 }
 
 public enum LootEffect
@@ -171,6 +172,16 @@ public static class GameLootCatalog
 			CanCollect = (collector, amount) => !collector.IsRoundOver && collector.RerollDice <= int.MaxValue - amount,
 			Collect = (collector, amount) => collector.AddRerollDice(amount),
 			VisualParts = DiceParts()
+		},
+		new LootDefinition
+		{
+			Id = LootKind.BaseballBat,
+			Name = "Baseball Bat",
+			Effect = LootEffect.Weapon,
+			CanBeMagnetAttracted = false,
+			Rarity = GameRarity.Common,
+			WeaponResourcePath = "weapons/bat.weapon",
+			VisualParts = BatParts()
 		},
 		new LootDefinition
 		{
@@ -366,6 +377,22 @@ public static class GameLootCatalog
 			green: 0.65f,
 			blue: 0.15f
 		);
+	}
+
+	private static IReadOnlyList<LootVisualPart> BatParts()
+	{
+		return Array.AsReadOnly(new[]
+		{
+			new LootVisualPart
+			{
+				Name = "Bat",
+				ModelPath = "models/weapons/mod_weapon_bat.vmdl",
+				Position = Vector3.Backward * 20f,
+				Size = Vector3.One * 48f,
+				Tint = Color.White,
+				ScaleToModelWidth = true
+			}
+		});
 	}
 
 	private static IReadOnlyList<LootVisualPart> WeaponParts(

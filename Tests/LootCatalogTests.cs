@@ -170,7 +170,7 @@ internal static class LootCatalogTests
 		Check(counts[LootKind.FragGrenade] == 4500 && counts[LootKind.StickyGrenade] == 4500,
 			"Each grenade must receive 9/136 of all drops with a 25% flare pre-roll.");
 		Check(counts[LootKind.Health] == 24000, "Health must receive 6/17 of all drops with a 25% flare pre-roll.");
-		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0, "Supply crates must never drop weapons.");
+		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0 && counts[LootKind.BaseballBat] == 0, "Supply crates must never drop weapons.");
 
 		var boundary = Roll(
 			flareChance: 0f,
@@ -260,20 +260,20 @@ internal static class LootCatalogTests
 	internal static void WeaponDrops()
 	{
 		var counts = GameLootCatalog.All.ToDictionary(item => item.Id, _ => 0);
-		for (var index = 0; index < 1000; index++)
+		for (var index = 0; index < 900; index++)
 		{
-			var roll = (index + 0.5f) / 1000f;
+			var roll = (index + 0.5f) / 900f;
 			var item = GameLootCatalog.RollWeapon(random: () => roll);
 			Check(condition: item.Effect == LootEffect.Weapon, message: "Weapon crates must exclude every consumable, including contextual flares.");
 			counts[item.Id]++;
 		}
 
-		Check(condition: counts[LootKind.Rifle] == 500 && counts[LootKind.Shotgun] == 500, message: "Weapon crate drops must choose weapons equally.");
+		Check(condition: counts[LootKind.Rifle] == 300 && counts[LootKind.Shotgun] == 300 && counts[LootKind.BaseballBat] == 300, message: "Weapon crate drops must choose weapons equally.");
 		var first = GameLootCatalog.RollWeapon(random: () => 0f);
 		var boundary = GameLootCatalog.RollWeapon(random: () => 0.5f);
 		var last = GameLootCatalog.RollWeapon(random: () => 1f);
 		Check(condition: first.Id == LootKind.Rifle, message: "Zero must choose the first weapon.");
-		Check(condition: boundary.Id == LootKind.Shotgun && last.Id == LootKind.Shotgun, message: "Weapon interval boundaries and endpoint one must be valid.");
+		Check(condition: boundary.Id == LootKind.Shotgun && last.Id == LootKind.BaseballBat, message: "Weapon interval boundaries and endpoint one must be valid.");
 		foreach (var invalidRoll in new[] { -0.1f, 1.1f, float.NaN, float.PositiveInfinity })
 		{
 			Reject(() => GameLootCatalog.RollWeapon(random: () => invalidRoll));
