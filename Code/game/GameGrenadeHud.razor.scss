@@ -19,8 +19,10 @@ GameGrenadeHud
 			height: 68px;
 			align-items: center;
 			justify-content: center;
-			background-color: #04222e99;
-			border: 1px solid #7ff3ff99;
+			background-color: #101218cc;
+			border: 1px solid #7ff3ff80;
+			border-radius: 6px;
+			box-shadow: 0 0 10px #7ff3ff33;
 		}
 
 		&.empty

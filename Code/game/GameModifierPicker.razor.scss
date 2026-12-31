@@ -20,50 +20,132 @@ GameModifierPicker
 		gap: 10px;
 	}
 
+	// Every card has the same solid fill whatever is behind it. The selected card is marked by its white border, glow and
+	// lift instead of a different fill.
 	.modifier-card
 	{
 		position: relative;
 		width: 180px;
-		height: 210px;
-		padding: 34px 10px 0;
+		height: 202px;
+		padding: 44px 10px 0;
 		flex-direction: column;
 		align-items: center;
-		background-color: #04222ed9;
-		border: 1px solid #7ff3ff99;
-		border-top: 4px solid #c4cbd4;
+		background-color: #181d25;
+		border: 2px solid #c4cbd4;
+		border-radius: 8px;
 		pointer-events: all;
 		cursor: none;
 		transition: transform 0.12s ease-out;
 
-		&:hover, &.controller-focus
+		&.rarity-Common
 		{
-			background-color: #0b4a5ee6;
-			transform: translateY( -8px );
-		}
+			border-color: #c4cbd4;
+			box-shadow: 0 0 14px #c4cbd440;
 
-		&.controller-focus
-		{
-			border-color: #fff;
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #c4cbd4b3;
+			}
+
+			.modifier-rarity
+			{
+				background-color: #c4cbd4;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #c4cbd480;
+			}
 		}
 
 		&.rarity-Uncommon
 		{
-			border-top-color: #4dff8c;
+			border-color: #4dff8c;
+			box-shadow: 0 0 14px #4dff8c40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #4dff8cb3;
+			}
+
+			.modifier-rarity
+			{
+				background-color: #4dff8c;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #4dff8c80;
+			}
 		}
 
 		&.rarity-Rare
 		{
-			border-top-color: #4080ff;
+			border-color: #4080ff;
+			box-shadow: 0 0 14px #4080ff40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #4080ffb3;
+			}
+
+			.modifier-rarity
+			{
+				background-color: #4080ff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #4080ff80;
+			}
 		}
 
 		&.rarity-Epic
 		{
-			border-top-color: #bf4dff;
+			border-color: #bf4dff;
+			box-shadow: 0 0 14px #bf4dff40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #bf4dffb3;
+			}
+
+			.modifier-rarity
+			{
+				background-color: #bf4dff;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #bf4dff80;
+			}
 		}
 
 		&.rarity-Legendary
 		{
-			border-top-color: #ffd933;
+			border-color: #ffd933;
+			box-shadow: 0 0 14px #ffd93340;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #ffd933b3;
+			}
+
+			.modifier-rarity
+			{
+				background-color: #ffd933;
+			}
+
+			.modifier-key
+			{
+				border-top-color: #ffd93380;
+			}
+		}
+
+		&:hover, &.controller-focus
+		{
+			border-color: #fff;
+			transform: translateY( -8px );
 		}
 
 		&.category-Health
@@ -119,51 +201,66 @@ GameModifierPicker
 		}
 	}
 
-	.modifier-rank
+	// Fills the space between the rarity band and the key, with the icon sized to fit fully inside.
+	.modifier-type
 	{
 		position: absolute;
-		top: 8px;
-		left: 10px;
+		top: 30px;
+		right: 0;
+		bottom: 30px;
+		left: 0;
 		align-items: center;
-		font-size: 13px;
-		letter-spacing: 1px;
+		justify-content: center;
+		overflow: hidden;
 	}
 
-	.rank-new
+	.modifier-icon
 	{
-		color: #9fc4cc;
-	}
-
-	.rank-before
-	{
-		color: #9fc4cc;
-	}
-
-	.rank-arrow
-	{
-		margin: 0 4px;
 		font-family: Material Icons;
-		font-size: 13px;
-		color: #9fc4cc;
+		font-size: 112px;
+		color: #7ff3ff;
+		opacity: 0.03;
 	}
 
+	.modifier-rarity
+	{
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: 0;
+		height: 30px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 5px 5px 0 0;
+		font-size: 12px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: #101218;
+	}
+
+	// One segment per level, with the next one outlined in white.
 	.modifier-pips
 	{
 		position: absolute;
-		top: 13px;
-		right: 10px;
-		gap: 3px;
+		top: 144px;
+		right: 12px;
+		left: 12px;
+		justify-content: center;
+		gap: 5px;
 	}
 
 	.pip
 	{
-		width: 7px;
-		height: 7px;
+		flex-grow: 1;
+		width: 9px;
+		max-width: 34px;
+		height: 10px;
 		border: 1px solid #7ff3ff99;
 
 		&.filled
 		{
 			background-color: #7ff3ff;
+			box-shadow: 0 0 8px #7ff3ff80;
 		}
 
 		&.next
@@ -172,53 +269,40 @@ GameModifierPicker
 		}
 	}
 
-	// Extra wording, hidden unless a treatment shows it. The description is always available as a tooltip.
-	.modifier-category, .modifier-rarity, .modifier-description
-	{
-		display: none;
-	}
-
-	.modifier-icon
-	{
-		font-family: Material Icons;
-		font-size: 34px;
-		color: #7ff3ff;
-	}
-
 	.modifier-name
 	{
 		margin-top: 2px;
-		font-size: 14px;
+		font-size: 16px;
 		letter-spacing: 0.5px;
 		text-align: center;
-		color: #d9fbff;
+		color: #fff;
 	}
 
 	// The number that improves is the biggest thing on the card.
 	.modifier-stat
 	{
 		align-items: center;
-		margin-top: 8px;
+		margin-top: 4px;
 	}
 
 	.stat-before
 	{
-		font-size: 18px;
-		color: #9fc4cc;
+		font-size: 16px;
+		color: #c4cbd4;
 	}
 
 	.stat-arrow
 	{
-		margin: 0 5px;
+		margin: 0 3px;
 		font-family: Material Icons;
 		font-size: 16px;
-		color: #9fc4cc;
+		color: #c4cbd4;
 	}
 
 	.stat-after
 	{
-		font-size: 34px;
-		line-height: 36px;
+		font-size: 35px;
+		line-height: 40px;
 		color: #fff;
 	}
 
@@ -227,18 +311,21 @@ GameModifierPicker
 		font-size: 12px;
 		letter-spacing: 0.5px;
 		text-align: center;
-		color: #9fc4cc;
+		color: #c4cbd4;
 	}
 
 	.modifier-key
 	{
 		position: absolute;
-		left: 0;
 		right: 0;
-		bottom: 6px;
-		height: 24px;
+		bottom: 0;
+		left: 0;
+		height: 30px;
 		align-items: center;
 		justify-content: center;
+		background-color: #101218;
+		border-top: 1px solid #c4cbd480;
+		border-radius: 0 0 6px 6px;
 		font-size: 16px;
 		color: #7ff3ff;
 	}
@@ -269,8 +356,9 @@ GameModifierPicker
 		margin-left: 10px;
 		align-items: center;
 		justify-content: center;
-		background-color: #04222ed9;
+		background-color: #302943;
 		border: 1px solid #d6b5ff;
+		border-radius: 6px;
 		color: #d6b5ff;
 		pointer-events: all;
 		cursor: none;
@@ -287,6 +375,7 @@ GameModifierPicker
 
 		&.unavailable
 		{
+			background-color: #28282d;
 			border-color: #68687080;
 			color: #888890;
 			pointer-events: none;

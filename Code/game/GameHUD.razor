@@ -3,7 +3,7 @@
 @inherits PanelComponent
 @namespace Sandbox
 
-<root class="@HudTreatment.CssClass">
+<root>
 	@if (ShowCustomCursor)
 	{
 		<div class="game-cursor @(_isHoveringModifier ? "hand" : "")" style="left: @CursorLeft; top: @CursorTop;">
@@ -20,7 +20,6 @@
 
 	@if (LocalPlayer.IsValid())
 	{
-		<div class="hud-effects"></div>
 		<GameModifierInventory />
 		<GameGrenadeHud Player=@LocalPlayer />
 
@@ -152,7 +151,7 @@
 			value2: player,
 			value3: player?.Level,
 			value4: ExperiencePercent,
-			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard, HudTreatment.Style),
+			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard),
 			value6: System.HashCode.Combine(
 				value1: player?.EffectiveAttackInterval,
 				value2: player?.EffectiveAttackRange,

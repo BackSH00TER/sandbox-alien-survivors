@@ -14,9 +14,11 @@ GameTimeline {
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: 22px;
-		height: 4px;
-		background-color: #7ff3ff4d;
+		top: 21px;
+		height: 6px;
+		background-color: #18242ee6;
+		border: 1px solid #69c9ff66;
+		border-radius: 6px;
 	}
 
 	.past-track {
@@ -25,6 +27,7 @@ GameTimeline {
 		top: 0;
 		bottom: 0;
 		background-color: #7ff3ff;
+		border-radius: 6px 0 0 6px;
 	}
 
 	.time-tick {
