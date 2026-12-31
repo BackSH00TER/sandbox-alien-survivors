@@ -116,6 +116,7 @@ var tests = new (string Name, Action Run)[]
 	("player prefabs use directional locomotion", EnemyPrefabTests.PlayerLocomotion),
 	("player model faces its aim and preserves movement directions", PlayerModelFacing),
 	("player movement blends smoothly across directions and idle", PlayerMovementBlending),
+	("player shuffles their feet while turning in place", PlayerTurnInPlace),
 	("XP orbs merge only within fixed short reach without overflow", ExperienceOrbTests.Reach),
 	("XP orbs share eight value-based colors and capped size growth", ExperienceOrbTests.Appearance),
 	("XP orb presentation rejects invalid values", ExperienceOrbTests.Invalid),
@@ -292,6 +293,41 @@ static void PlayerBodyFacing()
 	var strafe = PlayerMovementBlend.Target(strafeVelocity);
 	Check(backward.x < -0.99f, "Moving away from aim must use the backward animation.");
 	Check(MathF.Abs(strafe.y) > 0.99f, "Sideways movement must use a strafe animation.");
+}
+
+static void PlayerTurnInPlace()
+{
+	const float delta = 1f / 60f;
+	Check(PlayerMovementBlend.TurnInPlaceTarget(0f) == Vector2.Zero, "A still player must stand idle.");
+	Check(PlayerMovementBlend.TurnInPlaceTarget(20f) == Vector2.Zero, "Tiny aim adjustments must not move the feet.");
+
+	foreach (var direction in new[] { 1f, -1f })
+	{
+		var turnSpeed = 0f;
+		for (var i = 0; i < 60; i++)
+		{
+			turnSpeed = PlayerMovementBlend.SmoothTurnSpeed(
+				current: turnSpeed,
+				yawChange: direction * 180f * delta,
+				delta: delta
+			);
+		}
+
+		var shuffle = PlayerMovementBlend.TurnInPlaceTarget(turnSpeed);
+		Check(shuffle.x == 0f && shuffle.y * direction > 0.4f, "Turning must step the feet toward the turn.");
+		Check(MathF.Abs(shuffle.y) < 1f, "A shuffle must stay smaller than a full strafe.");
+
+		for (var i = 0; i < 60; i++)
+		{
+			turnSpeed = PlayerMovementBlend.SmoothTurnSpeed(
+				current: turnSpeed,
+				yawChange: 0f,
+				delta: delta
+			);
+		}
+
+		Check(PlayerMovementBlend.TurnInPlaceTarget(turnSpeed) == Vector2.Zero, "The feet must settle after the turn ends.");
+	}
 }
 
 static void PlayerMovementBlending()
