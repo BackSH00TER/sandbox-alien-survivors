@@ -2111,3 +2111,115 @@ GameHUD.hud-blendbanner GameModifierPicker
 		top: 8px;
 	}
 }
+
+// Shared by the two evenly spaced Strip iterations. Every gap is 12px: between the rows inside a card, from the bar to the
+// card's sides, and between cards, dice, equipment and acquired upgrades.
+GameHUD.hud-stripeven
+{
+	GameModifierInventory
+	{
+		gap: 12px;
+	}
+
+	GameGrenadeHud .grenade-slot
+	{
+		margin-left: 12px;
+	}
+
+	GameModifierPicker
+	{
+		.modifier-options
+		{
+			gap: 12px;
+		}
+
+		.reroll-button
+		{
+			margin-left: 12px;
+		}
+
+		.modifier-card
+		{
+			height: 182px;
+			padding: 38px 12px 0;
+		}
+
+		// Keeps the icon between the rarity band and the key.
+		.modifier-type
+		{
+			top: 26px;
+		}
+
+		.modifier-icon
+		{
+			flex-shrink: 0;
+		}
+
+		.modifier-name
+		{
+			height: 16px;
+			margin-top: 0;
+			align-items: center;
+		}
+
+		.modifier-stat
+		{
+			height: 30px;
+			margin-top: 12px;
+		}
+
+		.stat-before
+		{
+			font-size: 16px;
+		}
+
+		.stat-arrow
+		{
+			margin: 0 3px;
+		}
+
+		.modifier-stat-label
+		{
+			height: 12px;
+			// Offsets the empty space above this small text, so the visible gap matches the others.
+			margin-top: 9px;
+			align-items: center;
+		}
+
+		// The bar always spans the same width, however many levels it has.
+		.modifier-pips
+		{
+			top: 126px;
+			gap: 6px;
+		}
+
+		.pip
+		{
+			max-width: 100%;
+			background-color: #181d25;
+		}
+	}
+}
+
+// Fitted: the whole icon, centered between the rarity band and the key.
+GameHUD.hud-stripfitted GameModifierPicker .modifier-icon
+{
+	font-size: 116px;
+}
+
+// Cropped: a much larger icon that runs off the lower right of the card.
+GameHUD.hud-stripcropped GameModifierPicker
+{
+	.modifier-type
+	{
+		align-items: flex-end;
+		justify-content: flex-end;
+	}
+
+	.modifier-icon
+	{
+		margin-right: -52px;
+		margin-bottom: -62px;
+		font-size: 220px;
+	}
+}
