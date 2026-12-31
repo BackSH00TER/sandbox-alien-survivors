@@ -1806,12 +1806,113 @@ GameHUD.hud-blendicon GameModifierInventory .modifier-item
 	}
 }
 
-// Corner: rarity and squares share the top line, and the level text is gone. Owned cue: filled squares alone.
+// Corner and Strip use solid panels, so every card and tile has the same fill whatever is behind it. The selected card is
+// marked by its white border, glow and lift instead of a different fill.
+GameHUD.hud-blendcorner, GameHUD.hud-blendstrip
+{
+	// The thicker border makes the rarity color readable on a tile this small.
+	GameModifierInventory .modifier-item
+	{
+		background-color: #181d25;
+		border-width: 3px;
+
+		&.offered
+		{
+			background-color: #181d25;
+		}
+	}
+
+	GameModifierPicker
+	{
+		.modifier-card
+		{
+			padding-top: 34px;
+			background-color: #181d25;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #181d25;
+				border-color: #fff;
+			}
+		}
+
+		.modifier-rank
+		{
+			display: none;
+		}
+
+		.modifier-icon
+		{
+			opacity: 0.03;
+		}
+
+		.modifier-pips
+		{
+			top: 134px;
+			left: 12px;
+			right: 12px;
+			justify-content: center;
+			gap: 5px;
+		}
+
+		.pip
+		{
+			flex-grow: 1;
+			max-width: 34px;
+			height: 10px;
+
+			&.filled
+			{
+				box-shadow: 0 0 8px #7ff3ff80;
+			}
+		}
+	}
+}
+
+// Corner: the rarity is a solid block filling the card's top left corner, with a wide bar of progress segments along the bottom.
 GameHUD.hud-blendcorner GameModifierPicker
 {
-	.modifier-rank
+	.modifier-card
 	{
-		display: none;
+		&.rarity-Common .modifier-rarity
+		{
+			background-color: #c4cbd4;
+			color: #101218;
+		}
+
+		&.rarity-Uncommon .modifier-rarity
+		{
+			background-color: #4dff8c;
+			color: #101218;
+		}
+
+		&.rarity-Rare .modifier-rarity
+		{
+			background-color: #4080ff;
+			color: #101218;
+		}
+
+		&.rarity-Epic .modifier-rarity
+		{
+			background-color: #bf4dff;
+			color: #101218;
+		}
+
+		&.rarity-Legendary .modifier-rarity
+		{
+			background-color: #ffd933;
+			color: #101218;
+		}
+	}
+
+	.modifier-rarity
+	{
+		top: 0;
+		left: 0;
+		height: 24px;
+		padding: 0 12px;
+		align-items: center;
+		border-radius: 5px 0 5px 0;
 	}
 }
 
@@ -1861,14 +1962,11 @@ GameHUD.hud-blendlevel GameModifierPicker
 	}
 }
 
-// Strip: the rarity is a filled tag on the top edge, and the squares become a wide bar above the key. No level text.
-// Owned cue: lit segments.
+// Strip: the rarity is a solid band across the whole top of the card, with the same progress bar along the bottom.
 GameHUD.hud-blendstrip GameModifierPicker
 {
 	.modifier-card
 	{
-		padding-top: 22px;
-
 		&.rarity-Common .modifier-rarity
 		{
 			background-color: #c4cbd4;
@@ -1900,41 +1998,15 @@ GameHUD.hud-blendstrip GameModifierPicker
 		}
 	}
 
-	.modifier-rank
-	{
-		display: none;
-	}
-
 	.modifier-rarity
 	{
-		top: -13px;
-		left: 38px;
-		right: 38px;
-		height: 24px;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 26px;
 		align-items: center;
 		justify-content: center;
-		border-radius: 12px;
-	}
-
-	.modifier-pips
-	{
-		top: 134px;
-		left: 12px;
-		right: 12px;
-		justify-content: center;
-		gap: 5px;
-	}
-
-	.pip
-	{
-		flex-grow: 1;
-		max-width: 34px;
-		height: 10px;
-
-		&.filled
-		{
-			box-shadow: 0 0 8px #7ff3ff80;
-		}
+		border-radius: 5px 5px 0 0;
 	}
 }
 
