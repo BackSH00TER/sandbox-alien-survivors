@@ -1,0 +1,33 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	<div class="standing head">
+		<div class="rank"></div>
+		<div class="name">Player</div>
+		<div class="number">Damage</div>
+		<div class="number">Kills</div>
+		<div class="number">Deaths</div>
+	</div>
+	@for (var index = 0; index < Round.Players.Count; index++)
+	{
+		var player = Round.Players[index];
+		var delay = 0.15f + index * 0.15f;
+		<div class="standing rise @(player.IsLocal ? "local" : "")" style="animation-delay: @(delay.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))s;">
+			<div class="rank">@(index + 1)</div>
+			<div class="name">@player.Name</div>
+			<div class="number"><ScoreboardNumber Value="@player.Get(GameStatKeys.DamageDealt)" Delay="@delay" /></div>
+			<div class="number"><ScoreboardNumber Value="@player.Get(GameStatKeys.Kills)" Delay="@delay" /></div>
+			<div class="number"><ScoreboardNumber Value="@player.Get(GameStatKeys.Deaths)" Delay="@delay" /></div>
+		</div>
+	}
+</root>
+
+@code
+{
+	public ScoreboardRound Round { get; set; }
+
+	protected override int BuildHash() => Round.Version;
+}

@@ -52,12 +52,15 @@
 			<GameDropshipMarker />
 		}
 
-		<GameModifierPicker />
+		@if (!ShowScoreboard)
+		{
+			<GameModifierPicker />
+		}
 	}
 
-	@if (GamePlayerStats.HasRoundEnded(Scene))
+	@if (ShowScoreboard)
 	{
-		<GameStatsScreen />
+		<GameScoreboard />
 	}
 </root>
 
@@ -66,7 +69,8 @@
 	private Vector2 _cursorPosition;
 	private bool _isHoveringModifier;
 	private bool _hasStickReticle;
-	private bool ShowCustomCursor => LocalPlayer.IsValid() && !LocalPlayer.IsRoundOver
+	private bool ShowScoreboard => ScoreboardPreview.IsActive || GamePlayerStats.HasRoundEnded(Scene);
+	private bool ShowCustomCursor => !ShowScoreboard && LocalPlayer.IsValid() && !LocalPlayer.IsRoundOver
 		&& (!ControllerInput.IsActive || _hasStickReticle);
 	private string CursorLeft => _cursorPosition.x.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
 	private string CursorTop => _cursorPosition.y.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
@@ -142,7 +146,7 @@
 			value2: player,
 			value3: player?.Level,
 			value4: ExperiencePercent,
-			value5: (player?.IsStunned, player?.IsDead, GamePlayerStats.HasRoundEnded(Scene), player?.Armor),
+			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard, player?.Armor),
 			value6: System.HashCode.Combine(
 				value1: player?.EffectiveAttackInterval,
 				value2: player?.EffectiveAttackRange,

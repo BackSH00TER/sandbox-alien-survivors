@@ -1,0 +1,127 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits PanelComponent
+@namespace Sandbox
+
+<root>
+	@if (_visible)
+	{
+		<div class="floating-text" style="left: @ScreenLeft; top: @ScreenTop; opacity: @Opacity; color: @TextColor.Hex;">@Text</div>
+	}
+</root>
+
+@code
+{
+	[Property] public string Text { get; set; }
+	[Property] public Color TextColor { get; set; } = Color.White;
+	/// <summary>Optional object the text stays above while it rises. Without one it rises from where it was created.</summary>
+	[Property] public GameObject FollowTarget { get; set; }
+
+	/// <summary>How far the text currently is above its starting point or follow target.</summary>
+	public float Height => _startOffset.z + RiseHeight * _progress;
+
+	private const float Lifetime = 0.9f;
+	private const float RiseHeight = 48f;
+	private const float FadeStartProgress = 0.75f;
+	private Vector3 _startPosition;
+	private Vector3 _startOffset;
+	private float _progress;
+	private float _startTime;
+	private float _opacity = 1f;
+	private Vector2 _screenPosition;
+	private bool _visible;
+
+	private string Opacity => _opacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+	private string ScreenLeft => (_screenPosition.x * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+	private string ScreenTop => (_screenPosition.y * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+	/// <summary>Creates local-only text that rises from <paramref name="offset"/> above the given object, following it.</summary>
+	public static GameFloatingText SpawnAbove(
+		GameObject target,
+		Vector3 offset,
+		string text,
+		Color color
+	)
+	{
+		var floatingText = Spawn(
+			scene: target.Scene,
+			position: target.WorldPosition + offset,
+			text: text,
+			color: color
+		);
+		floatingText.FollowTarget = target;
+		floatingText._startOffset = offset;
+		return floatingText;
+	}
+
+	/// <summary>Creates local-only text that rises from a fixed position.</summary>
+	public static GameFloatingText Spawn(
+		Scene scene,
+		Vector3 position,
+		string text,
+		Color color
+	)
+	{
+		var textObject = scene.CreateObject();
+		textObject.Name = "Floating Text";
+		textObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		textObject.WorldPosition = position;
+		textObject.Components.Create<ScreenPanel>();
+		var floatingText = textObject.Components.Create<GameFloatingText>();
+		floatingText.Text = text;
+		floatingText.TextColor = color;
+		return floatingText;
+	}
+
+	protected override void OnStart()
+	{
+		_startPosition = GameObject.WorldPosition;
+		_startTime = Time.Now;
+	}
+
+	protected override void OnUpdate()
+	{
+		_progress = ((Time.Now - _startTime) / Lifetime).Clamp(0f, 1f);
+		if (FollowTarget.IsValid())
+		{
+			_startPosition = FollowTarget.WorldPosition + _startOffset;
+		}
+
+		GameObject.WorldPosition = _startPosition + Vector3.Up * (RiseHeight * _progress);
+		var fadeProgress = ((_progress - FadeStartProgress) / (1f - FadeStartProgress)).Clamp(0f, 1f);
+		_opacity = 1f - fadeProgress;
+		if (_progress >= 1f)
+		{
+			GameObject.Destroy();
+			return;
+		}
+
+		_visible = false;
+		var camera = Scene.Camera;
+		if (!camera.IsValid())
+		{
+			return;
+		}
+
+		var position = GameObject.WorldPosition;
+		if ((position - camera.WorldPosition).Dot(camera.WorldRotation.Forward) <= 0f)
+		{
+			return;
+		}
+
+		_screenPosition = camera.PointToScreenNormal(position);
+		_visible = _screenPosition.x >= 0f && _screenPosition.x <= 1f
+			&& _screenPosition.y >= 0f && _screenPosition.y <= 1f;
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(
+			value1: Text,
+			value2: _opacity,
+			value3: _screenPosition,
+			value4: _visible,
+			value5: TextColor
+		);
+	}
+}

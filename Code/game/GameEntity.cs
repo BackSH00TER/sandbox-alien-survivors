@@ -193,13 +193,13 @@ public abstract class GameEntity : Component
 	[Rpc.Broadcast(NetFlags.HostOnly)]
 	private void ShowDamageNumber(float damage)
 	{
-		var damageNumberObject = Scene.CreateObject();
-		damageNumberObject.Name = "Damage Number";
-		damageNumberObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-		damageNumberObject.WorldPosition = WorldPosition + Vector3.Up * 72f;
-
-		damageNumberObject.Components.Create<ScreenPanel>();
-		damageNumberObject.Components.Create<GameDamageNumber>().Damage = damage;
+		var text = damage.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+		GameFloatingText.Spawn(
+			scene: Scene,
+			position: WorldPosition + Vector3.Up * 72f,
+			text: text,
+			color: Color.White
+		);
 	}
 
 	protected void ApplyEnemyDamageEffect(
@@ -491,7 +491,7 @@ public abstract class GameEntity : Component
 	{
 	}
 
-	/// <summary>Host only. Adds armor without a gameplay cap and records armor gained by survivors this round. Spawn armor is not counted. Protection depends on the configured cost for each damage type.</summary>
+	/// <summary>Host only. Adds armor and records armor gained by survivors this round. Spawn armor is not counted. Pickups apply the player's armor cap before calling this. Protection depends on the configured cost for each damage type.</summary>
 	public bool AddArmor(int amount)
 	{
 		if (!Networking.IsHost || amount <= 0 || Armor > int.MaxValue - amount)

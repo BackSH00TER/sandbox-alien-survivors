@@ -16,6 +16,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	[Property, Group("Spectate"), Range(0f, 2000f), Description("Height above the death position that the UAV flies at.")] public float UavAltitude { get; set; } = 600f;
 	[Property, Group("Spectate"), Range(100f, 3000f)] public float UavSpeed { get; set; } = 900f;
 	[Property, Group("Spectate"), Description("Camera offset from the UAV. Higher and steeper than the alive camera.")] public Vector3 UavCameraOffset { get; set; } = new Vector3(-350f, 0f, 800f);
+	[Property, Group("Armor"), Range(1, 1000), Description("Most armor a player can build up from pickups. At the cap, armor stays on the ground for teammates.")] public int MaxArmor { get; set; } = 50;
 	[Property, Group("Revive"), Range(0.05f, 1f), Description("Fraction of max health a revived player comes back with.")] public float ReviveHealthFraction { get; set; } = 0.5f;
 	[Property, Group("Revive"), Range(0f, 10f), Description("Seconds a revived player cannot take damage.")] public float ReviveInvulnerableSeconds { get; set; } = 3f;
 	[Property, Group("Weapon"), Description("Weapon equipped on spawn. If unassigned, uses weapons/pistol.weapon.")]
@@ -78,6 +79,33 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		RerollDice += amount;
 		return true;
+	}
+
+	private const float PickupTextHeight = 125f;
+	private const float PickupTextSpacing = 26f;
+	private readonly List<GameFloatingText> _pickupTexts = new();
+
+	/// <summary>Tells the player who collected an item what it gave them. Only they see it.</summary>
+	[Rpc.Owner]
+	public void ShowPickupText(LootKind kind, float gained)
+	{
+		_pickupTexts.RemoveAll(existing => !existing.IsValid());
+		// Items often arrive together, so each new line starts above the ones still rising.
+		var height = PickupTextHeight;
+		foreach (var existing in _pickupTexts)
+		{
+			height = System.MathF.Max(height, existing.Height + PickupTextSpacing);
+		}
+
+		var definition = GameLootCatalog.Get(kind);
+		var text = GameLootCatalog.PopupText(definition: definition, gained: gained);
+		var pickupText = GameFloatingText.SpawnAbove(
+			target: GameObject,
+			offset: Vector3.Up * height,
+			text: text,
+			color: definition.PopupColor
+		);
+		_pickupTexts.Add(pickupText);
 	}
 
 	public int GrenadeCount(GrenadeKind kind)
