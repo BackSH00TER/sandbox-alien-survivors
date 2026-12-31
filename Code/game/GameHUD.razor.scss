@@ -87,6 +87,37 @@ GameHUD
 		text-shadow: 0 1px 2px #000;
 	}
 
+	.grenades
+	{
+		position: absolute;
+		left: 24px;
+		bottom: 96px;
+		padding: 6px 12px;
+		align-items: center;
+		background-color: #101218cc;
+		border-radius: 4px;
+		font-family: Oxanium;
+		font-size: 18px;
+		text-shadow: 0 1px 2px #000;
+
+		.grenade
+		{
+			margin-right: 14px;
+			color: #8a8f99;
+
+			&.active
+			{
+				color: #ffb347;
+			}
+		}
+
+		.grenade-hint
+		{
+			font-size: 14px;
+			color: #c5c9d1;
+		}
+	}
+
 	.reroll-dice
 	{
 		position: absolute;
