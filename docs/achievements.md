@@ -21,12 +21,16 @@ must not introduce another stats writer or duplicate combat/revival counters.
 player level/history is the source. Boss killing blows remain the separate
 `kills.enemy.Boss` statistic and must not drive the shared `boss_slayer` award.
 
-The real published game package identity is still required. On that package's
-**Services > Achievements** page, verify each ident, mode, target stat and
-aggregation above. The supplied definition-list screenshot confirms the six
-idents and modes but does not show the stat-target configuration. Enable progress
-display for stat achievements if desired. Define stat display metadata under
-**Services > Stats**. Do not invent a published organization in the local project.
+The owner's project metadata identifies `waypoint.alien_survivors`. Its
+[public achievement definitions](https://public.facepunch.com/sbox/achievement/list?package=waypoint.alien_survivors)
+were checked and contain all six idents, the three expected source-stat names,
+thresholds and 5-point scores. The response does not expose stat aggregation.
+On the package's **Services > Achievements** page, verify the aggregation above,
+especially **Max**, not Sum, for `level_twenty`. Progress display is enabled for
+the three stat achievements. Define stat display metadata under **Services > Stats**.
+Actual runtime `Game.Ident`, successful stat ingestion and confirmed unlocks
+must still be checked in the published game; reading definitions does not prove
+those paths work. Do not invent or replace the owner's published organization.
 
 Stat achievements automatically unlock through the platform after ingestion;
 there are no manual unlock calls for them. The manual consumer uses the supported
