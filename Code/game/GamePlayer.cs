@@ -58,6 +58,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	/// <summary>Owner only. The grenade the next throw uses, or null when none are left.</summary>
 	public GrenadeKind? ActiveGrenade => GameGrenadeCatalog.Usable(selected: _selectedGrenade, getCount: GrenadeCount);
 
+	/// <summary>Owner only. The grenade the HUD highlights, which stays set when none are left.</summary>
+	public GrenadeKind SelectedGrenade => ActiveGrenade ?? _selectedGrenade;
+
 	public bool CanRerollModifiers => Active && !IsDead && !IsRoundOver && PendingModifierChoices > 0 && RerollDice > 0
 		&& ModifierCatalog.HasAlternativeOffer(ModifierStacks, CurrentModifierOffer());
 
@@ -493,7 +496,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
-		if (!Input.Pressed("Attack2") || !_hasAim || Time.Now < _nextThrowRequestTime)
+		if (!Input.Pressed("ThrowGrenade") || !_hasAim || Time.Now < _nextThrowRequestTime)
 		{
 			return;
 		}

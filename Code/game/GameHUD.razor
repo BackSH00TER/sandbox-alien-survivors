@@ -23,16 +23,7 @@
 		<GameModifierInventory />
 
 		<div class="armor">Armor: @LocalPlayer.Armor</div>
-		@if (LocalPlayer.ActiveGrenade is GrenadeKind activeGrenade)
-		{
-			<div class="grenades">
-				@foreach (var grenade in GameGrenadeCatalog.All)
-				{
-					<div class="grenade @(grenade.Id == activeGrenade ? "active" : "")">@grenade.Name: @LocalPlayer.GrenadeCount(grenade.Id)</div>
-				}
-				<div class="grenade-hint">@GrenadeHint</div>
-			</div>
-		}
+		<GameGrenadeHud Player=@LocalPlayer />
 		<div class="reroll-dice">Reroll Dice: @LocalPlayer.RerollDice</div>
 
 		<div class="experience">
@@ -76,16 +67,6 @@
 	private bool ShowCustomCursor => LocalPlayer.IsValid() && !LocalPlayer.IsRoundOver;
 	private string CursorLeft => _cursorPosition.x.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
 	private string CursorTop => _cursorPosition.y.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
-
-	private string GrenadeHint
-	{
-		get
-		{
-			var throwButton = Input.GetButtonOrigin("Attack2") ?? "UNBOUND";
-			var swapButton = Input.GetButtonOrigin("SwapGrenade") ?? "UNBOUND";
-			return $"{throwButton} throw, {swapButton} swap";
-		}
-	}
 
 	private string MatchStatus
 	{
@@ -142,8 +123,7 @@
 				value2: player?.EffectiveAttackRange,
 				value3: player?.EquippedWeapon,
 				value4: player?.EquippedWeapon?.BulletsPerShot,
-				value5: player?.RerollDice,
-				value6: (player?.FragGrenades, player?.StickyGrenades, player?.ActiveGrenade)
+				value5: player?.RerollDice
 			),
 			value7: (ShowCustomCursor, _isHoveringModifier),
 			value8: ShowCustomCursor ? _cursorPosition : Vector2.Zero

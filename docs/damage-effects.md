@@ -45,7 +45,8 @@ fire/shock selection probabilities, upgrade offers and projectile colors are unc
 ## Grenades
 
 `GameGrenadeCatalog` defines both grenades. Players throw them at the cursor with
-`Attack2` (right mouse) and change type with `SwapGrenade` (Q). An empty type falls
+`ThrowGrenade` (right mouse or right trigger) and change type with `SwapGrenade` (Q or
+left bumper). `GameGrenadeHud` shows both counts and buttons in the bottom-right corner. An empty type falls
 back to the other. Each type is carried separately, up to four, and counts persist
 through death, revive and rejoining. Damage modifiers do not affect grenades.
 
