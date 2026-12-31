@@ -1,0 +1,200 @@
+@using System
+@using System.Threading.Tasks
+@using System.Text.Json
+@using Sandbox
+@using Sandbox.Services
+@using Sandbox.UI
+@namespace Sandbox
+@inherits Panel
+
+<root>
+	<div class="board-title">Leaderboard</div>
+	@if (GameLifetimeStats.SubmissionError != null)
+	{
+		<div class="board-notice">@GameLifetimeStats.SubmissionError</div>
+	}
+	<div class="board-tabs">
+		<button class="@(!_monthly ? "selected" : "")" onclick="@(() => SelectPeriod(false))">All time</button>
+		<button class="@(_monthly ? "selected" : "")" onclick="@(() => SelectPeriod(true))">Monthly</button>
+		<button onclick="@Refresh">Refresh</button>
+	</div>
+	@if (_loading)
+	{
+		<div class="board-notice">Loading platform statistics...</div>
+	}
+	else if (_error != null)
+	{
+		<div class="board-notice">@_error</div>
+	}
+	else
+	{
+		<div class="board-caption">Cumulative credited kills - all time</div>
+		<div class="board-totals">You: @_personalKills enemies / @_personalBosses bosses</div>
+		<div class="board-totals">Global: @_globalKills enemies / @_globalBosses bosses</div>
+		@if (_completion != null)
+		{
+			<div class="board-caption">Your latest boss completion: @_completion</div>
+		}
+		<div class="board-caption">Top 10 by kills @(_monthly ? $" - {_periodUtc:MMMM yyyy} (UTC)" : " - all time")</div>
+		@if (_entries.Length == 0)
+		{
+			<div class="board-notice">No submitted results for this period.</div>
+		}
+		@foreach (var entry in _entries)
+		{
+			<div class="board-row">
+				<div class="board-rank">@entry.Rank</div>
+				<div class="board-name">@entry.DisplayName</div>
+				<div class="board-value">@entry.Value.ToString("N0")</div>
+			</div>
+		}
+		<div class="board-caption">Platform totals may be delayed. Unsubmitted data is shown as --.</div>
+	}
+</root>
+
+@code
+{
+	private bool _monthly;
+	private bool _loading;
+	private int _revision;
+	private string _error;
+	private string _personalKills = "--";
+	private string _personalBosses = "--";
+	private string _globalKills = "--";
+	private string _globalBosses = "--";
+	private string _completion;
+	private DateTime _periodUtc;
+	private Leaderboards.Board2.Entry[] _entries = [];
+
+	protected override void OnAfterTreeRender(bool firstTime)
+	{
+		if (firstTime)
+		{
+			_ = Refresh();
+		}
+	}
+
+	private async Task SelectPeriod(bool monthly)
+	{
+		if (_loading)
+		{
+			return;
+		}
+
+		_monthly = monthly;
+		await Refresh();
+	}
+
+	private async Task Refresh()
+	{
+		if (_loading)
+		{
+			return;
+		}
+
+		if (!GameLifetimeStats.IsAvailable)
+		{
+			_error = "Platform statistics require a published game outside the editor.";
+			_revision++;
+			return;
+		}
+
+		_loading = true;
+		_error = null;
+		_periodUtc = DateTime.UtcNow;
+		_revision++;
+		try
+		{
+			await Stats.FlushAndWaitAsync();
+			var personal = Stats.LocalPlayer;
+			var global = Stats.Global;
+			var board = Leaderboards.GetFromStat(GameStatKeys.Kills);
+			board.MaxEntries = 10;
+			board.Offset = 0;
+			board.SetAggregationSum();
+			board.SetSortDescending();
+			if (_monthly)
+			{
+				board.FilterByMonth();
+				board.SetDatePeriod(_periodUtc);
+			}
+
+			var personalRefresh = personal.Refresh();
+			var globalRefresh = global.Refresh();
+			var boardRefresh = board.Refresh();
+			await Task.WhenAll(
+				personalRefresh,
+				globalRefresh,
+				boardRefresh
+			);
+			_personalKills = personal.TryGet(GameStatKeys.Kills, out var kills) ? kills.Sum.ToString("N0") : "--";
+			_personalBosses = personal.TryGet(GameLifetimeStats.BossKills, out var bosses) ? bosses.Sum.ToString("N0") : "--";
+			_globalKills = global.TryGet(GameStatKeys.Kills, out var allKills) ? allKills.Sum.ToString("N0") : "--";
+			_globalBosses = global.TryGet(GameLifetimeStats.BossKills, out var allBosses) ? allBosses.Sum.ToString("N0") : "--";
+			_entries = board.Entries?.Take(10).ToArray() ?? [];
+			await ReadCompletion();
+		}
+		catch (Exception exception) when (exception is System.Net.Http.HttpRequestException
+			or System.Threading.Tasks.TaskCanceledException or InvalidOperationException)
+		{
+			Log.Warning($"Could not load platform leaderboard: {exception.Message}");
+			_error = "Platform statistics could not be loaded. Use Refresh to retry.";
+		}
+		finally
+		{
+			_loading = false;
+			_revision++;
+		}
+	}
+
+	private async Task ReadCompletion()
+	{
+		_completion = null;
+		var board = Leaderboards.GetFromStat(GameLifetimeStats.CompletionSeconds);
+		board.SetAggregationLast();
+		board.CenterOnMe();
+		board.MaxEntries = 1;
+		await board.Refresh();
+		var entries = board.Entries?.Where(candidate => candidate.SteamId == (long)Game.SteamId).ToArray();
+		if (entries == null || entries.Length == 0)
+		{
+			return;
+		}
+
+		var entry = entries[0];
+		if (!double.IsFinite(entry.Value) || entry.Value < 0d || entry.Value > TimeSpan.MaxValue.TotalSeconds)
+		{
+			Log.Warning("The platform returned an invalid boss completion time.");
+			_completion = "Completion time could not be loaded";
+			return;
+		}
+
+		var seconds = TimeSpan.FromSeconds(entry.Value);
+		_completion = $"{(long)seconds.TotalMinutes}:{seconds.Seconds:00} from round start";
+		if (string.IsNullOrWhiteSpace(entry.DataUrl))
+		{
+			_completion += " / participant count unavailable";
+			return;
+		}
+
+		try
+		{
+			var data = await Http.RequestJsonAsync<Dictionary<string, JsonElement>>(requestUri: entry.DataUrl);
+			if (data == null || !data.TryGetValue("players", out var players)
+				|| !players.TryGetInt32(out var count) || count <= 0)
+			{
+				throw new JsonException("Boss completion metadata has no valid participant count.");
+			}
+
+			_completion += $" / {count} connected players";
+		}
+		catch (Exception exception) when (exception is System.Net.Http.HttpRequestException
+			or TaskCanceledException or InvalidOperationException or JsonException)
+		{
+			Log.Warning($"Could not load boss completion metadata: {exception.Message}");
+			_completion += " / participant count could not be loaded";
+		}
+	}
+
+	protected override int BuildHash() => HashCode.Combine(_revision, GameLifetimeStats.SubmissionError);
+}

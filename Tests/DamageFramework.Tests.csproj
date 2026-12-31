@@ -51,6 +51,7 @@
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />
     <Compile Include="..\Code\game\stats\GameStatCatalog.cs" Link="GameStatCatalog.cs" />
     <Compile Include="..\Code\game\stats\GameStatHistory.cs" Link="GameStatHistory.cs" />
+    <Compile Include="..\Code\game\stats\GameStatSubmission.cs" Link="GameStatSubmission.cs" />
     <Compile Include="..\Code\shared\PlayerModelOrientation.cs" Link="PlayerModelOrientation.cs" />
     <Compile Include="..\Code\lobby\LobbyPose.cs" Link="LobbyPose.cs" />
     <Compile Include="..\Code\shared\PlayerMovementBlend.cs" Link="PlayerMovementBlend.cs" />

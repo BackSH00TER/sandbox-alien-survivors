@@ -8,11 +8,11 @@ public enum GameState
 
 public sealed class GameManager : Component, IGameEventWorld
 {
-	[Group("Game Settings"), Description("Ends the game as soon as every player is dead, since nobody is left to fire a revive flare. Turn off while debugging revives.")] [Property] public bool ShouldEndWhenAllDead { get; set; } = true;
+	[Group("Game Settings"), Description("Ends the game as soon as every player is dead, since nobody is left to fire a revive flare. Turn off while debugging revives.")][Property] public bool ShouldEndWhenAllDead { get; set; } = true;
 	public GameState State => Round.IsValid() ? Round.State : GameState.InProgress;
 
-	[Group("Scene Transition")] [Property] public string LobbyScene { get; set; }
-	[Group("Scene Transition")] [Property] public string GameScene { get; set; } = "scenes/game.scene";
+	[Group("Scene Transition")][Property] public string LobbyScene { get; set; }
+	[Group("Scene Transition")][Property] public string GameScene { get; set; } = "scenes/game.scene";
 
 	/// <summary>False on a client until the host's round state has arrived.</summary>
 	public bool TimelineReady => Round.IsValid();
@@ -106,6 +106,7 @@ public sealed class GameManager : Component, IGameEventWorld
 		);
 		roundObject.NetworkMode = NetworkMode.Object;
 		_round = roundObject.AddComponent<GameRoundState>();
+		_round.RoundId = System.Guid.NewGuid();
 		_round.RoundClock = 0f;
 		RecordRoundMoment("Round started");
 		ScheduleEvents();
@@ -239,6 +240,12 @@ public sealed class GameManager : Component, IGameEventWorld
 		}
 
 		RecordRoundMoment("Boss defeated");
+		var participants = Scene.GetAllComponents<GamePlayer>()
+			.Where(player => player.Active && player.GameObject.Network.Owner is { IsActive: true })
+			.Select(player => (ulong)player.GameObject.Network.Owner.SteamId)
+			.Distinct();
+		Round.CompletionPlayers.AddRange(participants);
+		Round.BossDefeated = true;
 		GameSounds.Broadcast(path: GameSounds.RoundWon, position: WorldPosition);
 		EndGame();
 	}

@@ -4,6 +4,9 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
+	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
+	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
