@@ -27,7 +27,7 @@ collected kit because requests carry the host-issued kit revision.
 
 Defaults, intentionally small and tunable in `GameSentry`:
 
-- 100 health, 30 operational seconds, 600-unit firing range.
+- 300 health, 30 operational seconds, 600-unit firing range.
 - A cyan health bar above each sentry shows its current/max health using the
   shared target-health UI. It follows damage and disappears on destruction or expiry.
 - One 10-damage physical projectile every 0.25 seconds, speed 1200, radius 2.
@@ -35,7 +35,12 @@ Defaults, intentionally small and tunable in `GameSentry`:
 - Placement 64–240 horizontal units from the player, at most 48 units above or
   below them, ground normal Z >= 0.9, a 40-unit-square supported footprint with
   at most 6 units of corner-height variation, and 48 units of overhead clearance.
-- The sentry is host-owned, stationary, mortal, and cannot damage teammates.
+- The sentry is host-owned, stationary and mortal; its bullets cannot damage teammates.
+  Damage destruction leaves a small shared explosion: 40 explosive damage in a
+  100-unit radius after a 0.1-second warning, respecting walls and normal armor.
+  This neutral blast can hurt enemies, players (including the deployer), and
+  other damageable allies. Keep clear of a failing turret.
+  Timer expiry, round cleanup and disconnect removal do not explode.
   Expiry/destruction grants no extra loot, XP or kit refund. Enemy deaths retain
   their normal rewards.
 - Round end and deployer disconnect remove deployed sentries. Deployer death

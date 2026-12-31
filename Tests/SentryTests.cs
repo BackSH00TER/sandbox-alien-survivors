@@ -104,9 +104,18 @@ internal static class SentryTests
 			"Disconnected/inactive owners, round end and zero health remove sentries.");
 		var death = sentry[deathStart..];
 		Check(death.Contains("GameObject.Destroy();", StringComparison.Ordinal)
-			&& !death.Contains("Spawn(", StringComparison.Ordinal)
+			&& !death.Contains("GameLootPickup.Spawn(", StringComparison.Ordinal)
+			&& !death.Contains("GameExperienceOrb.Spawn(", StringComparison.Ordinal)
 			&& !death.Contains("AddKit(", StringComparison.Ordinal),
 			"Sentry death removes the object without spawning a second reward or refund.");
+		Check(death.Contains("GameExplosionEffect.Apply(", StringComparison.Ordinal)
+			&& death.Contains("attacker: null,", StringComparison.Ordinal)
+			&& death.Contains("destroyOriginAfterExplosion: true", StringComparison.Ordinal)
+			&& death.Contains("blast.NetworkSpawn()", StringComparison.Ordinal),
+			"Damage destruction must leave a replicated neutral shared blast that can hurt enemies and players and cleans itself up.");
+		Check(!fixedUpdate.Contains("GameExplosionEffect.Apply(", StringComparison.Ordinal)
+			&& !sentry.Contains("override void OnDestroy()", StringComparison.Ordinal),
+			"Timer expiry, round cleanup and disconnect removal must not trigger destruction damage.");
 	}
 
 	internal static void DebugGrant()

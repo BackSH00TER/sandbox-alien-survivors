@@ -39,7 +39,7 @@ public sealed class GameSentry : GameEntity
 		);
 		var sentry = obj.AddComponent<GameSentry>();
 		sentry.Deployer = deployer;
-		sentry.MaxHealth = 100f;
+		sentry.MaxHealth = 300f;
 		sentry.Age = 0f;
 		var options = new NetworkSpawnOptions
 		{
@@ -207,6 +207,32 @@ public sealed class GameSentry : GameEntity
 
 	protected override void OnHealthDepleted()
 	{
+		var blast = new GameObject(true, "Sentry Destruction Blast");
+		blast.WorldPosition = WorldPosition;
+		var settings = new DamageEffectSettings(
+			type: GameDamageType.Explosive,
+			applicationChance: 1f,
+			duration: 0.1f,
+			damagePerSecond: 0f,
+			maxStacks: 1,
+			spreadChance: 0f,
+			spreadRadius: 0f,
+			instantDamage: DamageEffectCatalog.DefaultExplosionBlastDamage,
+			blastRadius: DamageEffectCatalog.DefaultExplosionBlastRadius
+		);
+		// A neutral blast intentionally hurts players too, unlike a player-owned grenade.
+		GameExplosionEffect.Apply(
+			origin: blast,
+			settings: settings,
+			attacker: null,
+			destroyOriginAfterExplosion: true
+		);
+		if (!blast.NetworkSpawn())
+		{
+			blast.Destroy();
+			Log.Error("Failed to network-spawn sentry destruction blast.");
+		}
+
 		GameObject.Destroy();
 	}
 }
