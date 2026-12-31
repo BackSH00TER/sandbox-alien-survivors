@@ -195,6 +195,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	// Only the owner aims and fires, so shots leave on the frame they see instead of after a trip to the host.
 	private float _nextAttackTime;
 	private GameWeaponDefinition _attackWeapon;
+	// Lands the current melee swing when the weapon visibly reaches the aim.
+	private System.Action _pendingSwing;
+	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
 
@@ -319,6 +322,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		if (IsDead)
 		{
+			_pendingSwing = null;
 			UpdateUav();
 			return;
 		}
@@ -404,6 +408,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (EquippedWeapon == null)
 		{
 			_attackWeapon = null;
+			_pendingSwing = null;
 			return;
 		}
 
@@ -411,13 +416,29 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (_attackWeapon != EquippedWeapon)
 		{
 			_attackWeapon = EquippedWeapon;
+			_pendingSwing = null;
 			_nextAttackTime = readyTime;
 		}
 
 		// Attack speed upgrades also shorten a cooldown that is already running.
 		_nextAttackTime = System.MathF.Min(_nextAttackTime, readyTime);
 		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
-		if (Time.Now < _nextAttackTime || (gameManager != null && gameManager.State != GameState.InProgress))
+		if (gameManager != null && gameManager.State != GameState.InProgress)
+		{
+			_pendingSwing = null;
+			return;
+		}
+
+		// Checked before the next attack, so a sudden attack speed upgrade cannot skip a swing's hits.
+		var isAttackReady = Time.Now >= _nextAttackTime;
+		if (_pendingSwing != null && (isAttackReady || Time.Now >= _swingContactTime))
+		{
+			var landSwing = _pendingSwing;
+			_pendingSwing = null;
+			landSwing();
+		}
+
+		if (!isAttackReady)
 		{
 			return;
 		}
@@ -770,9 +791,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	)
 	{
 		var swingDegrees = MeleeArc.SwingDegrees(baseDegrees: EquippedWeapon.SwingDegrees, bonusBullets: bonusBullets);
-		GameMeleeAttack.Swing(
+		var weapon = EquippedWeapon;
+		var swingDuration = System.MathF.Min(WeaponSwing.MaximumDuration, EffectiveAttackInterval);
+		_swingContactTime = Time.Now + swingDuration * WeaponSwing.ContactTime;
+		_pendingSwing = () => GameMeleeAttack.Swing(
 			player: this,
-			weapon: EquippedWeapon,
+			weapon: weapon,
 			forward: forward,
 			swingDegrees: swingDegrees,
 			bonusBullets: bonusBullets,

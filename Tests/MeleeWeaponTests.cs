@@ -42,22 +42,59 @@ internal static class MeleeWeaponTests
 	internal static void Swing()
 	{
 		var swing = new WeaponSwing();
-		Check(swing.Angle(5f) == 0f, "A weapon that has not swung must rest on the aim.");
+		CheckPose(
+			actual: swing.At(5f),
+			expected: WeaponSwing.Stance,
+			message: "A weapon that has not swung must rest in the stance."
+		);
 		swing.Start(time: 5f, attackInterval: 1f);
-		var windupTime = 5f + WeaponSwing.MaximumDuration * WeaponSwing.WindupEnd;
-		var sweepTime = 5f + WeaponSwing.MaximumDuration * WeaponSwing.SweepEnd;
-		Check(MathF.Abs(swing.Angle(windupTime) + WeaponSwing.SweepDegrees) < 0.1f, "The windup must reach the right side.");
-		Check(MathF.Abs(swing.Angle(sweepTime) - WeaponSwing.SweepDegrees) < 0.1f, "The sweep must reach the left side.");
-		Check(swing.Angle(5f + WeaponSwing.MaximumDuration + 0.01f) == 0f, "The weapon must return to the aim.");
+		var contact = swing.At(5f + WeaponSwing.MaximumDuration * WeaponSwing.ContactTime);
+		Check(MathF.Abs(contact.WeaponYaw) < 0.1f && MathF.Abs(contact.WeaponPitch) < 0.1f, "The weapon must be level on the aim at contact.");
+		Check(contact.TorsoYaw > 0f, "The torso must lead the weapon through contact.");
+		CheckPose(
+			actual: swing.At(5f + WeaponSwing.MaximumDuration + 0.01f),
+			expected: WeaponSwing.Stance,
+			message: "The weapon must return to the stance."
+		);
 
-		var time = 10f;
-		for (var attack = 0; attack < 20; attack++)
+		var previous = WeaponSwing.Evaluate(progress: 0.07f, startPose: WeaponSwing.Stance);
+		for (var step = 8; step <= 100; step++)
 		{
-			var before = swing.Angle(time);
-			swing.Start(time: time, attackInterval: 0.1f);
-			Check(MathF.Abs(swing.Angle(time) - before) < 0.001f, "Swinging again early must not make the weapon jump.");
-			time += 0.07f;
+			var pose = WeaponSwing.Evaluate(progress: step / 100f, startPose: WeaponSwing.Stance);
+			Check(pose.WeaponYaw >= previous.WeaponYaw - 0.01f, "The weapon must keep turning the same way after loading back.");
+			previous = pose;
 		}
+	}
+
+	internal static void InterruptedSwing()
+	{
+		var swing = new WeaponSwing();
+		var time = 10f;
+		for (var attack = 0; attack < 40; attack++)
+		{
+			var before = swing.At(time);
+			swing.Start(time: time, attackInterval: 0.1f);
+			CheckPose(
+				actual: swing.At(time),
+				expected: before,
+				message: "Swinging again early must not make the weapon jump."
+			);
+			time += 0.003f * attack;
+		}
+	}
+
+	private static void CheckPose(
+		MeleePose actual,
+		MeleePose expected,
+		string message
+	)
+	{
+		var yawDifference = MathF.IEEERemainder(actual.WeaponYaw - expected.WeaponYaw, 360f);
+		var matches = (actual.Grip - expected.Grip).Length < 0.01f
+			&& MathF.Abs(actual.TorsoYaw - expected.TorsoYaw) < 0.01f
+			&& MathF.Abs(actual.WeaponPitch - expected.WeaponPitch) < 0.01f
+			&& MathF.Abs(yawDifference) < 0.01f;
+		Check(matches, message);
 	}
 
 	private static void CheckDirection(

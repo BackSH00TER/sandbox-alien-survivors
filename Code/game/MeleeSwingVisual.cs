@@ -60,10 +60,11 @@ public sealed class MeleeSwingVisual : Component
 
 	private void UpdateStreak(float progress)
 	{
-		// Follow the weapon: sweep from right to left, then fade while it returns.
-		var sweepLength = WeaponSwing.SweepEnd - WeaponSwing.WindupEnd;
-		var sweep = ((progress - WeaponSwing.WindupEnd) / sweepLength).Clamp(0f, 1f);
-		var fade = ((1f - progress) / (1f - WeaponSwing.SweepEnd)).Clamp(0f, 1f);
+		// Reveal the arc as the weapon crosses it, then fade during the return.
+		var pose = WeaponSwing.Evaluate(progress: progress, startPose: WeaponSwing.Stance);
+		var sweep = progress >= WeaponSwing.FollowThroughTime ? 1f : (pose.WeaponYaw / _swingDegrees + 0.5f).Clamp(0f, 1f);
+		var fadeLength = 1f - WeaponSwing.ContactTime;
+		var fade = ((1f - progress) / fadeLength * 1.6f - 0.6f).Clamp(0f, 1f);
 		var center = _player.WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
 		var radius = System.MathF.Max(1f, _range - StreakWidth * 0.5f);
 		for (var index = 0; index <= SegmentCount; index++)

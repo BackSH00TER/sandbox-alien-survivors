@@ -1,6 +1,6 @@
 using Sandbox;
 
-/// <summary>One melee swing, resolved immediately by the owning client like the bullets of other weapons.</summary>
+/// <summary>The hits of one melee swing, detected by the owning client like the bullets of other weapons.</summary>
 internal static class GameMeleeAttack
 {
 	// Thick enough to connect with slim targets without reaching around walls.
