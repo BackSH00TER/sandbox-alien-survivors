@@ -25,6 +25,8 @@ collected kit because requests carry the host-issued kit revision.
 Defaults, intentionally small and tunable in `GameSentry`:
 
 - 100 health, 30 operational seconds, 600-unit firing range.
+- A cyan health bar above each sentry shows its current/max health using the
+  shared target-health UI. It follows damage and disappears on destruction or expiry.
 - One 10-damage physical projectile every 0.25 seconds, speed 1200, radius 2.
 - Nearest living, damageable enemy in line of sight; selection refreshes at 4 Hz.
 - Placement 64–240 horizontal units from the player, at most 48 units above or
