@@ -47,7 +47,8 @@
 	{
 		base.Tick();
 		var buttons = ControllerFocus.FindButtons(this);
-		_focus.Update(targets: buttons);
+		var newGameButton = buttons.FirstOrDefault(target => target.Panel.HasClass("primary")).Panel;
+		_focus.Update(targets: buttons, initial: newGameButton);
 	}
 
 	protected override int BuildHash()
