@@ -26,6 +26,10 @@ Both attacks wait two seconds after spawning, begin within 420 units, stop movin
 and commit their aim for a 1.1-second warning. They recover for 0.6 seconds and
 wait another five seconds before the next special attack.
 
+Special attacks accept a target component only when its object has a player
+component. This supports both controller-based and entity-based pursuit targets
+without allowing specials to acquire non-player targets.
+
 **Groundburst (orange):** fixes a 110-unit ground circle at the target's position.
 The outer ring marks its damage footprint; the inner ring fills toward impact.
 At impact it deals one 20-damage explosive hit to living players still inside,

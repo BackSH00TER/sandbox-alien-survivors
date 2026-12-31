@@ -77,7 +77,7 @@ public sealed class GameMinibossAttack : Component
 	}
 
 	/// <summary>Called only by the host enemy's combat loop, after descent, round and stagger gates.</summary>
-	internal bool TryAttack(PlayerController target)
+	internal bool TryAttack(Component target)
 	{
 		if (!Networking.IsHost || IsProxy)
 		{
@@ -105,6 +105,12 @@ public sealed class GameMinibossAttack : Component
 		}
 
 		if (Time.Now < NextAttackAt || !target.IsValid())
+		{
+			return false;
+		}
+
+		var player = target.GetComponent<GamePlayer>();
+		if (!player.IsValid())
 		{
 			return false;
 		}
