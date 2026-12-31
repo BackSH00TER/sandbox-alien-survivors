@@ -12,6 +12,8 @@ The existing bound **Reload** action (default R) toggles a placement preview.
 Aim the cursor at the ground; green means locally valid, red means invalid.
 **Use** (default E) confirms; Reload cancels. Normal weapon pickup remains Use
 outside placement. Auto-fire and weapon pickup are suppressed while placing.
+Placement is unavailable while choosing modifiers (R remains reroll), in the
+debug panel or while paused.
 The host recomputes ground, footprint support, reach, line of sight and
 clearance; preview color is not authority. Rejected placement retains the kit
 and displays an error. Replayed requests cannot reuse a kit or consume a newly

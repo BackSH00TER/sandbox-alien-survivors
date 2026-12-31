@@ -62,6 +62,13 @@ internal static class SentryTests
 			path3: "GameSentryDeployment.cs"
 		);
 		var deployment = File.ReadAllText(deploymentPath);
+		var inputStart = deployment.IndexOf("public void UpdateInput()", StringComparison.Ordinal);
+		var inputEnd = deployment.IndexOf("private void EnsurePreview()", StringComparison.Ordinal);
+		var input = deployment[inputStart..inputEnd];
+		var choiceGuard = input.IndexOf("_player.PendingModifierChoices > 0", StringComparison.Ordinal);
+		var reload = input.IndexOf("Input.Pressed(\"Reload\")", StringComparison.Ordinal);
+		Check(choiceGuard >= 0 && reload > choiceGuard,
+			"Reload must not also start placement while R rerolls the modifier picker.");
 		var requestStart = deployment.IndexOf("[Rpc.Host(NetFlags.OwnerOnly)]", StringComparison.Ordinal);
 		var requestEnd = deployment.IndexOf("private void CancelPreview()", StringComparison.Ordinal);
 		Check(requestStart >= 0 && requestEnd > requestStart, "Placement must be an owner-only host RPC.");

@@ -40,6 +40,7 @@
 
 		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => !player.IsProxy);
 		_deployment = player.IsValid() && !player.IsDead && !player.IsRoundOver
+			&& player.PendingModifierChoices <= 0 && !GameDebugPanel.IsEnabled && !Game.IsPaused
 			? player.GetComponent<GameSentryDeployment>()
 			: null;
 	}
