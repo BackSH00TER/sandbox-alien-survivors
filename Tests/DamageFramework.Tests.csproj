@@ -18,12 +18,16 @@
     <None Include="..\Code\game\GameWeaponProjectile.cs" Link="ProjectileSources\GameWeaponProjectile.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GamePlayer.cs" Link="ProjectileSources\GamePlayer.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameEntity.cs" Link="ProjectileSources\GameEntity.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameCrateSpawner.cs" Link="CrateSpawning\GameCrateSpawner.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Assets\scenes\game_scene_data\navmesh\baked.navdata" Link="EnemyPrefabs\game_scene_data\navmesh\baked.navdata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
     <Compile Include="..\Code\game\BloodSplatterRules.cs" Link="BloodSplatterRules.cs" />
     <None Include="..\Code\game\GameExplosionEffect.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\enemies\GameEnemyExploding.cs" Link="ExplosionSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\enemies\EnemyAggro.cs" Link="EnemyAggro.cs" />
+    <Compile Include="..\Code\game\markers\BossMarkerRules.cs" Link="BossMarkerRules.cs" />
+    <Compile Include="..\Code\game\markers\ObjectiveMarkerLayout.cs" Link="ObjectiveMarkerLayout.cs" />
     <Compile Include="..\Code\game\GameTargetHealthbarRules.cs" Link="GameTargetHealthbarRules.cs" />
     <Compile Include="..\Code\game\enemies\EnemyTargetScore.cs" Link="EnemyTargetScore.cs" />
     <Compile Include="..\Code\game\enemies\EnemyFlailMotion.cs" Link="EnemyFlailMotion.cs" />
@@ -48,6 +52,7 @@
     <Compile Include="..\Code\game\events\GameEventCatalog.cs" Link="GameEventCatalog.cs" />
     <Compile Include="..\Code\game\GameLootDrop.cs" Link="GameLootDrop.cs" />
     <Compile Include="..\Code\game\GameLootCatalog.cs" Link="GameLootCatalog.cs" />
+    <Compile Include="..\Code\game\CrateSpawnCoverage.cs" Link="CrateSpawnCoverage.cs" />
     <Compile Include="..\Code\game\stats\GameDamageType.cs" Link="GameDamageType.cs" />
     <Compile Include="..\Code\game\stats\GameEnemyKind.cs" Link="GameEnemyKind.cs" />
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />
