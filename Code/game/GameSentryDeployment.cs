@@ -53,7 +53,7 @@ public sealed class GameSentryDeployment : Component
 		}
 
 		if (!HasKit || !CanDeploy() || _player.PendingModifierChoices > 0
-			|| GameDebugPanel.IsEnabled || Game.IsPaused)
+			|| GameDebugPanel.IsEnabled || GamePauseMenu.IsOpen || Game.IsPaused)
 		{
 			CancelPreview();
 			return;

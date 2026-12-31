@@ -19,7 +19,7 @@ of the equipped weapon's range; the prompts show the active device's bindings.
 **Use** (default F / controller Y) confirms; Reload (controller X) cancels. Normal weapon pickup remains Use
 outside placement. Auto-fire and weapon pickup are suppressed while placing.
 Placement is unavailable while choosing modifiers (R remains reroll), in the
-debug panel or while paused.
+debug panel, while paused, or while the pause menu is open in a multiplayer round.
 The host recomputes ground, footprint support, reach, line of sight and
 clearance; preview color is not authority. Rejected placement retains the kit
 and displays an error. Replayed requests cannot reuse a kit or consume a newly

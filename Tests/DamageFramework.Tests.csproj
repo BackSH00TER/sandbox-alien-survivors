@@ -11,6 +11,7 @@
   </Target>
   <ItemGroup>
     <None Include="..\Code\game\GameSentryDeployment.cs;..\Code\game\GameSentry.cs;..\Code\game\GamePlayer.cs;..\Code\game\GameDebugPanel.razor;..\Code\game\GameDebugTools.cs" Link="SentrySources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="Native\**\*.cs" />
     <None Include="..\Code\game\GameTargetHealthbars.razor;..\Code\game\GameHealthbar.razor;..\Code\game\GamePlayerHealthbar.razor;..\Code\game\GameHUD.razor;..\Code\game\GameEntity.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\events\GameDropship.cs;..\Code\game\events\GameWeaponAirdrop.cs" Link="HealthbarSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\prefabs\game_enemy*.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\models\enemies\*.vmdl.meta" Link="EnemyModels\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -63,6 +64,7 @@
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />
     <Compile Include="..\Code\game\stats\GameStatCatalog.cs" Link="GameStatCatalog.cs" />
     <Compile Include="..\Code\game\stats\GameStatHistory.cs" Link="GameStatHistory.cs" />
+    <Compile Include="..\Code\game\stats\GameStatSubmission.cs" Link="GameStatSubmission.cs" />
     <Compile Include="..\Code\game\stats\scoreboard\TimelineCluster.cs" Link="TimelineCluster.cs" />
     <Compile Include="..\Code\shared\PlayerModelOrientation.cs" Link="PlayerModelOrientation.cs" />
     <Compile Include="..\Code\lobby\LobbyPose.cs" Link="LobbyPose.cs" />

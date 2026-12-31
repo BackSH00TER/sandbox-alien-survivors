@@ -69,6 +69,9 @@ internal static class SentryTests
 		var reload = input.IndexOf("Input.Pressed(\"Reload\")", StringComparison.Ordinal);
 		Check(choiceGuard >= 0 && reload > choiceGuard,
 			"Reload must not also start placement while R rerolls the modifier picker.");
+		var pauseGuard = input.IndexOf("GamePauseMenu.IsOpen", StringComparison.Ordinal);
+		Check(pauseGuard >= 0 && reload > pauseGuard,
+			"The pause menu must suppress placement even when a multiplayer round keeps running.");
 		var requestStart = deployment.IndexOf("[Rpc.Host(NetFlags.OwnerOnly)]", StringComparison.Ordinal);
 		var requestEnd = deployment.IndexOf("private void CancelPreview()", StringComparison.Ordinal);
 		Check(requestStart >= 0 && requestEnd > requestStart, "Placement must be an owner-only host RPC.");

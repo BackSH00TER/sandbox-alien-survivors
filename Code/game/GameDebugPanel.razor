@@ -120,7 +120,7 @@
 		base.Tick();
 		_player = FindLocalPlayer();
 
-		if (Input.Pressed("ToggleDebug"))
+		if (Input.Pressed("ToggleDebug") && !GamePauseMenu.IsOpen)
 		{
 			TogglePanel();
 		}

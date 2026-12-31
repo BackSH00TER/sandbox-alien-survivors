@@ -25,7 +25,7 @@ internal static class RoundStateTests
 		var managerSource = ReadSource(fileName: "GameManager.cs");
 		var stateSource = ReadSource(fileName: "GameRoundState.cs");
 		Check(!managerSource.Contains("[Sync("), "Sync properties on the snapshot-only manager never reach clients.");
-		foreach (var property in new[] { "State", "RoundClock", "RoundEndedAt", "RoundMoments", "ScheduledEvents", "SlotRollSeconds", "Boss", "BossSpawned" })
+		foreach (var property in new[] { "RoundId", "BossDefeated", "CompletionPlayers", "State", "RoundClock", "RoundEndedAt", "RoundMoments", "ScheduledEvents", "SlotRollSeconds", "Boss", "BossSpawned" })
 		{
 			var isSynced = stateSource.Split('\n').Any(line => line.Contains("[Sync(SyncFlags.FromHost)]") && line.Contains($" {property} {{"));
 			Check(isSynced, $"Round state must replicate {property} to clients.");
