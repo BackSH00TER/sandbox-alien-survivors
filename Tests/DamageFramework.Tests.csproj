@@ -37,6 +37,8 @@
     <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />
     <None Include="..\ProjectSettings\Input.config" Link="Input.config" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />
+    <Compile Include="..\Code\game\WeaponSwing.cs" Link="WeaponSwing.cs" />
+    <Compile Include="..\Code\game\MeleeArc.cs" Link="MeleeArc.cs" />
     <Compile Include="..\Code\game\markers\ScreenIndicatorPlacement.cs" Link="ScreenIndicatorPlacement.cs" />
     <Compile Include="..\Code\game\TimedDamageEffects.cs" Link="TimedDamageEffects.cs" />
     <Compile Include="..\Code\game\SoundThrottle.cs" Link="SoundThrottle.cs" />

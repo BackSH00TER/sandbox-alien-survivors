@@ -159,6 +159,11 @@ def build(rng):
         ), 0.55, "1", True),
         "round_lost": (notes((392, 349.23, 311.13, 196), 0.28, 1.1, 3), 0.55, "1", True),
         "ui_click": (tone(0.05, 900, 620, 60), 0.35, "1", True),
+        # New sounds go last so the random sequence of the ones above does not shift.
+        "weapon_bat": (mix(
+            (noise(rng, 0.24, 9, 500, 3200, 250), 0.7, 0),
+            (noise(rng, 0.16, 16, 3200, 700, 250), 1.0, 0.07),
+        ), 0.38, vary, False),
     }
 
 

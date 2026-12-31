@@ -197,6 +197,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	// Only the owner aims and fires, so shots leave on the frame they see instead of after a trip to the host.
 	private float _nextAttackTime;
 	private GameWeaponDefinition _attackWeapon;
+	// Lands the current melee swing when the weapon visibly reaches the aim.
+	private System.Action _pendingSwing;
+	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
 	private float? _stickAimYaw;
@@ -322,6 +325,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		if (IsDead)
 		{
+			_pendingSwing = null;
 			UpdateUav();
 			return;
 		}
@@ -472,6 +476,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (EquippedWeapon == null)
 		{
 			_attackWeapon = null;
+			_pendingSwing = null;
 			return;
 		}
 
@@ -479,13 +484,29 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (_attackWeapon != EquippedWeapon)
 		{
 			_attackWeapon = EquippedWeapon;
+			_pendingSwing = null;
 			_nextAttackTime = readyTime;
 		}
 
 		// Attack speed upgrades also shorten a cooldown that is already running.
 		_nextAttackTime = System.MathF.Min(_nextAttackTime, readyTime);
 		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
-		if (Time.Now < _nextAttackTime || (gameManager != null && gameManager.State != GameState.InProgress))
+		if (gameManager != null && gameManager.State != GameState.InProgress)
+		{
+			_pendingSwing = null;
+			return;
+		}
+
+		// Checked before the next attack, so a sudden attack speed upgrade cannot skip a swing's hits.
+		var isAttackReady = Time.Now >= _nextAttackTime;
+		if (_pendingSwing != null && (isAttackReady || Time.Now >= _swingContactTime))
+		{
+			var landSwing = _pendingSwing;
+			_pendingSwing = null;
+			landSwing();
+		}
+
+		if (!isAttackReady)
 		{
 			return;
 		}
@@ -798,6 +819,16 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			stacks: ModifierStacks,
 			shotsSincePowerShot: ref _shotsSincePowerShot
 		);
+		if (EquippedWeapon.Attack == GameWeaponAttack.Melee)
+		{
+			SwingWeapon(
+				forward: forward,
+				bonusBullets: extraBullets,
+				damageMultiplier: damageMultiplier
+			);
+			return;
+		}
+
 		for (var i = 0; i < bulletCount; i++)
 		{
 			var angle = GameShotModifiers.BulletAngle(
@@ -819,6 +850,32 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		PlayFire((int)EquippedWeapon.HoldType);
+	}
+
+	private void SwingWeapon(
+		Vector3 forward,
+		int bonusBullets,
+		float damageMultiplier
+	)
+	{
+		var swingDegrees = MeleeArc.SwingDegrees(baseDegrees: EquippedWeapon.SwingDegrees, bonusBullets: bonusBullets);
+		var weapon = EquippedWeapon;
+		var swingDuration = System.MathF.Min(WeaponSwing.MaximumDuration, EffectiveAttackInterval);
+		_swingContactTime = Time.Now + swingDuration * WeaponSwing.ContactTime;
+		_pendingSwing = () => GameMeleeAttack.Swing(
+			player: this,
+			weapon: weapon,
+			forward: forward,
+			swingDegrees: swingDegrees,
+			bonusBullets: bonusBullets,
+			damageMultiplier: damageMultiplier
+		);
+		PlaySwing(
+			forward: forward,
+			range: EffectiveAttackRange,
+			swingDegrees: swingDegrees,
+			attackInterval: EffectiveAttackInterval
+		);
 	}
 
 	/// <summary>The shooter detects its own hits so they match what it sees; the host applies the results.</summary>
@@ -998,6 +1055,31 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Controller.Renderer.Set("holdtype", holdType);
 		Controller.Renderer.Set("b_attack", true);
 		GetComponent<CharacterLocomotion>()?.PlayRecoil();
+	}
+
+	[Rpc.Broadcast(NetFlags.OwnerOnly)]
+	private void PlaySwing(
+		Vector3 forward,
+		float range,
+		float swingDegrees,
+		float attackInterval
+	)
+	{
+		var fireSound = EquippedWeapon?.FireSound;
+		if (fireSound != null)
+		{
+			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+		}
+
+		GetComponent<CharacterLocomotion>()?.PlaySwing(attackInterval);
+		var duration = System.MathF.Min(WeaponSwing.MaximumDuration, attackInterval);
+		MeleeSwingVisual.Spawn(
+			player: this,
+			forward: forward,
+			range: range,
+			swingDegrees: swingDegrees,
+			duration: duration
+		);
 	}
 
 	protected override void OnPreRender()
