@@ -1967,6 +1967,9 @@ GameHUD.hud-blendstrip GameModifierPicker
 {
 	.modifier-card
 	{
+		height: 202px;
+		padding-top: 44px;
+
 		&.rarity-Common .modifier-rarity
 		{
 			background-color: #c4cbd4;
@@ -1998,12 +2001,39 @@ GameHUD.hud-blendstrip GameModifierPicker
 		}
 	}
 
+	// Between the rarity band and the key, with the icon sized to fit fully inside.
+	.modifier-type
+	{
+		top: 30px;
+	}
+
+	.modifier-icon
+	{
+		font-size: 112px;
+	}
+
+	// Keeps long values, such as 100% to 150%, clear of the card's sides.
+	.stat-before
+	{
+		font-size: 16px;
+	}
+
+	.stat-arrow
+	{
+		margin: 0 3px;
+	}
+
+	.modifier-pips
+	{
+		top: 144px;
+	}
+
 	.modifier-rarity
 	{
 		top: 0;
 		left: 0;
 		right: 0;
-		height: 26px;
+		height: 30px;
 		align-items: center;
 		justify-content: center;
 		border-radius: 5px 5px 0 0;
@@ -2148,6 +2178,11 @@ GameHUD.hud-stripeven
 		.modifier-type
 		{
 			top: 26px;
+		}
+
+		.modifier-rarity
+		{
+			height: 26px;
 		}
 
 		.modifier-icon
