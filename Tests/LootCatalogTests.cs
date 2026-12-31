@@ -135,6 +135,11 @@ internal static class LootCatalogTests
 			.Select(item => item.Id);
 		var hasArmorAndDice = uncommonConsumables.SequenceEqual(new[] { LootKind.Armor, LootKind.RerollDice });
 		Check(condition: hasArmorAndDice, message: "Armor and dice must share the Uncommon supply pool.");
+		var rareConsumables = GameLootCatalog.All
+			.Where(item => item.Rarity == GameRarity.Rare && item.Effect != LootEffect.Weapon)
+			.Select(item => item.Id);
+		var hasGrenades = rareConsumables.SequenceEqual(new[] { LootKind.FragGrenade, LootKind.StickyGrenade });
+		Check(condition: hasGrenades, message: "Both grenades must share the Rare supply pool.");
 		var health = GameLootCatalog.Get(LootKind.Health);
 		Check(condition: health.Rarity == GameRarity.Common, message: "Health must remain Common.");
 		var chances = GameLootCatalog.Rarities.Select(rarity => rarity.Chance);
@@ -144,14 +149,14 @@ internal static class LootCatalogTests
 		var counts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
 		for (var flare = 0; flare < 100; flare++)
 		{
-			for (var rarity = 0; rarity < 280; rarity++)
+			for (var rarity = 0; rarity < 340; rarity++)
 			{
 				for (var common = 0; common < 2; common++)
 				{
 					var item = Roll(
 						flareChance: 0.25f,
 						flareRoll: (flare + 0.5f) / 100f,
-						rarityRoll: (rarity + 0.5f) / 280f,
+						rarityRoll: (rarity + 0.5f) / 340f,
 						itemRoll: (common + 0.5f) / 2f
 					);
 					counts[item.Id]++;
@@ -159,10 +164,12 @@ internal static class LootCatalogTests
 			}
 		}
 
-		Check(counts[LootKind.Flare] == 14000, "Flare roll must retain priority and its 25% contextual chance.");
+		Check(counts[LootKind.Flare] == 17000, "Flare roll must retain priority and its 25% contextual chance.");
 		Check(counts[LootKind.Armor] == 9000 && counts[LootKind.RerollDice] == 9000,
-			"Armor and dice must each receive 9/56 of all drops with a 25% flare pre-roll.");
-		Check(counts[LootKind.Health] == 24000, "Health must receive 3/7 of all drops with a 25% flare pre-roll.");
+			"Armor and dice must each receive 9/68 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.FragGrenade] == 4500 && counts[LootKind.StickyGrenade] == 4500,
+			"Each grenade must receive 9/136 of all drops with a 25% flare pre-roll.");
+		Check(counts[LootKind.Health] == 24000, "Health must receive 6/17 of all drops with a 25% flare pre-roll.");
 		Check(counts[LootKind.Rifle] == 0 && counts[LootKind.Shotgun] == 0 && counts[LootKind.BaseballBat] == 0, "Supply crates must never drop weapons.");
 
 		var boundary = Roll(
@@ -172,7 +179,7 @@ internal static class LootCatalogTests
 			itemRoll: 1f
 		);
 		Check(boundary.Id == LootKind.Health, "The only Common supply item must be health for every item roll.");
-		var uncommonThreshold = 0.4f / (0.4f + 0.3f);
+		var uncommonThreshold = 0.4f / (0.4f + 0.3f + 0.15f);
 		var uncommonBoundary = Roll(
 			flareChance: 0f,
 			flareRoll: 0.5f,
@@ -217,34 +224,34 @@ internal static class LootCatalogTests
 			rarityRoll: 1f,
 			itemRoll: 1f
 		);
-		Check(finalBoundary.Id == LootKind.RerollDice, "Endpoint one must select the last Uncommon item, never an empty higher rarity.");
+		Check(finalBoundary.Id == LootKind.StickyGrenade, "Endpoint one must select the last Rare item, never an empty higher rarity.");
 		var noFlareCounts = Enum.GetValues<LootKind>().ToDictionary(kind => kind, _ => 0);
-		for (var rarity = 0; rarity < 280; rarity++)
+		for (var rarity = 0; rarity < 340; rarity++)
 		{
 			for (var common = 0; common < 2; common++)
 			{
 				var item = Roll(
 					flareChance: 0f,
 					flareRoll: 0.5f,
-					rarityRoll: (rarity + 0.5f) / 280f,
+					rarityRoll: (rarity + 0.5f) / 340f,
 					itemRoll: (common + 0.5f) / 2f
 				);
 				noFlareCounts[item.Id]++;
 			}
 		}
-		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty higher tiers must redistribute their mass: armor receives 3/14 without flares.");
+		Check(noFlareCounts[LootKind.Flare] == 0 && noFlareCounts[LootKind.Armor] == 120, "Empty higher tiers must redistribute their mass: armor receives 3/17 without flares.");
 		Check(noFlareCounts[LootKind.Health] == 320 && noFlareCounts[LootKind.Rifle] == 0
 			&& noFlareCounts[LootKind.Shotgun] == 0 && noFlareCounts[LootKind.RerollDice] == noFlareCounts[LootKind.Armor],
-			"Health receives 4/7 while dice and armor each receive 3/14 without flares.");
+			"Health receives 8/17 while dice and armor each receive 3/17 without flares.");
 		for (var item = 0; item <= 100; item++)
 		{
 			var uncommon = Roll(
 				flareChance: 0f,
 				flareRoll: 0.5f,
-				rarityRoll: 0.95f,
+				rarityRoll: 0.8f,
 				itemRoll: item / 100f
 			);
-			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in Uncommon even when the rarity roll crosses empty higher tiers.");
+			Check(uncommon.Rarity == GameRarity.Uncommon, "Item draws must stay in Uncommon below the Rare boundary.");
 			var expectedKind = item < 50 ? LootKind.Armor : LootKind.RerollDice;
 			Check(uncommon.Id == expectedKind, "Uncommon must split evenly between armor and dice, including midpoint and endpoint.");
 		}
@@ -404,6 +411,17 @@ internal static class LootCatalogTests
 			}
 			RerollDice += amount;
 			return true;
+		}
+
+		public int GrenadeCount(GrenadeKind kind)
+		{
+			return 0;
+		}
+
+		public bool AddGrenades(GrenadeKind kind, int amount)
+		{
+			EffectCalls++;
+			return AcceptActions;
 		}
 
 		public bool FireReviveFlare()

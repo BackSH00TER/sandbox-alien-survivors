@@ -100,6 +100,7 @@ def gunshot(rng, seconds, bright, body, decay):
 def build(rng):
     """Returns name -> (samples, volume, pitch range, is 2D)."""
     vary = "0.92 1.08"
+    grenade_rng = random.Random(155)
     explosion = mix(
         (noise(rng, 1.3, 3.8, 4500, 120), 1.0, 0),
         (tone(1.0, 95, 28, 4), 1.0, 0),
@@ -164,6 +165,18 @@ def build(rng):
             (noise(rng, 0.24, 9, 500, 3200, 250), 0.7, 0),
             (noise(rng, 0.16, 16, 3200, 700, 250), 1.0, 0.07),
         ), 0.38, vary, False),
+        # These have their own random sequence, so they never shift the sounds above.
+        "grenade_throw": (noise(grenade_rng, 0.18, 14, 700, 2600, 250), 0.30, vary, False),
+        "grenade_bounce": (mix(
+            (tone(0.09, 1250, 900, 45), 0.6, 0),
+            (tone(0.07, 420, 260, 50), 0.8, 0),
+            (noise(grenade_rng, 0.03, 90, 6000, 2500, 600), 0.5, 0),
+        ), 0.30, vary, False),
+        "grenade_stick": (mix(
+            (noise(grenade_rng, 0.08, 40, 1600, 400), 0.8, 0),
+            (tone(1.0, 700, 2600, 1.2, "saw", 0.08, 28), 0.35, 0.04),
+            (noise(grenade_rng, 0.9, 1.5, 7000, 9000, 2500), 0.35, 0.04),
+        ), 0.40, "0.97 1.03", False),
     }
 
 

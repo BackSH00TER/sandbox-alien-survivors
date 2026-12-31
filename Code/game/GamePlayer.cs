@@ -53,6 +53,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		get; private set;
 	}
+	[Sync(SyncFlags.FromHost)] public int FragGrenades { get; private set; }
+	[Sync(SyncFlags.FromHost)] public int StickyGrenades { get; private set; }
+
 	public bool CanRerollModifiers => Active && !IsDead && !IsRoundOver && PendingModifierChoices > 0 && RerollDice > 0
 		&& ModifierCatalog.HasAlternativeOffer(ModifierStacks, CurrentModifierOffer());
 
@@ -76,6 +79,45 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		RerollDice += amount;
 		return true;
 	}
+
+	public int GrenadeCount(GrenadeKind kind)
+	{
+		return kind == GrenadeKind.Sticky ? StickyGrenades : FragGrenades;
+	}
+
+	private void SetGrenadeCount(GrenadeKind kind, int count)
+	{
+		if (kind == GrenadeKind.Sticky)
+		{
+			StickyGrenades = count;
+		}
+		else
+		{
+			FragGrenades = count;
+		}
+	}
+
+	/// <summary>Host only. Adds grenades up to the carry limit.</summary>
+	public bool AddGrenades(GrenadeKind kind, int amount)
+	{
+		if (!Networking.IsHost || amount <= 0)
+		{
+			Log.Error("Grenades require the host and a positive amount.");
+			return false;
+		}
+
+		var count = GrenadeCount(kind);
+		var maximum = GameGrenadeCatalog.Get(kind).MaxCarried;
+		if (!Active || IsDead || IsRoundOver || count >= maximum)
+		{
+			return false;
+		}
+
+		var newCount = System.Math.Min(maximum, count + amount);
+		SetGrenadeCount(kind: kind, count: newCount);
+		return true;
+	}
+
 	[Sync(SyncFlags.FromHost)]
 	public int ModifierOfferId
 	{
@@ -187,6 +229,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
 	private const float MinimumConvergeDistance = 40f;
 	private const float StickAimDistance = 300f;
+	private const float GrenadeAimRadius = 16f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
 	private int _heardLevel;
@@ -203,6 +246,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private Vector3 _aimPoint;
 	private bool _hasAim;
 	private float? _stickAimYaw;
+	private float _nextThrowRequestTime;
+	private float _nextGrenadeTime; // host clock, only the host checks it
 
 	protected override void OnStart()
 	{
@@ -254,6 +299,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			Level = Level,
 			Experience = Experience,
 			RerollDice = RerollDice,
+			FragGrenades = FragGrenades,
+			StickyGrenades = StickyGrenades,
 			PendingModifierChoices = PendingModifierChoices,
 			ModifierOptions = ModifierOptions.ToList(),
 			AttackSpeedStacks = AttackSpeedStacks,
@@ -287,6 +334,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		Level = record.Level;
 		Experience = record.Experience;
 		RerollDice = record.RerollDice;
+		FragGrenades = record.FragGrenades;
+		StickyGrenades = record.StickyGrenades;
 		PendingModifierChoices = record.PendingModifierChoices;
 		ModifierOptions.AddRange(record.ModifierOptions);
 		ModifierOfferId++;
@@ -362,6 +411,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		UpdateAim(camera);
 		UpdateAttack();
+		UpdateGrenades();
 	}
 
 	private void UpdateAim(CameraComponent camera)
@@ -513,6 +563,80 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		_nextAttackTime = readyTime;
 		FireWeapon();
+	}
+
+	private void UpdateGrenades()
+	{
+		if (!_hasAim || Time.Now < _nextThrowRequestTime)
+		{
+			return;
+		}
+
+		foreach (var grenade in GameGrenadeCatalog.All)
+		{
+			if (!Input.Pressed(grenade.ThrowAction) || GrenadeCount(grenade.Id) <= 0)
+			{
+				continue;
+			}
+
+			_nextThrowRequestTime = Time.Now + GameGrenadeCatalog.ThrowCooldownSeconds;
+			var target = GetGrenadeTarget();
+			ThrowGrenade(kind: grenade.Id, target: target);
+			return;
+		}
+	}
+
+	/// <summary>The ground below the cursor or, with a controller, at the first enemy along the aim.</summary>
+	private Vector3 GetGrenadeTarget()
+	{
+		if (!ControllerInput.IsActive)
+		{
+			// The aim point is at bullet height, so the grenade lands on the ground below it.
+			return _aimPoint.WithZ(WorldPosition.z);
+		}
+
+		// The stick only aims as far as the weapon reaches, which is too short for a throw with a melee weapon.
+		var forward = Rotation.FromYaw(Controller.EyeAngles.yaw).Forward;
+		var start = WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var trace = Scene.Trace.Sphere(
+			radius: GrenadeAimRadius,
+			from: start,
+			to: start + forward * GrenadeFlight.MaxThrowDistance
+		).WithoutTags(PlayerCollisionTag, EnemyRagdollCollisionTag).UseHitboxes().Run();
+		var enemy = trace.GameObject.IsValid() ? trace.GameObject.GetComponentInParent<GameEnemy>() : null;
+		return enemy.IsValid() ? enemy.WorldPosition : WorldPosition + forward * StickAimDistance;
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	private void ThrowGrenade(GrenadeKind kind, Vector3 target)
+	{
+		if (!System.Enum.IsDefined(kind) || target.IsNaN || target.IsInfinity)
+		{
+			Log.Warning("Rejected an invalid grenade throw.");
+			return;
+		}
+
+		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+		var count = GrenadeCount(kind);
+		if (!Active || IsDead || count <= 0 || Time.Now < _nextGrenadeTime
+			|| (gameManager != null && gameManager.State != GameState.InProgress))
+		{
+			return;
+		}
+
+		var thrown = GameGrenade.Throw(
+			thrower: this,
+			kind: kind,
+			target: target
+		);
+		if (!thrown)
+		{
+			return;
+		}
+
+		// A little shorter than the owner's cooldown, so uneven latency does not drop a throw.
+		_nextGrenadeTime = Time.Now + GameGrenadeCatalog.ThrowCooldownSeconds * 0.5f;
+		SetGrenadeCount(kind: kind, count: count - 1);
 	}
 
 	protected override void OnFixedUpdate()
@@ -693,6 +817,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	public void DebugSpawnArmorPickup()
 	{
 		GameDebugTools.SpawnArmorPickup(this);
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void DebugGiveGrenades()
+	{
+		GameDebugTools.GiveGrenades(this);
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]

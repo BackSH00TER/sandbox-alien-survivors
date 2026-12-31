@@ -52,6 +52,7 @@
     <None Include="..\Code\game\GameManager.cs;..\Code\game\GameRoundState.cs;..\Code\game\GamePlayerRecord.cs" Link="RoundSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\events\GameFogEnvelope.cs" Link="GameFogEnvelope.cs" />
     <Compile Include="..\Code\game\events\GameEventCatalog.cs" Link="GameEventCatalog.cs" />
+    <Compile Include="..\Code\game\GameGrenadeCatalog.cs" Link="GameGrenadeCatalog.cs" />
     <Compile Include="..\Code\game\GameLootDrop.cs" Link="GameLootDrop.cs" />
     <Compile Include="..\Code\game\GameLootCatalog.cs" Link="GameLootCatalog.cs" />
     <Compile Include="..\Code\game\CrateSpawnCoverage.cs" Link="CrateSpawnCoverage.cs" />

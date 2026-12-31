@@ -1,0 +1,39 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@if (Player.IsValid())
+	{
+		@foreach (var grenade in GameGrenadeCatalog.All)
+		{
+			<div class="grenade-slot @SlotClass(grenade.Id)">
+				<GameButtonGlyph Action=@grenade.ThrowAction />
+				<div class="grenade-box">
+					<div class="grenade-icon @grenade.Id.ToString().ToLowerInvariant()"></div>
+					<div class="grenade-count">@Player.GrenadeCount(grenade.Id)</div>
+				</div>
+			</div>
+		}
+	}
+</root>
+
+@code
+{
+	public GamePlayer Player { get; set; }
+
+	private string SlotClass(GrenadeKind kind)
+	{
+		return Player.GrenadeCount(kind) == 0 ? "empty" : "";
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(
+			value1: Player,
+			value2: Player?.FragGrenades,
+			value3: Player?.StickyGrenades
+		);
+	}
+}
