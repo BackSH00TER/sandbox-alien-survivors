@@ -15,6 +15,7 @@
 			<button class="pause-button primary" @onclick="@Close">Resume</button>
 			@if (Networking.IsHost)
 			{
+				<button class="pause-button" @onclick="@RestartRun">Restart Run</button>
 				<button class="pause-button" @onclick="@ReturnToLobby">Return to Lobby</button>
 			}
 			<button class="pause-button" @onclick="@Game.Overlay.ShowPauseMenu">s&amp;box Menu</button>
@@ -77,12 +78,19 @@
 		UpdatePause();
 	}
 
+	private void RestartRun()
+	{
+		Close();
+		FindGameManager()?.StartNewGame();
+	}
+
 	private void ReturnToLobby()
 	{
 		Close();
-		var manager = Game.ActiveScene.GetAllComponents<GameManager>().FirstOrDefault();
-		manager?.ReturnToLobby();
+		FindGameManager()?.ReturnToLobby();
 	}
+
+	private static GameManager FindGameManager() => Game.ActiveScene.GetAllComponents<GameManager>().FirstOrDefault();
 
 	// Runs every frame, so the round resumes for someone who joins while the menu is open.
 	private void UpdatePause()
