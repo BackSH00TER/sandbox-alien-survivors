@@ -3,35 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Sandbox;
 
-public enum ScoreboardStyle
-{
-	Classic = 0,
-	Standings = 1,
-	Podium = 2,
-	Cards = 3,
-	Compare = 4,
-	Recap = 5
-}
-
-/// <summary>Picks the end of round layout, and can show one with made-up results without playing a round.</summary>
+/// <summary>Shows the end of round screen with made-up results, without playing a round.</summary>
 public static class ScoreboardPreview
 {
 	private const float Duration = 732f;
 
-	[ConVar("scoreboard_style", Help = "End of round layout: 0 classic, 1 standings, 2 podium, 3 cards, 4 compare, 5 recap.")]
-	public static int StyleIndex { get; set; } = (int)ScoreboardStyle.Recap;
-
 	[ConVar("scoreboard_preview", Help = "Shows the end of round screen with made-up results.")]
 	public static bool IsActive { get; set; }
-
-	public static ScoreboardStyle Style
-	{
-		get
-		{
-			var style = (ScoreboardStyle)StyleIndex;
-			return Enum.IsDefined(style) ? style : ScoreboardStyle.Recap;
-		}
-	}
 
 	[SkipHotload] private static ScoreboardRound _round;
 

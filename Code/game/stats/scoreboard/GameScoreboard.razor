@@ -6,7 +6,7 @@
 <root>
 	@if (_round != null)
 	{
-		<div class="board @ScoreboardPreview.Style.ToString().ToLowerInvariant()">
+		<div class="board">
 			<div class="board-header">
 				<div class="result @(_round.IsWon ? "won" : "lost")">@(_round.IsWon ? "Victory" : "Overrun")</div>
 				<div class="duration">
@@ -15,24 +15,7 @@
 				</div>
 			</div>
 
-			@switch (ScoreboardPreview.Style)
-			{
-				case ScoreboardStyle.Standings:
-					<ScoreboardStandings Round="@_round" />
-					break;
-				case ScoreboardStyle.Podium:
-					<ScoreboardPodium Round="@_round" />
-					break;
-				case ScoreboardStyle.Cards:
-					<ScoreboardCards Round="@_round" />
-					break;
-				case ScoreboardStyle.Compare:
-					<ScoreboardCompare Round="@_round" />
-					break;
-				default:
-					<ScoreboardRecap Round="@_round" />
-					break;
-			}
+			<ScoreboardRecap Round="@_round" />
 
 			<div class="board-actions">
 				@if (ScoreboardPreview.IsActive)
@@ -55,7 +38,6 @@
 
 @code
 {
-	private const float StickScrollSpeed = 900f;
 	private readonly ControllerFocus _focus = new();
 	private ScoreboardRound _round;
 
@@ -66,16 +48,6 @@
 		base.Tick();
 		var buttons = ControllerFocus.FindButtons(this);
 		_focus.Update(targets: buttons);
-		if (!ControllerInput.IsActive)
-		{
-			return;
-		}
-
-		var content = Descendants.FirstOrDefault(panel => panel.HasClass("board-scroll"));
-		if (content.IsValid())
-		{
-			content.ScrollOffset += ControllerInput.RightStick * StickScrollSpeed * RealTime.Delta;
-		}
 	}
 
 	protected override int BuildHash()
@@ -91,9 +63,8 @@
 
 		return System.HashCode.Combine(
 			value1: _round?.Version,
-			value2: ScoreboardPreview.Style,
-			value3: ScoreboardPreview.IsActive,
-			value4: Networking.IsHost
+			value2: ScoreboardPreview.IsActive,
+			value3: Networking.IsHost
 		);
 	}
 

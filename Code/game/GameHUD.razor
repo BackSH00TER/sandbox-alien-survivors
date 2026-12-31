@@ -60,14 +60,7 @@
 
 	@if (ShowScoreboard)
 	{
-		if (ScoreboardPreview.Style == ScoreboardStyle.Classic)
-		{
-			<GameStatsScreen />
-		}
-		else
-		{
-			<GameScoreboard />
-		}
+		<GameScoreboard />
 	}
 </root>
 
@@ -161,7 +154,7 @@
 				value4: player?.EquippedWeapon?.BulletsPerShot,
 				value5: player?.RerollDice
 			),
-			value7: (ScoreboardPreview.Style, ShowCustomCursor, _isHoveringModifier, ControllerInput.IsInUse),
+			value7: (ShowCustomCursor, _isHoveringModifier, ControllerInput.IsInUse),
 			value8: ShowCustomCursor ? _cursorPosition : Vector2.Zero
 		);
 	}

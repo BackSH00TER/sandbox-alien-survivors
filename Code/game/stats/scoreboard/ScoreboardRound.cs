@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-/// <summary>One player's results, in the form every scoreboard layout reads.</summary>
+/// <summary>One player's results, in the form the scoreboard reads.</summary>
 public sealed class ScoreboardPlayer
 {
 	public string Name { get; init; }
@@ -32,7 +32,7 @@ public sealed class ScoreboardRound
 	/// <summary>What each player was best at.</summary>
 	public IReadOnlyDictionary<ScoreboardPlayer, ScoreboardAward> Awards { get; }
 
-	/// <summary>Changes whenever the results change, so layouts can tell when to redraw.</summary>
+	/// <summary>Changes whenever the results change, so the scoreboard can tell when to redraw.</summary>
 	public int Version { get; }
 
 	public ScoreboardRound(
@@ -59,12 +59,6 @@ public sealed class ScoreboardRound
 		}
 
 		Awards = ScoreboardAwards.Assign(this);
-	}
-
-	/// <summary>The best value any player reached, or 0 when nobody has the stat.</summary>
-	public float Best(string key)
-	{
-		return Players.Count > 0 ? Players.Max(player => player.Get(key)) : 0f;
 	}
 
 	public static string FormatTime(float seconds)
