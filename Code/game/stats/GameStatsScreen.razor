@@ -65,9 +65,34 @@
 
 @code
 {
+	private const float StickScrollSpeed = 900f;
+	private readonly ControllerFocus _focus = new();
 	private List<GamePlayerStats> _players = new();
 	private bool _showSummary;
 	private string _roundDuration;
+
+	public override void Tick()
+	{
+		base.Tick();
+		// The markers on the chart open the same moments as the list below it.
+		var buttons = ControllerFocus.FindButtons(this)
+			.Where(target => !target.Panel.HasClass("moment-marker") && !target.Panel.HasClass("upgrade-marker"))
+			.ToList();
+		_focus.Update(targets: buttons);
+		if (ControllerInput.IsActive)
+		{
+			ScrollWithStick();
+		}
+	}
+
+	private void ScrollWithStick()
+	{
+		var content = Descendants.FirstOrDefault(panel => panel is GameStatsGraph || panel.HasClass("stats-grid"));
+		if (content.IsValid())
+		{
+			content.ScrollOffset += ControllerInput.RightStick * StickScrollSpeed * RealTime.Delta;
+		}
+	}
 
 	private static string PlayerClass(GamePlayerStats player) => player.IsProxy ? "" : "local";
 
