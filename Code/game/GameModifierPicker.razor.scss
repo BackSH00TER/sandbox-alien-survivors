@@ -3,257 +3,363 @@ GameModifierPicker
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 70px;
-	align-items: center;
-	flex-direction: column;
+	bottom: 24px;
+	justify-content: center;
 	pointer-events: none;
 	font-family: Oxanium;
 	font-weight: 600;
 	color: #fff;
 
-	.modifier-type
-	{
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		margin-top: 12px;
-		margin-bottom: 8px;
-	}
-
-	.modifier-icon
-	{
-		font-family: Material Icons;
-		font-size: 34px;
-	}
-
-	.modifier-heading
-	{
-		font-size: 24px;
-		text-shadow: 0 2px 3px #000;
-	}
-
-	.modifier-hint
-	{
-		font-size: 13px;
-		letter-spacing: 0.5px;
-		margin: 8px 0;
-		align-items: center;
-		text-shadow: 0 2px 3px #000;
-	}
-
 	.modifier-options
 	{
-		flex-direction: row;
-		flex-wrap: nowrap;
+		position: relative;
+		flex-wrap: wrap;
 		justify-content: center;
-		width: 95%;
-		gap: 12px;
+		// Four cards fit between the level bar and the equipment slots; more wrap into a second row above.
+		max-width: 760px;
+		gap: 10px;
 	}
 
+	// Every card has the same solid fill whatever is behind it. The selected card is marked by its white border, glow and
+	// lift instead of a different fill.
 	.modifier-card
 	{
 		position: relative;
-		width: 250px;
-		min-width: 0;
-		flex-shrink: 1;
-		min-height: 110px;
-		padding: 18px;
+		width: 180px;
+		height: 202px;
+		padding: 44px 10px 0;
 		flex-direction: column;
-		background-color: #181d25f5;
+		align-items: center;
+		background-color: #181d25;
 		border: 2px solid #c4cbd4;
 		border-radius: 8px;
 		pointer-events: all;
 		cursor: none;
-
-		&:hover, &.controller-focus
-		{
-			background-color: #303844;
-		}
-
-		&.controller-focus
-		{
-			box-shadow: 0 0 0 3px #fff;
-
-			.modifier-unlock
-			{
-				opacity: 1;
-			}
-		}
+		transition: transform 0.12s ease-out;
 
 		&.rarity-Common
 		{
 			border-color: #c4cbd4;
+			box-shadow: 0 0 14px #c4cbd440;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #c4cbd4b3;
+			}
 
 			.modifier-rarity
 			{
-				color: #c4cbd4;
+				background-color: #c4cbd4;
 			}
 
 			.modifier-key
 			{
-				border-color: #c4cbd4;
+				border-top-color: #c4cbd480;
 			}
 		}
 
 		&.rarity-Uncommon
 		{
 			border-color: #4dff8c;
+			box-shadow: 0 0 14px #4dff8c40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #4dff8cb3;
+			}
 
 			.modifier-rarity
 			{
-				color: #4dff8c;
+				background-color: #4dff8c;
 			}
 
 			.modifier-key
 			{
-				border-color: #4dff8c;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #2a4938;
+				border-top-color: #4dff8c80;
 			}
 		}
 
 		&.rarity-Rare
 		{
 			border-color: #4080ff;
+			box-shadow: 0 0 14px #4080ff40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #4080ffb3;
+			}
 
 			.modifier-rarity
 			{
-				color: #4080ff;
+				background-color: #4080ff;
 			}
 
 			.modifier-key
 			{
-				border-color: #4080ff;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #263d63;
+				border-top-color: #4080ff80;
 			}
 		}
 
 		&.rarity-Epic
 		{
 			border-color: #bf4dff;
+			box-shadow: 0 0 14px #bf4dff40;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #bf4dffb3;
+			}
 
 			.modifier-rarity
 			{
-				color: #bf4dff;
+				background-color: #bf4dff;
 			}
 
 			.modifier-key
 			{
-				border-color: #bf4dff;
-			}
-
-			&:hover, &.controller-focus
-			{
-				background-color: #462e5c;
+				border-top-color: #bf4dff80;
 			}
 		}
 
 		&.rarity-Legendary
 		{
 			border-color: #ffd933;
+			box-shadow: 0 0 14px #ffd93340;
+
+			&:hover, &.controller-focus
+			{
+				box-shadow: 0 0 24px #ffd933b3;
+			}
 
 			.modifier-rarity
 			{
-				color: #ffd933;
+				background-color: #ffd933;
 			}
 
 			.modifier-key
 			{
-				border-color: #ffd933;
+				border-top-color: #ffd93380;
 			}
+		}
 
-			&:hover, &.controller-focus
-			{
-				background-color: #4b4226;
-			}
+		&:hover, &.controller-focus
+		{
+			border-color: #fff;
+			transform: translateY( -8px );
 		}
 
 		&.category-Health
 		{
-			.modifier-icon, .modifier-category
+			.modifier-icon, .stat-after
 			{
-				color: #b0f5c5;
+				color: #7df0a5;
+			}
+
+			.pip.filled
+			{
+				background-color: #7df0a5;
 			}
 		}
 
 		&.category-Fire
 		{
-			.modifier-icon, .modifier-category
+			.modifier-icon, .stat-after
 			{
 				color: #ff9a42;
+			}
+
+			.pip.filled
+			{
+				background-color: #ff9a42;
 			}
 		}
 
 		&.category-Lightning
 		{
-			.modifier-icon, .modifier-category
+			.modifier-icon, .stat-after
 			{
 				color: #9ce8ff;
+			}
+
+			.pip.filled
+			{
+				background-color: #9ce8ff;
 			}
 		}
 
 		&.category-Critical
 		{
-			.modifier-icon, .modifier-category
+			.modifier-icon, .stat-after
 			{
 				color: #fff4a8;
 			}
-		}
 
-		&.category-Base
-		{
-			.modifier-icon, .modifier-category
+			.pip.filled
 			{
-				color: #a8a8a8;
+				background-color: #fff4a8;
 			}
 		}
 	}
 
-	.modifier-rarity, .modifier-category
+	// Fills the space between the rarity band and the key, with the icon sized to fit fully inside.
+	.modifier-type
 	{
-		font-size: 11px;
-		letter-spacing: 1px;
-		text-transform: uppercase;
-		margin: 4px 0;
+		position: absolute;
+		top: 30px;
+		right: 0;
+		bottom: 30px;
+		left: 0;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
 	}
 
-	.modifier-category
+	.modifier-icon
 	{
-		color: #c4cbd4;
+		font-family: Material Icons;
+		font-size: 112px;
+		color: #7ff3ff;
+		opacity: 0.03;
 	}
 
 	.modifier-rarity
 	{
 		position: absolute;
-		top: 8px;
-		left: 10px;
-		margin: 0;
+		top: 0;
+		right: 0;
+		left: 0;
+		height: 30px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 5px 5px 0 0;
+		font-size: 12px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: #101218;
+	}
+
+	// One segment per level, with the next one outlined in white.
+	.modifier-pips
+	{
+		position: absolute;
+		top: 144px;
+		right: 12px;
+		left: 12px;
+		justify-content: center;
+		gap: 5px;
+	}
+
+	.pip
+	{
+		flex-grow: 1;
+		width: 9px;
+		max-width: 34px;
+		height: 10px;
+		border: 1px solid #7ff3ff99;
+
+		&.filled
+		{
+			background-color: #7ff3ff;
+			box-shadow: 0 0 8px #7ff3ff80;
+		}
+
+		&.next
+		{
+			border-color: #fff;
+		}
 	}
 
 	.modifier-name
 	{
-		font-size: 20px;
-		letter-spacing: 1px;
-		margin-bottom: 14px;
+		margin-top: 2px;
+		font-size: 16px;
+		letter-spacing: 0.5px;
+		text-align: center;
 		color: #fff;
 	}
 
+	// The number that improves is the biggest thing on the card.
+	.modifier-stat
+	{
+		align-items: center;
+		margin-top: 4px;
+	}
+
+	.stat-before
+	{
+		font-size: 16px;
+		color: #c4cbd4;
+	}
+
+	.stat-arrow
+	{
+		margin: 0 3px;
+		font-family: Material Icons;
+		font-size: 16px;
+		color: #c4cbd4;
+	}
+
+	.stat-after
+	{
+		font-size: 35px;
+		line-height: 40px;
+		color: #fff;
+	}
+
+	.modifier-stat-label
+	{
+		font-size: 12px;
+		letter-spacing: 0.5px;
+		text-align: center;
+		color: #c4cbd4;
+	}
+
+	.modifier-key
+	{
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		height: 30px;
+		align-items: center;
+		justify-content: center;
+		background-color: #101218;
+		border-top: 1px solid #c4cbd480;
+		border-radius: 0 0 6px 6px;
+		font-size: 16px;
+		color: #7ff3ff;
+	}
+
+	.modifier-glyph
+	{
+		width: 24px;
+		height: 24px;
+		opacity: 0;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
+	}
+
+	.controller-focus .modifier-glyph
+	{
+		opacity: 1;
+	}
+
+	// Sits beside the cards without pushing them off center.
 	.reroll-button
 	{
-		margin-top: 12px;
-		padding: 10px 18px;
+		position: absolute;
+		left: 100%;
+		bottom: 0;
+		width: 68px;
+		height: 68px;
+		margin-left: 10px;
+		align-items: center;
+		justify-content: center;
 		background-color: #302943;
-		border: 2px solid #d6b5ff;
+		border: 1px solid #d6b5ff;
 		border-radius: 6px;
-		color: #f0deff;
-		font-size: 15px;
+		color: #d6b5ff;
 		pointer-events: all;
 		cursor: none;
 
@@ -264,89 +370,39 @@ GameModifierPicker
 
 		&.controller-focus
 		{
-			box-shadow: 0 0 0 3px #fff;
+			border-color: #fff;
 		}
 
 		&.unavailable
 		{
 			background-color: #28282d;
-			border-color: #686870;
+			border-color: #68687080;
 			color: #888890;
 			pointer-events: none;
-			cursor: none;
 		}
 	}
 
-	.modifier-count
+	.reroll-icon
 	{
-		position: absolute;
-		top: 8px;
-		right: 10px;
-		font-size: 13px;
-		color: #fff;
+		font-family: Material Icons;
+		font-size: 32px;
 	}
 
-	.modifier-footer
+	.reroll-count
 	{
-		flex-grow: 1;
-		align-items: flex-end;
-		justify-content: center;
-		padding-top: 12px;
-		margin: 0 -18px -18px;
-	}
-
-	.modifier-key
-	{
-		width: 100%;
-		height: 38px;
-		flex-shrink: 0;
-		align-items: center;
-		justify-content: center;
-		background-color: #101218;
-		border-top: 1px solid #c4cbd4;
-		border-radius: 0 0 6px 6px;
-		font-size: 19.5px;
-		color: #fff;
-	}
-
-	.modifier-glyph, .reroll-glyph, .hint-glyph
-	{
-		width: 28px;
-		height: 28px;
-		flex-shrink: 0;
-		background-size: contain;
-		background-position: center;
-		background-repeat: no-repeat;
-	}
-
-	.modifier-unlock
-	{
-		align-items: center;
-		gap: 8px;
-		opacity: 0;
-	}
-
-	.hint-glyph
-	{
-		margin-right: 6px;
-	}
-
-	.hint-label
-	{
-		margin-right: 16px;
+		margin-left: 4px;
+		font-size: 22px;
 	}
 
 	.reroll-glyph
 	{
-		width: 22px;
-		height: 22px;
-		margin-right: 8px;
-	}
-
-	.modifier-description
-	{
-		font-size: 13px;
-		letter-spacing: 0.5px;
-		color: #fff;
+		position: absolute;
+		top: -34px;
+		left: 20px;
+		width: 28px;
+		height: 28px;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
 	}
 }

@@ -23,6 +23,8 @@ var tests = new (string Name, Action Run)[]
 	("modifier rarity-first draws preserve exact probabilities", ModifierCatalogTests.Rarities),
 	("empty modifier buckets renormalize, including rerolls", ModifierCatalogTests.EmptyBuckets),
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
+	("every upgrade card shows a stat change", ModifierStatPreviewTests.EveryUpgradeShowsAChange),
+	("upgrade card numbers match gameplay", ModifierStatPreviewTests.ValuesMatchGameplay),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
 	("bonus bullets widen the fan up to a limit", ShotModifierTests.BulletFan),

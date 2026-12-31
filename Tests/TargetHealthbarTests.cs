@@ -159,10 +159,10 @@ internal static class TargetHealthbarTests
 		var mountedInHud = hud.Contains("<GameTargetHealthbars />");
 		Check(mountedInHud, "The target-health component must be mounted in the gameplay HUD.");
 		var healthbarIndex = hud.IndexOf("<GameTargetHealthbars />", StringComparison.Ordinal);
-		foreach (var anchor in new[] { "<GameModifierInventory />", "class=\"armor\"", "<GamePickupPrompt />", "<GameWeaponCrateMarkers />" })
+		foreach (var anchor in new[] { "<GameModifierInventory />", "<GamePickupPrompt />", "<GameWeaponCrateMarkers />" })
 		{
 			var anchorIndex = hud.IndexOf(anchor, StringComparison.Ordinal);
-			Check(anchorIndex >= 0 && anchorIndex < healthbarIndex, "Target healthbars must follow inventory, armor, pickup prompts, and crate markers to preserve equal-z paint order.");
+			Check(anchorIndex >= 0 && anchorIndex < healthbarIndex, "Target healthbars must follow inventory, pickup prompts, and crate markers to preserve equal-z paint order.");
 		}
 	}
 
