@@ -129,6 +129,8 @@ var tests = new (string Name, Action Run)[]
 	("plasma rare offers unlock capped additive progression", PlasmaTests.Progression),
 	("plasma mixed rolls preserve selection and failure semantics", PlasmaTests.Rolls),
 	("plasma impact integration preserves crits and nonplasma effects", PlasmaTests.Impacts),
+	("plasma instability consumes three independent live charges", PlasmaTests.Charges),
+	("plasma instability rejects other effects and invalid lifetimes", PlasmaTests.InvalidCharges),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
 	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
 	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),

@@ -134,7 +134,8 @@ internal static class ModifierCatalogTests
 					or GameModifier.ShockChainChance or GameModifier.ShockChains => ModifierCategory.Lightning,
 				GameModifier.CritChance or GameModifier.CritDamage => ModifierCategory.Critical,
 				GameModifier.AttackDamage or GameModifier.AttackSpeed => ModifierCategory.Base,
-				GameModifier.PlasmaRounds or GameModifier.PlasmaApplicationChance or GameModifier.PlasmaDamage => ModifierCategory.Plasma,
+				GameModifier.PlasmaRounds or GameModifier.PlasmaApplicationChance or GameModifier.PlasmaDamage
+					or GameModifier.PlasmaRuptureDamage or GameModifier.PlasmaChargeDuration => ModifierCategory.Plasma,
 				_ => ModifierCategory.Other
 			};
 			Check(definition.Category == expected, $"Unexpected category for {definition.Id}.");

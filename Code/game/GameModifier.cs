@@ -36,7 +36,9 @@ public enum GameModifier
 	CritDamage = 30,
 	PlasmaRounds = 31,
 	PlasmaApplicationChance = 32,
-	PlasmaDamage = 33
+	PlasmaDamage = 33,
+	PlasmaRuptureDamage = 34,
+	PlasmaChargeDuration = 35
 }
 
 public enum ModifierCategory
@@ -399,7 +401,7 @@ public static class ModifierCatalog
 			Id = GameModifier.PlasmaRounds,
 			Icon = "science",
 			Name = "Alien Plasma Rounds",
-			Description = "25% of bullets deal 15 extra plasma damage on impact. No burn or chain.",
+			Description = "25% of bullets add 15 plasma damage and a 3 sec charge. At 3 charges, rupture for 30 bonus damage.",
 			InventoryClass = "damage-effect",
 			Category = ModifierCategory.Plasma,
 			Rarity = GameRarity.Rare,
@@ -434,6 +436,36 @@ public static class ModifierCatalog
 			EffectStat = DamageEffectStat.InstantDamage,
 			Amount = 5f,
 			MaxPicks = 4,
+			Prerequisites = Array.AsReadOnly(new[] { GameModifier.PlasmaRounds })
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.PlasmaRuptureDamage,
+			Icon = "science",
+			Name = "Unstable Core",
+			Description = "+10 plasma rupture damage per pick (max 3 picks).",
+			InventoryClass = "damage-effect",
+			Category = ModifierCategory.Plasma,
+			Rarity = GameRarity.Rare,
+			EffectType = GameDamageType.Plasma,
+			EffectStat = DamageEffectStat.RuptureDamage,
+			Amount = 10f,
+			MaxPicks = 3,
+			Prerequisites = Array.AsReadOnly(new[] { GameModifier.PlasmaRounds })
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.PlasmaChargeDuration,
+			Icon = "science",
+			Name = "Persistent Charge",
+			Description = "+1 sec plasma charge lifetime per pick (max 3 picks).",
+			InventoryClass = "damage-effect",
+			Category = ModifierCategory.Plasma,
+			Rarity = GameRarity.Rare,
+			EffectType = GameDamageType.Plasma,
+			EffectStat = DamageEffectStat.ChargeDuration,
+			Amount = 1f,
+			MaxPicks = 3,
 			Prerequisites = Array.AsReadOnly(new[] { GameModifier.PlasmaRounds })
 		}
 	});

@@ -10,12 +10,16 @@ internal static class PlasmaTests
 		var unlock = ModifierCatalog.Get(GameModifier.PlasmaRounds);
 		var chance = ModifierCatalog.Get(GameModifier.PlasmaApplicationChance);
 		var damage = ModifierCatalog.Get(GameModifier.PlasmaDamage);
+		var rupture = ModifierCatalog.Get(GameModifier.PlasmaRuptureDamage);
+		var duration = ModifierCatalog.Get(GameModifier.PlasmaChargeDuration);
 		var initialOffer = ModifierCatalog.RollOffer(recipient.ModifierStacks, () => 1f);
 		Check(initialOffer[0] == unlock.Id, "Plasma must be reachable through the existing rare offer bucket.");
 		Check(!chance.IsAvailable(recipient.ModifierStacks) && !damage.IsAvailable(recipient.ModifierStacks),
 			"Plasma tuning upgrades require the alien-tech unlock.");
 		Reject(() => chance.ApplyTo(recipient));
 		Reject(() => damage.ApplyTo(recipient));
+		Reject(() => rupture.ApplyTo(recipient));
+		Reject(() => duration.ApplyTo(recipient));
 		unlock.ApplyTo(recipient);
 		Reject(() => unlock.ApplyTo(recipient));
 		var definition = DamageEffectCatalog.Get(GameDamageType.Plasma);
@@ -26,23 +30,105 @@ internal static class PlasmaTests
 			if (rank <= 3)
 			{
 				chance.ApplyTo(recipient);
+				rupture.ApplyTo(recipient);
+				duration.ApplyTo(recipient);
 			}
 
 			var settings = definition.Resolve(recipient.ModifierStacks);
 			var expectedChance = MathF.Min(1f, 0.25f + 0.25f * rank);
+			var ruptureRanks = Math.Min(rank, 3);
 			Near(settings.InstantDamage, 15f + 5f * rank);
 			Near(settings.ApplicationChance, expectedChance);
+			Near(settings.RuptureDamage, 30f + 10f * ruptureRanks);
+			Near(settings.ChargeDuration, 3f + ruptureRanks);
 		}
 
 		Reject(() => chance.ApplyTo(recipient));
 		Reject(() => damage.ApplyTo(recipient));
+		Reject(() => rupture.ApplyTo(recipient));
+		Reject(() => duration.ApplyTo(recipient));
 		var cappedOffer = ModifierCatalog.RollOffer(recipient.ModifierStacks, () => 1f);
 		Check(cappedOffer.All(id => ModifierCatalog.Get(id).EffectType != GameDamageType.Plasma),
 			"Capped plasma modifiers must leave the offer pool.");
 		Near(original.InstantDamage, 15f);
 		Near(original.ApplicationChance, 0.25f);
+		Near(original.RuptureDamage, 30f);
+		Near(original.ChargeDuration, 3f);
 		Check(recipient.ModifierStacks(damage.Id) == 4 && recipient.ModifierStacks(chance.Id) == 3,
 			"Rejected picks must not add stacks.");
+	}
+
+	internal static void Charges()
+	{
+		var settings = DamageEffectCatalog.Get(GameDamageType.Plasma).Resolve(_ => 0);
+		var charges = new PlasmaInstability();
+		Check(!charges.Apply(settings: settings, now: 0f) && charges.Count == 1, "First hit must charge, not rupture.");
+		Check(!charges.Apply(settings: settings, now: 1f) && charges.Count == 2, "Second hit must preserve both independent charges.");
+		Check(charges.Apply(settings: settings, now: 2f) && charges.Count == 0, "Third hit must rupture and consume all charges.");
+		Check(!charges.Apply(settings: settings, now: 2.1f) && charges.Count == 1, "Next hit must start a fresh cycle.");
+		charges.Clear();
+		charges.Apply(settings: settings, now: 0f);
+		charges.Apply(settings: settings, now: 2f);
+		charges.Advance(3f);
+		Check(charges.Count == 1, "First charge must expire exactly at its lifetime; later hits cannot refresh it.");
+		Check(!charges.Apply(settings: settings, now: 3f), "Expired charge must not trigger a rupture.");
+		Check(charges.Apply(settings: settings, now: 4f), "Three remaining live charges must rupture.");
+		charges.Apply(settings: settings, now: 5f);
+		charges.Clear();
+		Check(charges.Count == 0, "Death, disable and round-end cleanup must remove all charges.");
+
+		var upgraded = DamageEffectCatalog.Get(GameDamageType.Plasma).Resolve(
+			id => id is GameModifier.PlasmaRuptureDamage or GameModifier.PlasmaChargeDuration ? 2 : 0
+		);
+		var critical = upgraded.WithDamageMultiplier(2f);
+		Near(critical.InstantDamage, 30f);
+		Near(critical.RuptureDamage, 100f);
+		Near(critical.ChargeDuration, 5f);
+		charges.Apply(settings: settings, now: 0f);
+		charges.Apply(settings: upgraded, now: 1f);
+		charges.Advance(3f);
+		Check(charges.Count == 1, "Each contributor's duration must stay attached to its own charge.");
+		Check(!charges.Apply(settings: critical, now: 4f), "Current settings cannot resurrect another player's expired charge.");
+		Check(charges.Apply(settings: critical, now: 5f), "Triggering settings may rupture remaining live shared charges.");
+		Check(critical.HasInstability && !critical.IsTimed, "Charges must not become timed damage ticks.");
+	}
+
+	internal static void InvalidCharges()
+	{
+		var charges = new PlasmaInstability();
+		var shock = DamageEffectCatalog.Get(GameDamageType.Electricity).Resolve(_ => 0);
+		try
+		{
+			charges.Apply(settings: shock, now: 0f);
+			throw new InvalidOperationException("Nonplasma effects must not add charges.");
+		}
+		catch (ArgumentException)
+		{
+		}
+
+		Check(charges.Count == 0, "Rejected effects must preserve charge state.");
+		foreach (var duration in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+		{
+			try
+			{
+				_ = new DamageEffectSettings(
+					type: GameDamageType.Plasma,
+					applicationChance: 1f,
+					duration: 0f,
+					damagePerSecond: 0f,
+					maxStacks: 1,
+					spreadChance: 0f,
+					spreadRadius: 0f,
+					instantDamage: 15f,
+					ruptureDamage: 30f,
+					chargeDuration: duration
+				);
+				throw new InvalidOperationException("Invalid charge lifetimes must be rejected.");
+			}
+			catch (ArgumentOutOfRangeException)
+			{
+			}
+		}
 	}
 
 	internal static void Rolls()
