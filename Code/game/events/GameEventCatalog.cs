@@ -9,7 +9,9 @@ public enum GameEventKind
 	Dropship = 1,
 	WeaponAirdrop = 2,
 	Boss = 3,
-	ThickFog = 4
+	ThickFog = 4,
+	Rain = 5,
+	Wind = 6
 }
 
 public interface IGameEventWorld
@@ -43,7 +45,8 @@ public readonly record struct GameScheduledEvent(
 public static class GameEventCatalog
 {
 	// Hotload must rebuild definitions and both indexes together when event types change.
-	[field: Sandbox.SkipHotload] public static IReadOnlyList<GameEventDefinition> AllEvents { get; } = Array.AsReadOnly(new[]
+	[field: Sandbox.SkipHotload]
+	public static IReadOnlyList<GameEventDefinition> AllEvents { get; } = Array.AsReadOnly(new[]
 	{
 		new GameEventDefinition
 		{
@@ -87,6 +90,24 @@ public static class GameEventCatalog
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Thick fog rolled in",
 			TryStart = world => world.TryStartEvent(GameEventKind.ThickFog)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Rain,
+			Label = "Rain",
+			Icon = "rainy",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Rain rolled in",
+			TryStart = world => world.TryStartEvent(GameEventKind.Rain)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Wind,
+			Label = "Wind",
+			Icon = "air",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Wind picked up",
+			TryStart = world => world.TryStartEvent(GameEventKind.Wind)
 		}
 	});
 

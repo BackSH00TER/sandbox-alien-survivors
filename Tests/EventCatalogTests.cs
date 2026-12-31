@@ -48,13 +48,17 @@ internal static class EventCatalogTests
 				counts[definition.Id]++;
 			}
 		}
-		Check(counts[GameEventKind.None] == 5750 && counts[GameEventKind.ThickFog] == 5750,
-			"Quiet and thick fog must share the 57.5% common weight equally.");
+		foreach (var kind in new[] { GameEventKind.None, GameEventKind.ThickFog, GameEventKind.Rain, GameEventKind.Wind })
+		{
+			Check(counts[kind] == 2875, "Quiet, fog, rain and wind must share the existing Common weight equally.");
+		}
 		Check(counts[GameEventKind.Dropship] == 2500 && counts[GameEventKind.WeaponAirdrop] == 6000,
 			"Weapon airdrops must have a 30% chance without increasing the 12.5% enemy dropship chance.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.49999f).Id == GameEventKind.None, "The first half of Common stays quiet.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.ThickFog, "The second half of Common selects fog.");
-		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.ThickFog, "Fog supports the upper Common item endpoint.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.24999f).Id == GameEventKind.None, "The first quarter of Common stays quiet.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.25f).Id == GameEventKind.ThickFog, "The second quarter of Common selects fog.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.Rain, "The third quarter of Common selects rain.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.75f).Id == GameEventKind.Wind, "The final quarter of Common selects wind.");
+		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.Wind, "Wind supports the upper Common item endpoint.");
 		Check(Roll(rarityRoll: 0.57499f, itemRoll: 0f).Id == GameEventKind.None, "Common ends below 57.5%.");
 		Check(Roll(rarityRoll: 0.575f, itemRoll: 0f).Id == GameEventKind.WeaponAirdrop, "57.5% starts the weapon airdrop interval.");
 		Check(Roll(rarityRoll: 0.87499f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "Uncommon selects weapon airdrops throughout its 30% interval.");
@@ -93,13 +97,13 @@ internal static class EventCatalogTests
 		foreach (var timeRoll in new[] { 0f, 0.5f, 1f })
 		{
 			var schedule = RandomSchedule();
-			var openingRolls = new Queue<float>(new[] { 0f, 0.5f, timeRoll });
+			var openingRolls = new Queue<float>(new[] { 0f, 0.25f, timeRoll });
 			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
 			Check(opening.Count == 1 && opening[0].Kind == GameEventKind.ThickFog
 				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the shared opening draw.");
 			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
 				"Fog must consume exactly rarity, item and delay rolls with shared opening timing.");
-			var recurringRolls = new Queue<float>(new[] { 0.57499f, 1f, timeRoll });
+			var recurringRolls = new Queue<float>(new[] { 0.57499f, 0.49999f, timeRoll });
 			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.ThickFog
 				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
@@ -721,7 +725,8 @@ internal static class EventCatalogTests
 
 		public bool TryStartEvent(GameEventKind kind)
 		{
-			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog,
+			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog
+				or GameEventKind.Rain or GameEventKind.Wind,
 				"Only executable event kinds may reach the world dispatcher.");
 			LastKind = kind;
 			Attempts++;

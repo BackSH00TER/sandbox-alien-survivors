@@ -80,8 +80,8 @@ weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
 rarities. With the current defaults, Uncommon contains weapon airdrops with a
 30% chance per opportunity; Rare contains enemy dropships at 12.5%.
-Common splits its 57.5% weight equally between quiet and thick fog at 28.75%
-each, before reservation filtering. Weapon airdrops use a separate rarity
+Common splits its 57.5% weight equally between quiet, thick fog, rain and wind at
+14.375% each, before reservation filtering. Weapon airdrops use a separate rarity
 bucket so increasing their chance does not also increase enemy dropships.
 
 ### Fixed events and reserved times
@@ -160,6 +160,43 @@ cleanup wiring; they do not simulate the engine transport. In a two-peer game,
 start fog on the host, compare both fades, join during the plateau and fade-out,
 then verify expiry, round end, controller disable/re-enable, and controller
 removal restore ambient mist without restarting the event.
+
+### Ambient rain and wind
+
+[GameWeather](../Code/game/events/GameWeather.cs) registers rain and wind through
+the existing scheduler/action registry, without manager branches or physics
+changes. The host spawns one always-transmitted
+[GameWeatherState](../Code/game/events/GameWeatherState.cs) child containing kind,
+active state and event age. Rain and wind reject overlap with each other; native
+thick fog remains independent and can coexist. Each event lasts 90 seconds.
+
+[GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
+10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
+Each peer builds at most 256 rain streaks and 16 wind wisps using native
+`LineRenderer`s, plus at most 32 ground-traced native puddle decals for rain.
+Puddles grow over the first 40 seconds and dry over the final 15 seconds.
+The bounded presentation region follows the camera's ground focus, refreshing
+puddle traces only when that focus moves more than 650 units.
+Their generated color/roughness textures render dark, low-roughness wet patches;
+these are cosmetic decals, not simulated water or changes to the map materials.
+No player, alien or crate is moved, damaged or retuned.
+
+Audio uses a local `SoundStream` with synthesized filtered noise (rain hiss or
+wind rush), whose volume follows the same event-age strength. It requires no
+third-party recordings. Visuals are local, unsaved and bounded; they are removed
+and the audio stream closed on expiry, round end, component disable or removal.
+Late joins derive current strength and puddle size from the replicated clock.
+Snow accumulation is not implemented: there is no native snow/wetness weather
+component or authored snow material set in this project, and snow needs separate
+surface-art validation rather than recoloring the arena and claiming accumulation.
+
+Run the test executable with `--filter weather`, `--filter event` and
+`--filter fog` separately (the runner accepts one name substring).
+These tests cover event distribution, presentation envelopes and source lifecycle/
+replication contracts, not actual multiplayer transport. In-game verification
+must check rain motion, visible puddles, wind wisps/audio, late join, expiry and
+round/controller teardown. Report missing visual or multiplayer validation
+explicitly rather than treating a successful build as rendered evidence.
 
 Record lifecycle moments, such as landing or destruction, through
 `GameManager.RecordRoundMoment` on the host when they happen. Stop event activity
