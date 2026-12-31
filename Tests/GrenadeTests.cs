@@ -126,6 +126,7 @@ internal static class GrenadeTests
 		public float Health => 100f;
 		public float MaxHealth => 100f;
 		public int Armor => 0;
+		public int MaxArmor => 50;
 		public int RerollDice => 0;
 		public float HealthPickupMultiplier => 1f;
 		public float ArmorPickupMultiplier => 1f;

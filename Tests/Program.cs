@@ -4,6 +4,11 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
+	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
+	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
+	("stat submission upgrades revival and single-run level checkpoints without replay", StatSubmissionTests.RevivalsAndLevels),
+	("stat submission rejects invalid revival totals and levels", StatSubmissionTests.InvalidProgress),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
@@ -27,6 +32,8 @@ var tests = new (string Name, Action Run)[]
 	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
 	("the right stick aims in screen directions", PlayerAimTests.Stick),
 	("the right stick turns the aim at a limited speed", PlayerAimTests.StickSpeed),
+	("the right stick feels the same at any frame rate", PlayerAimTests.StickFrameRate),
+	("aim assist fades in and never traps the aim", PlayerAimTests.Assist),
 	("controller card cycling wraps around", ControllerNavigationTests.Cycle),
 	("controller menus move to the nearest row and button", ControllerNavigationTests.Directions),
 	("controller menus stop at the edges", ControllerNavigationTests.Edges),
@@ -53,6 +60,8 @@ var tests = new (string Name, Action Run)[]
 	("invalid shot rolls are rejected", ShotModifierTests.Invalid),
 	("critical chance progression and bullet damage are captured once", ShotModifierTests.CriticalHits),
 	("critical effects preserve fire ticks, spread and shock chains", ShotModifierTests.CriticalEffects),
+	("loot catalog is rebuilt when code reloads", LootCatalogTests.RebuiltOnReload),
+	("pickup text shows what was really gained", LootCatalogTests.PopupTexts),
 	("pickup bonuses use scaled amounts and armor capacity", LootCatalogTests.Bonuses),
 	("invalid modifier draws and IDs are rejected", ModifierCatalogTests.Invalid),
 	("vacuum range scales, caps and uses common rarity", Vacuum),
@@ -156,6 +165,8 @@ var tests = new (string Name, Action Run)[]
 	("cumulative enemy breakdowns align and sum to the total", StatHistoryTests.Breakdowns),
 	("stat history continues on a new host with matching totals", StatHistoryTests.Restore),
 	("rejoining players get back every synced progress value", RoundStateTests.PlayerRecord),
+	("timeline markers never overlap or lose a moment", TimelineClusterTests.Spacing),
+	("a death leads its timeline marker and absorbs the revive", TimelineClusterTests.Deaths),
 	("stat history rejects invalid input", StatHistoryTests.Invalid)
 };
 if (args.Length != 0 && (args.Length != 2 || args[0] != "--filter"))

@@ -26,6 +26,10 @@ public sealed class GameEventDefinition
 	public GameRarity Rarity { get; init; }
 	public bool RandomEligible { get; init; } = true;
 	public string ArrivalMoment { get; init; }
+
+	/// <summary>How the round history describes this event starting.</summary>
+	public string ArrivalLabel => ArrivalMoment ?? $"{Label} arrived";
+
 	public Func<IGameEventWorld, bool> TryStart { get; init; }
 }
 

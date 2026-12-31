@@ -16,6 +16,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	[Property, Group("Spectate"), Range(0f, 2000f), Description("Height above the death position that the UAV flies at.")] public float UavAltitude { get; set; } = 600f;
 	[Property, Group("Spectate"), Range(100f, 3000f)] public float UavSpeed { get; set; } = 900f;
 	[Property, Group("Spectate"), Description("Camera offset from the UAV. Higher and steeper than the alive camera.")] public Vector3 UavCameraOffset { get; set; } = new Vector3(-350f, 0f, 800f);
+	[Property, Group("Armor"), Range(1, 1000), Description("Most armor a player can build up from pickups. At the cap, armor stays on the ground for teammates.")] public int MaxArmor { get; set; } = 50;
 	[Property, Group("Revive"), Range(0.05f, 1f), Description("Fraction of max health a revived player comes back with.")] public float ReviveHealthFraction { get; set; } = 0.5f;
 	[Property, Group("Revive"), Range(0f, 10f), Description("Seconds a revived player cannot take damage.")] public float ReviveInvulnerableSeconds { get; set; } = 3f;
 	[Property, Group("Weapon"), Description("Weapon equipped on spawn. If unassigned, uses weapons/pistol.weapon.")]
@@ -23,7 +24,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	{
 		get; set;
 	}
-	[Property, Group("Weapon"), Range(90f, 1080f), Description("Degrees per second the right stick turns the aim at full push. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 270f;
+	[Property, Group("Weapon"), Range(90f, 1440f), Description("Fastest the right stick can turn the aim, in degrees per second. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 900f;
+	[Property, Group("Weapon"), Range(0f, 1f), Description("How strongly controller aim leans toward enemies near it. Zero turns aim assist off.")] public float ControllerAimAssist { get; set; } = 0.75f;
 	[Property, Group("Weapon"), Range(0.01f, 5f), Description("Width of the red aiming laser in world units.")] public float LaserWidth { get; set; } = 0.25f;
 	[Sync(SyncFlags.FromHost)]
 	public GameWeaponDefinition EquippedWeapon
@@ -78,6 +80,33 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 
 		RerollDice += amount;
 		return true;
+	}
+
+	private const float PickupTextHeight = 125f;
+	private const float PickupTextSpacing = 26f;
+	private readonly List<GameFloatingText> _pickupTexts = new();
+
+	/// <summary>Tells the player who collected an item what it gave them. Only they see it.</summary>
+	[Rpc.Owner]
+	public void ShowPickupText(LootKind kind, float gained)
+	{
+		_pickupTexts.RemoveAll(existing => !existing.IsValid());
+		// Items often arrive together, so each new line starts above the ones still rising.
+		var height = PickupTextHeight;
+		foreach (var existing in _pickupTexts)
+		{
+			height = System.MathF.Max(height, existing.Height + PickupTextSpacing);
+		}
+
+		var definition = GameLootCatalog.Get(kind);
+		var text = GameLootCatalog.PopupText(definition: definition, gained: gained);
+		var pickupText = GameFloatingText.SpawnAbove(
+			target: GameObject,
+			offset: Vector3.Up * height,
+			text: text,
+			color: definition.PopupColor
+		);
+		_pickupTexts.Add(pickupText);
 	}
 
 	public int GrenadeCount(GrenadeKind kind)
@@ -245,7 +274,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
-	private float? _stickAimYaw;
+	private GameStickAim _stickAim;
 	private float _nextThrowRequestTime;
 	private float _nextGrenadeTime; // host clock, only the host checks it
 
@@ -365,7 +394,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 
 		PlayProgressSounds();
 		ControllerInput.Update();
-		Mouse.CursorType = IsRoundOver ? "default" : "none";
+		Mouse.CursorType = IsRoundOver || GamePauseMenu.IsOpen ? "default" : "none";
+		var hadAim = _hasAim;
 		_hasAim = false;
 		if (IsRoundOver)
 		{
@@ -379,7 +409,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 			return;
 		}
 
-		if (Input.Pressed("Use"))
+		if (Input.Pressed("Use") && !GamePauseMenu.IsOpen)
 		{
 			var survivor = GameSurvivor.FindNearestRescue(this);
 			if (survivor.IsValid())
@@ -417,6 +447,14 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		camera.WorldPosition = WorldPosition + BaseCameraOffset / Zoom.Clamp(0.25f, 4f);
 		camera.WorldRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 
+		if (GamePauseMenu.IsOpen)
+		{
+			// With other players the round goes on behind the menu, so keep firing in the same direction.
+			_hasAim = hadAim;
+			UpdateAttack();
+			return;
+		}
+
 		UpdateAim(camera);
 		UpdateAttack();
 		UpdateGrenades();
@@ -433,7 +471,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		else
 		{
 			// Coming back to the controller starts from wherever the cursor left the aim.
-			_stickAimYaw = null;
+			_stickAim?.Reset();
 			if (!TryGetCursorAimPoint(camera, out aimPoint))
 			{
 				return;
@@ -478,19 +516,13 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		);
 	}
 
-	// Letting go of the stick keeps the last direction, so the player does not have to hold it to keep firing.
 	private Vector3 GetStickAimPoint()
 	{
 		var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
-		_stickAimYaw = PlayerAim.TurnTowardStick(
-			yaw: _stickAimYaw ?? Controller.EyeAngles.yaw,
-			stick: ControllerInput.RightStick,
-			cameraYaw: cameraRotation.Angles().yaw,
-			maxTurn: ControllerAimSpeed * Time.Delta
-		);
-		var distance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
-		var direction = Rotation.FromYaw(_stickAimYaw.Value).Forward;
-		return WorldPosition + direction * distance + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var cameraYaw = cameraRotation.Angles().yaw;
+		var freeDistance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
+		_stickAim ??= new GameStickAim(this);
+		return _stickAim.Update(cameraYaw: cameraYaw, freeDistance: freeDistance);
 	}
 
 	/// <summary>Owner only. Gets where the controller reticle belongs: on the enemy the laser hits, otherwise out along the aim.</summary>
@@ -660,7 +692,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		{
 			var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 			var movementRotation = Rotation.FromYaw(cameraRotation.Angles().yaw);
-			Controller.WishVelocity = Controller.Mode.UpdateMove(movementRotation, Input.AnalogMove);
+			var moveInput = GamePauseMenu.IsOpen ? Vector3.Zero : Input.AnalogMove;
+			Controller.WishVelocity = Controller.Mode.UpdateMove(movementRotation, moveInput);
 		}
 
 		if (!Networking.IsHost)
@@ -761,7 +794,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	{
 		Rotation cameraRotation = Rotation.LookAt(-UavCameraOffset, Vector3.Up);
 		Rotation movementRotation = Rotation.FromYaw(cameraRotation.Angles().yaw);
-		Vector3 move = movementRotation * Input.AnalogMove.WithZ(0f);
+		Vector3 moveInput = GamePauseMenu.IsOpen ? Vector3.Zero : Input.AnalogMove;
+		Vector3 move = movementRotation * moveInput.WithZ(0f);
 		WorldPosition += move * UavSpeed * Time.Delta;
 
 		CameraComponent camera = Scene.Camera;

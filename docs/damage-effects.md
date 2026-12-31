@@ -119,8 +119,9 @@ Healing stays capped at maximum health and does not revive dead players.
 Player health text displays whole numbers, rounded down; fractional health and
 regeneration remain unchanged internally, and the health bar still fills smoothly.
 Better Medicine affects pickups only, not regeneration, Vitality, or revives.
-Armor eligibility and collection both use the boosted, rounded amount and reject
-integer overflow. The first Armor Salvager pick turns a 5-armor pickup into 8.
+Players can hold up to 50 armor (`GamePlayer.MaxArmor`), however many Armor Salvager
+picks they have. A pickup only fills what is missing, and players at the cap leave
+armor for teammates. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
 their settings for its lifetime. Splash deals 100% of that bullet's damage by
@@ -312,7 +313,8 @@ Health, armor, reroll dice and flare drops also use the XP magnet's 150-unit bas
 attraction range and proximity-based movement speed. Vacuum upgrades increase this
 range by 50% per rank, up to 375 units at rank three, just like XP. Loot only moves
 toward active, living players with line of sight; its existing contact collection
-rules still apply. Attraction and contact collection share eligibility checks:
+rules still apply. Only the world blocks that line: enemies, corpses, teammates,
+crates and dropships do not. Attraction and contact collection share eligibility checks:
 full-health players do not attract health, flares stay put while nobody is dead,
 and armor/dice are not attracted to players whose counters are full.
 Health drops can still move toward another nearby injured player.
@@ -322,7 +324,55 @@ weapon resources or optional spawn arguments.
 `GamePickupMagnet` owns the shared base attraction range, cubic speed curve and
 XP contact defaults; experience orbs no longer expose or pass per-orb magnet tuning.
 Loot retains its larger 32-unit contact radius and 16-unit target height.
-Loot expiration is unchanged.
+Consumables use a host-local sphere trigger to find touching player colliders,
+including colliders on child objects. The dedicated
+`alien_survivors_loot_collection` collision tag ignores everything by default;
+the collision settings allow only trigger contacts with the existing
+`alien_survivors_player` physics-shape tag. World geometry, enemies and other
+loot therefore do not create collection contacts. The redundant broad
+`solid`/`solid` and `trigger`/`solid` pairs are omitted: explicit pairs take
+precedence over tag defaults and would override the collection tag's exclusion.
+Ordinary solid and trigger contacts retain their corresponding tag defaults.
+The host reads contacts into reusable collider/player buffers rather than
+allocating a LINQ pipeline and
+deduplication set each physics step. The host checks only those contacts for
+the existing center-distance, line-of-sight and catalog eligibility rules;
+collider overlap alone does not enlarge the collection radius. Resting contacts
+are rechecked each physics step, so a full-health/full-counter player can become
+eligible without leaving and reentering. Multiple shapes resolve to one player,
+and only the first successful grant claims and removes the pickup. Physics
+contacts also cover pickups spawned inside a player. Weapons have no automatic
+collection trigger. The trigger is not replicated or saved and is disabled or
+removed with its pickup component. Magnet targeting still uses the shared magnet
+helper; this change removes the separate scene-wide contact-collection scan.
+Loot expiration and host-owned claim/destruction replication are unchanged.
+
+Trigger filtering does not remove all physics bookkeeping or guarantee a higher
+frame rate. The authored spawner uses five scattered crates with one to three
+drops each. A dense thousand-pickup grid is a synthetic stress test, not a
+forecast of ordinary crate gameplay; evaluate gameplay-scale cases separately.
+
+#### Native contact regression checks
+
+`Tests/Native/LootPickupChecks.cs` is an s&box `run_csharp` method body, not
+part of the deterministic test executable. Run it only in a dedicated playing
+host runtime for `local.alien_survivors` with an empty scene named
+`Trello86 Pickup Regression` and the current game code/resources loaded.
+It refuses an existing round, creates real player-prefab physics shapes and
+production pickups, waits for native contacts, and removes its fixtures in
+`finally`. Pass its absolute path to the engine's `run_csharp` tool (copy it
+to the tool's exchange directory when required).
+
+Checks cover player-only collision filtering against world/enemy/loot shapes
+and custom-tagged triggers, preserved ordinary trigger/solid defaults,
+spawn-inside and multiple child colliders, full-health/counter
+eligibility changes without reentry, single grants with overlapping players,
+line of sight, magnet movement, component cleanup, expiration and weapons.
+The outside-32-unit case invokes the production contact method synchronously
+after establishing a real overlap, before the next magnet step can move the
+pickup inside range. These checks do not prove remote-client replication,
+host migration or paused-round behavior; verify those separately in native
+multiplayer. Compiling this script or inspecting source is not a native pass.
 
 ### Central loot catalog
 
@@ -386,9 +436,8 @@ the probability of at least one armor pickup in a multi-item crate. Supply crate
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use
 the separate `RollWeapon` pool (one third each for rifle, shotgun and baseball bat, no armor or flares).
 Normal enemies drop XP only; explicit dropship reward counts and debug-spawned
-armor bypass the random supply draw and remain unchanged. Armor remains
-uncapped for gameplay, subject to integer capacity and the existing boosted
-pickup eligibility checks; ineligible pickups are not rerolled into other items.
+armor bypass the random supply draw and remain unchanged. Armor from every source
+stops at the player's armor cap; ineligible pickups are not rerolled into other items.
 Deterministic tests enumerate roll midpoints and check adjacent floating-point
 boundaries, flare priority, weapon exclusion and unchanged collection capacity.
 
@@ -402,6 +451,11 @@ engine. `GamePlayer` implements the contract using its existing health, armor,
 dice and revive-flare operations. Pickups retain host, round-state, range and
 line-of-sight checks and only disappear after successful effect application.
 Each armor pickup grants 5 armor points and is displayed as `Armor +5`.
+Collecting an item shows short text above the player, such as `+5 Armor` or `+1 Reroll`.
+Only the player who collected it sees it. It shows what was really gained, after
+bonuses and caps, and items collected together stack as separate lines. Weapons
+have no text because the pickup prompt already names them. New consumables need a
+`PopupLabel`, plus `GetHeld` if they have an amount.
 The display name for weapons still comes from
 their actual weapon resource. To add an item using an existing effect, append a
 stable ID to `LootKind` and add a catalog entry with its settings and visual parts.
