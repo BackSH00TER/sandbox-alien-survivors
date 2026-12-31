@@ -295,7 +295,8 @@ GameHUD.hud-scanline
 	}
 }
 
-// Depth: glass panels floating over the game with drop shadows. Owned cue: copies stacked behind the card.
+// Depth: a hand of cards with drop shadows, fanned out and slightly overlapping. The picked card straightens and lifts.
+// Owned cue: copies stacked behind the card.
 GameHUD.hud-depth
 {
 	.level-number, .level-label
@@ -329,26 +330,71 @@ GameHUD.hud-depth
 	{
 		.modifier-options
 		{
-			gap: 18px;
+			gap: 0;
+			// Leaves room for the fan when the cards wrap into two rows.
+			row-gap: 44px;
 		}
 
 		.modifier-card
 		{
-			width: 172px;
+			width: 180px;
+			margin: 0 -5px;
+			border-radius: 10px;
 			background-image: linear-gradient( to bottom, #124757, #04222e );
 			box-shadow: 0 14px 24px #000000cc;
 
-			&:hover, &.controller-focus
+			&.hand-middle
 			{
-				background-image: linear-gradient( to bottom, #1c6a80, #0a3a4a );
-				box-shadow: 0 24px 34px #000000cc;
-				transform: translateY( -16px );
+				transform: translateY( -28px );
+			}
+
+			&.hand-left-1
+			{
+				transform: translateY( -26px ) rotate( -2.5deg );
+			}
+
+			&.hand-left-2
+			{
+				transform: translateY( -20px ) rotate( -5deg );
+			}
+
+			&.hand-left-3
+			{
+				transform: translateY( -10px ) rotate( -7.5deg );
+			}
+
+			&.hand-right-1
+			{
+				transform: translateY( -26px ) rotate( 2.5deg );
+			}
+
+			&.hand-right-2
+			{
+				transform: translateY( -20px ) rotate( 5deg );
+			}
+
+			&.hand-right-3
+			{
+				transform: translateY( -10px ) rotate( 7.5deg );
 			}
 
 			// Hard-edged shadows read as two more cards underneath. Later shadows are drawn on top of earlier ones.
 			&.owned
 			{
 				box-shadow: 0 14px 24px #000000cc, 12px -12px 0 #3d8a99, 11px -11px 0 #0a2c38, 6px -6px 0 #7ff3ff, 5px -5px 0 #0d3a49;
+			}
+
+			&:hover, &.controller-focus
+			{
+				background-image: linear-gradient( to bottom, #1c6a80, #0a3a4a );
+				box-shadow: 0 24px 34px #000000cc;
+				transform: translateY( -44px ) rotate( 0deg );
+				z-index: 10;
+			}
+
+			&.owned:hover, &.owned.controller-focus
+			{
+				box-shadow: 0 24px 34px #000000cc, 12px -12px 0 #3d8a99, 11px -11px 0 #0a2c38, 6px -6px 0 #7ff3ff, 5px -5px 0 #0d3a49;
 			}
 		}
 
@@ -364,7 +410,7 @@ GameHUD.hud-depth
 
 		.reroll-button
 		{
-			margin-left: 18px;
+			margin-left: 36px;
 			box-shadow: 0 10px 18px #000000b3;
 		}
 	}
@@ -778,8 +824,8 @@ GameHUD.hud-hologram
 	}
 }
 
-// Familiar: the HUD's original charcoal panels, rounded corners and green level bar, in the new layout. Classic, Polished
-// and Blend all start from this and move step by step toward Visor.
+// Familiar: the HUD's original charcoal panels, rounded corners and green level bar, in the new layout. Detailed and
+// Classic stay closest to the original, then Polished and Blend move step by step toward Visor.
 GameHUD.hud-familiar
 {
 	.experience
@@ -965,7 +1011,7 @@ GameHUD.hud-familiar
 }
 
 // Classic: the closest to the original, with no added effects. Owned cue: a green level tag, matching the level bar.
-GameHUD.hud-classic GameModifierPicker
+GameHUD.hud-classic GameModifierPicker, GameHUD.hud-detailed GameModifierPicker
 {
 	.modifier-pips
 	{
@@ -1300,5 +1346,119 @@ GameHUD.hud-blend
 				color: #04222e;
 			}
 		}
+	}
+}
+
+// Detailed: Classic with the original card's wording back: category, rarity and the full description under the numbers.
+GameHUD.hud-detailed GameModifierPicker
+{
+	.modifier-options
+	{
+		max-width: 800px;
+	}
+
+	.modifier-card
+	{
+		width: 190px;
+		height: 296px;
+		padding: 36px 14px 0;
+		align-items: flex-start;
+	}
+
+	.modifier-pips
+	{
+		opacity: 1;
+	}
+
+	.modifier-type
+	{
+		position: relative;
+		width: 100%;
+		align-items: center;
+	}
+
+	.modifier-category, .modifier-rarity
+	{
+		display: flex;
+		font-size: 11px;
+		letter-spacing: 0;
+		text-transform: uppercase;
+		color: #c4cbd4;
+	}
+
+	.modifier-category
+	{
+		margin-left: 6px;
+	}
+
+	.modifier-rarity
+	{
+		position: absolute;
+		right: 0;
+	}
+
+	.modifier-name
+	{
+		font-size: 17px;
+		text-align: left;
+	}
+
+	.modifier-stat
+	{
+		margin-top: 4px;
+	}
+
+	.modifier-stat-label
+	{
+		text-align: left;
+	}
+
+	.modifier-description
+	{
+		display: flex;
+		margin-top: 8px;
+		font-size: 12px;
+		letter-spacing: 0.5px;
+		color: #fff;
+	}
+
+	.category-Health .modifier-category
+	{
+		color: #7df0a5;
+	}
+
+	.category-Fire .modifier-category
+	{
+		color: #ff9a42;
+	}
+
+	.category-Lightning .modifier-category
+	{
+		color: #9ce8ff;
+	}
+
+	.category-Critical .modifier-category
+	{
+		color: #fff4a8;
+	}
+
+	.rarity-Uncommon .modifier-rarity
+	{
+		color: #4dff8c;
+	}
+
+	.rarity-Rare .modifier-rarity
+	{
+		color: #4080ff;
+	}
+
+	.rarity-Epic .modifier-rarity
+	{
+		color: #bf4dff;
+	}
+
+	.rarity-Legendary .modifier-rarity
+	{
+		color: #ffd933;
 	}
 }

@@ -172,6 +172,12 @@ GameModifierPicker
 		}
 	}
 
+	// Extra wording, hidden unless a treatment shows it. The description is always available as a tooltip.
+	.modifier-category, .modifier-rarity, .modifier-description
+	{
+		display: none;
+	}
+
 	.modifier-icon
 	{
 		font-family: Material Icons;

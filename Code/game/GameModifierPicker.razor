@@ -20,7 +20,7 @@
 					stacks: player.ModifierStacks,
 					sources: sources
 				);
-				<button class="modifier-card rarity-@definition.Rarity category-@definition.Category @(ownedPicks > 0 ? "owned" : "new")"
+				<button class="modifier-card rarity-@definition.Rarity category-@definition.Category @(ownedPicks > 0 ? "owned" : "new") @HandClass(index: index, count: player.ModifierOptions.Count)"
 						tooltip="@definition.Description" @onclick="@(() => Select(player, offerId, option))">
 					<div class="modifier-rank">
 						@if (ownedPicks == 0)
@@ -40,7 +40,14 @@
 							<div class="pip @PipClass(pip: pip, ownedPicks: ownedPicks)"></div>
 						}
 					</div>
-					<div class="modifier-icon">@definition.Icon</div>
+					<div class="modifier-type">
+						<div class="modifier-icon">@definition.Icon</div>
+						@if (definition.Category != ModifierCategory.Other)
+						{
+							<div class="modifier-category">@definition.Category</div>
+						}
+						<div class="modifier-rarity">@definition.Rarity</div>
+					</div>
 					<div class="modifier-name">@definition.Name</div>
 					<div class="modifier-stat">
 						<div class="stat-before">@stat.Before</div>
@@ -48,6 +55,7 @@
 						<div class="stat-after">@stat.After</div>
 					</div>
 					<div class="modifier-stat-label">@stat.Label @stat.Detail</div>
+					<div class="modifier-description">@definition.Description</div>
 					<div class="modifier-key">
 						@if (ControllerInput.IsInUse)
 						{
@@ -73,6 +81,7 @@
 @code
 {
 	private const int MaximumPips = 5;
+	private const int CardsPerRow = 4;
 
 	private readonly ControllerFocus _focus = new();
 	private GamePlayer _player;
@@ -159,6 +168,21 @@
 		}
 
 		return ownedPicks == 0 ? 0 : System.Math.Min(ownedPicks + 1, MaximumPips);
+	}
+
+	// Names a card's place in its row, counted in half cards from the middle, so a look can fan the row like a held hand.
+	private static string HandClass(int index, int count)
+	{
+		int column = index % CardsPerRow;
+		int rowStart = index - column;
+		int cardsInRow = System.Math.Min(count - rowStart, CardsPerRow);
+		int offset = (column * 2) - (cardsInRow - 1);
+		if (offset == 0)
+		{
+			return "hand-middle";
+		}
+
+		return offset < 0 ? $"hand-left-{-offset}" : $"hand-right-{offset}";
 	}
 
 	private static string PipClass(int pip, int ownedPicks)
