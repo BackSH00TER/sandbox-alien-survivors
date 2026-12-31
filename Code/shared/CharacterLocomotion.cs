@@ -12,7 +12,8 @@ public sealed class CharacterLocomotion : Component
 	public bool IsFalling { get; set; }
 
 	private SkinnedModelRenderer _renderer;
-	private GamePlayer _player;
+	private GameEntity _armedEntity;
+	private IGameArmedPawn _pawn;
 	private Graph _playerGraph;
 	private Vector2 _playerMovement;
 	private bool _missingAimAttachmentLogged;
@@ -43,7 +44,8 @@ public sealed class CharacterLocomotion : Component
 
 	protected override void OnStart()
 	{
-		_player = GetComponent<GamePlayer>();
+		_armedEntity = GetComponent<GameEntity>();
+		_pawn = _armedEntity as IGameArmedPawn;
 	}
 
 	protected override void OnUpdate()
@@ -66,7 +68,7 @@ public sealed class CharacterLocomotion : Component
 		{
 			ReleasePlayerGraph();
 			_renderer = renderer;
-			if (DirectionalMovement && _player.IsValid())
+			if (DirectionalMovement && _armedEntity.IsValid() && _pawn != null)
 			{
 				if (!InitializePlayerGraph(renderer))
 				{
@@ -94,7 +96,7 @@ public sealed class CharacterLocomotion : Component
 				target: target,
 				delta: Time.Delta
 			);
-			var aimWeight = _player.EquippedWeapon != null && !_player.IsDead ? 1f : 0f;
+			var aimWeight = _pawn.EquippedWeapon != null && !_pawn.IsDead ? 1f : 0f;
 			if (!renderer.Animation.Parameters.TrySet("move_forward", _playerMovement.x)
 				|| !renderer.Animation.Parameters.TrySet("move_left", _playerMovement.y)
 				|| !renderer.Animation.Parameters.TrySet("aim", aimWeight))
@@ -208,7 +210,7 @@ public sealed class CharacterLocomotion : Component
 		bool isArm
 	)
 	{
-		var amount = _recoil.Amount(Time.Now) * (_player.EquippedWeapon?.Recoil ?? 0f);
+		var amount = _recoil.Amount(Time.Now) * (_pawn.EquippedWeapon?.Recoil ?? 0f);
 		if (amount <= 0f)
 		{
 			return transform;
@@ -266,7 +268,7 @@ public sealed class CharacterLocomotion : Component
 	{
 		spineTransform = default;
 		torsoRotation = Rotation.Identity;
-		if (_playerGraph == null || !_player.IsValid()
+		if (_playerGraph == null || !_armedEntity.IsValid() || _pawn == null
 			|| !Controller.IsValid() || !Controller.Renderer.IsValid()
 			|| !Controller.Renderer.SceneModel.IsValid()
 			|| _upperBodyBones.Count == 0)
@@ -282,7 +284,7 @@ public sealed class CharacterLocomotion : Component
 		}
 
 		var aimRotation = Rotation.FromYaw(Controller.EyeAngles.yaw);
-		if (_player.EquippedWeapon != null && !_player.IsDead)
+		if (_pawn.EquippedWeapon != null && !_pawn.IsDead)
 		{
 			var attachment = renderer.GetAttachment("hold_R");
 			if (attachment is not { } hand)
@@ -297,7 +299,7 @@ public sealed class CharacterLocomotion : Component
 			}
 
 			_missingAimAttachmentLogged = false;
-			var weaponRotation = hand.Rotation * _player.EquippedWeapon.HoldOffset.Rotation;
+			var weaponRotation = hand.Rotation * _pawn.EquippedWeapon.HoldOffset.Rotation;
 			torsoRotation = PlayerModelOrientation.HeldWeaponAimCorrection(weaponRotation, aimRotation);
 			return true;
 		}

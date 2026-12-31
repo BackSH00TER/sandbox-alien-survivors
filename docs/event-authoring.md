@@ -79,7 +79,8 @@ more events; it does not add another guaranteed event or increase that rarity's
 weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
 rarities. With the current defaults, Uncommon contains weapon airdrops with a
-30% chance per opportunity; Rare contains enemy dropships at 12.5%.
+30% chance per opportunity; Rare splits its 12.5% equally between enemy dropships
+and survivor rescues (6.25% each).
 Common splits its 57.5% weight equally between quiet and thick fog at 28.75%
 each, before reservation filtering. Weapon airdrops use a separate rarity
 bucket so increasing their chance does not also increase enemy dropships.
@@ -185,6 +186,73 @@ The catalog's definitions and derived indexes are marked `SkipHotload` so
 s&box rebuilds them together when event IDs or metadata change. Keep that
 attribute on all three static caches; retaining an old index can make a newly
 added event fail lookup even after starting a new round.
+
+## Survivor rescue defaults
+
+[GameRescueSurvivorEvent](../Code/game/events/GameRescueSurvivorEvent.cs) adds one
+stranded armed human per successful Rare event. It reuses clear-ground crate
+placement and requires a complete navmesh path to a living player. Missing
+resources, navmesh, or placement fail through the existing scheduler retry.
+There is no helicopter set piece, new asset, mandatory guard wave, or extra clock.
+The existing horde supplies the surrounding danger.
+
+The green objective marker leads to the survivor. Within 96 units and with clear
+line of sight, press the bound **Use** key to recruit them. Rescue takes priority
+over weapon pickup when both are available; the shared prompt shows that action.
+The host validates the requesting player's ownership through the player RPC,
+round state, distance, sight line, life state, and unclaimed survivor. The first
+valid claim wins; repeated or competing requests cannot recruit it again.
+The companion itself is the reward, with no rescue XP, item drop, or player
+modifier grant. Death and teardown never grant a reward.
+
+Configure an optional `GameRescueSurvivorEvent` component on the manager object:
+`CanDie` defaults to **true**, and `SurvivorHealth` defaults to **100**. The
+registry preserves inspector overrides and copies them onto each new survivor.
+Waiting/unclaimed survivors are protected regardless of `CanDie`. Mortal
+recruited companions can be targeted by enemy melee and ranged attacks and
+damaged by enemy death explosions. At zero health they are removed, record
+"Companion lost", and cannot be revived. Set `CanDie = false` for an invulnerable
+formation. Player/companion bullets never damage other survivors or players;
+companions target only `GameEnemy`, not crates or dropships. Existing player
+projectile and enemy-projectile targeting otherwise remain unchanged.
+
+Each survivor independently receives a uniformly random stock pistol, rifle,
+or shotgun at spawn and retains it. Stock weapon cadence, damage, fan, projectile,
+model, sound, and shared human locomotion/recoil are reused, without player
+modifiers, weapon gifting, matching the leader's weapon, or copying enemy AI.
+Companion damage uses the companion as attacker rather than inflating the
+leader's existing personal damage/kill counters. Enemies killed by companions
+still use their normal death/XP behavior.
+
+Multiple rescues add distinct formation slots in six-person rings around the
+rescuer. Destinations translate with player movement, not cursor aim. Companions
+follow navmesh paths, move at least 180 units/second (or 120% of the leader's
+walk speed), and fire at visible enemies in weapon range without pursuing them
+away from the formation. Target selection and destination/path refresh run at
+4 Hz per companion; there is no new per-frame scene/target scan. Interaction
+searches are on **Use**, the prompt refreshes its search at 5 Hz, and the survivor
+marker list at 4 Hz. Dynamic collision and blocked paths can delay following;
+there is no teleport-through-walls catch-up.
+
+The host retains network ownership with fixed transfer policy, while the
+rescuer's replicated Steam ID/reference identifies the gameplay leader. Survivor
+objects pass to a new host, which rebuilds local navigation and reacquires a
+rejoining player by Steam ID. While a leader is missing the companion stops
+following/firing for up to the existing round's 15-second rejoin grace. If that
+expires, or the leader dies, it becomes a protected, recruitable survivor again;
+no automatic teammate assignment or duplicate reward occurs. Round end removes
+all active survivors and scene changes remove their network objects and local
+visuals/navigation. Disabling the component stops its navigation and wish
+velocity. Client joins read the current weapon, health, mortality, and leader
+state rather than replaying a rescue broadcast.
+
+Automated managed tests cover shared scheduling/Rare boundaries, repeated rescue
+opportunities, formation geometry, and projectile source contracts. They do not
+simulate engine networking or physics. Native acceptance should exercise **Use**
+inside/outside range and through a wall, competing/duplicate claims, at least
+two recruits, pathing while moving, enemy-only fire, mortal versus immortal
+damage, leader death/disconnect/rejoin and host handoff, late join, round end, and
+scene teardown. Keep runtime evidence and any unexercised cases explicit in the PR.
 
 ## 5. Validate
 

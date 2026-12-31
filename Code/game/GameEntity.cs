@@ -3,6 +3,7 @@ using Sandbox;
 public abstract class GameEntity : Component
 {
 	internal const string PlayerCollisionTag = "alien_survivors_player";
+	internal const string SurvivorCollisionTag = "alien_survivors_survivor";
 	internal const string EnemyCollisionTag = "alien_survivors_enemy";
 	internal const string EnemyRagdollCollisionTag = "alien_survivors_enemy_ragdoll";
 
@@ -583,13 +584,19 @@ public abstract class GameEntity : Component
 	/// <summary>Host only. True while a punch is dealing its damage, since the punch has its own impact sound.</summary>
 	protected bool IsTakingPunch { get; private set; }
 
-	protected void Punch<T>(PlayerController controller, float range, float damage) where T : GameEntity
+	protected void Punch<T>(
+		PlayerController controller,
+		float range,
+		float damage,
+		System.Func<T, bool> canHit = null
+	) where T : GameEntity
 	{
 		T target = null;
 		var closestDistanceSquared = range * range;
 		foreach (var candidate in Scene.GetAllComponents<T>())
 		{
-			if (!candidate.Active || !candidate.CanTakeDamage || candidate == this)
+			if (!candidate.Active || !candidate.CanTakeDamage || candidate == this
+				|| (canHit != null && !canHit(candidate)))
 			{
 				continue;
 			}

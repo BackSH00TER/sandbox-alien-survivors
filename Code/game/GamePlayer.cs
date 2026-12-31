@@ -1,6 +1,6 @@
 using Sandbox;
 
-public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
+public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient, IGameArmedPawn
 {
 	[Property, RequireComponent]
 	public PlayerController Controller
@@ -325,10 +325,18 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		if (Input.Pressed("Use"))
 		{
-			var pickup = GameLootPickup.FindNearestWeapon(this);
-			if (pickup.IsValid())
+			var survivor = GameSurvivor.FindNearestRescue(this);
+			if (survivor.IsValid())
 			{
-				PickupWeapon(pickup);
+				RescueSurvivor(survivor);
+			}
+			else
+			{
+				var pickup = GameLootPickup.FindNearestWeapon(this);
+				if (pickup.IsValid())
+				{
+					PickupWeapon(pickup);
+				}
 			}
 		}
 
@@ -668,6 +676,18 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		{
 			Controller.Body.Velocity = Vector3.Zero;
 		}
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void RescueSurvivor(GameSurvivor survivor)
+	{
+		if (!survivor.IsValid() || survivor.Scene != Scene)
+		{
+			Log.Warning("Rejected a missing survivor rescue.");
+			return;
+		}
+
+		survivor.TryRescue(this);
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]

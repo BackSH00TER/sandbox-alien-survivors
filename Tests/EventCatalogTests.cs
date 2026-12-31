@@ -50,8 +50,9 @@ internal static class EventCatalogTests
 		}
 		Check(counts[GameEventKind.None] == 5750 && counts[GameEventKind.ThickFog] == 5750,
 			"Quiet and thick fog must share the 57.5% common weight equally.");
-		Check(counts[GameEventKind.Dropship] == 2500 && counts[GameEventKind.WeaponAirdrop] == 6000,
-			"Weapon airdrops must have a 30% chance without increasing the 12.5% enemy dropship chance.");
+		Check(counts[GameEventKind.Dropship] == 1250 && counts[GameEventKind.RescueSurvivor] == 1250
+			&& counts[GameEventKind.WeaponAirdrop] == 6000,
+			"Rescues and dropships split Rare equally at 6.25% each; weapon airdrops retain their 30% chance.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.49999f).Id == GameEventKind.None, "The first half of Common stays quiet.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.ThickFog, "The second half of Common selects fog.");
 		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.ThickFog, "Fog supports the upper Common item endpoint.");
@@ -59,7 +60,9 @@ internal static class EventCatalogTests
 		Check(Roll(rarityRoll: 0.575f, itemRoll: 0f).Id == GameEventKind.WeaponAirdrop, "57.5% starts the weapon airdrop interval.");
 		Check(Roll(rarityRoll: 0.87499f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "Uncommon selects weapon airdrops throughout its 30% interval.");
 		Check(Roll(rarityRoll: 0.875f, itemRoll: 0f).Id == GameEventKind.Dropship, "87.5% starts the enemy dropship interval.");
-		Check(Roll(rarityRoll: 1f, itemRoll: 1f).Id == GameEventKind.Dropship, "The upper RNG endpoint is supported.");
+		Check(Roll(rarityRoll: 1f, itemRoll: 0.49999f).Id == GameEventKind.Dropship, "The lower Rare half selects dropships.");
+		Check(Roll(rarityRoll: 1f, itemRoll: 0.5f).Id == GameEventKind.RescueSurvivor, "The upper Rare half starts with rescues.");
+		Check(Roll(rarityRoll: 1f, itemRoll: 1f).Id == GameEventKind.RescueSurvivor, "The upper RNG endpoint is supported.");
 		Check(counts[GameEventKind.Boss] == 0 && !GameEventCatalog.Get(GameEventKind.Boss).RandomEligible,
 			"The fixed boss must never dilute random event probabilities.");
 		Check(GameEventCatalog.Get(GameEventKind.Boss).ArrivalMoment == "Boss spawned",
@@ -79,6 +82,29 @@ internal static class EventCatalogTests
 				Check(definition.Id != GameEventKind.Boss,
 					"Even enabling every rarity must never make the fixed-only boss randomly eligible.");
 			}
+		}
+	}
+
+	internal static void RescueSurvivors()
+	{
+		var definition = GameEventCatalog.Get(GameEventKind.RescueSurvivor);
+		Check((int)definition.Id == 5 && definition.Rarity == GameRarity.Rare && definition.RandomEligible,
+			"Rescues must append a stable ID in the shared Rare pool.");
+		foreach (var timeRoll in new[] { 0f, 0.5f, 1f })
+		{
+			var schedule = RandomSchedule();
+			var openingRolls = new Queue<float>(new[] { 0.875f, 0.5f, timeRoll });
+			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
+			Check(opening.Count == 1 && opening[0].Kind == GameEventKind.RescueSurvivor
+				&& opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
+				"Rescues must use shared opening timing without extra draws or guaranteed arrivals.");
+			var recurringRolls = new Queue<float>(new[] { 1f, 1f, timeRoll });
+			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
+			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.RescueSurvivor
+				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
+				"Later rescue events must remain available for acquiring multiple companions.");
+			Check(schedule.Advance(elapsedSeconds: opening[0].Seconds, random: UnexpectedRoll).Count == 0,
+				"Consumed rescue opportunities must not duplicate survivors.");
 		}
 	}
 
@@ -721,7 +747,8 @@ internal static class EventCatalogTests
 
 		public bool TryStartEvent(GameEventKind kind)
 		{
-			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog,
+			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss
+				or GameEventKind.ThickFog or GameEventKind.RescueSurvivor,
 				"Only executable event kinds may reach the world dispatcher.");
 			LastKind = kind;
 			Attempts++;

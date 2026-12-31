@@ -10,10 +10,10 @@
 			<div class="pickup-card">
 				<div class="pickup-action">
 					<div class="pickup-key">@_useBinding</div>
-					<div class="pickup-label">PICK UP WEAPON</div>
+					<div class="pickup-label">@_actionLabel</div>
 				</div>
 				<div class="pickup-name">@_weaponName</div>
-				<div class="pickup-replaces">Replaces @_equippedWeaponName</div>
+				<div class="pickup-replaces">@_detail</div>
 			</div>
 			<div class="pickup-pointer"></div>
 		</div>
@@ -25,8 +25,12 @@
 	private bool _visible;
 	private Vector2 _screenPosition;
 	private string _weaponName;
-	private string _equippedWeaponName;
+	private string _actionLabel;
+	private string _detail;
 	private string _useBinding;
+	private GamePlayer _player;
+	private Component _target;
+	private float _nextSearch;
 
 	private string ScreenLeft => (_screenPosition.x * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
 	private string ScreenTop => (_screenPosition.y * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
@@ -42,20 +46,49 @@
 			return;
 		}
 
-		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(x => !x.IsProxy);
+		if (Time.Now >= _nextSearch)
+		{
+			_nextSearch = Time.Now + 0.2f;
+			_player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(x => !x.IsProxy);
+			_target = GameSurvivor.FindNearestRescue(_player);
+			if (!_target.IsValid())
+			{
+				_target = GameLootPickup.FindNearestWeapon(_player);
+			}
+		}
+
+		var player = _player;
 		var camera = scene.Camera;
-		if (!player.IsValid() || player.IsDead || !camera.IsValid())
+		if (!player.IsValid() || player.IsDead || player.IsRoundOver || !camera.IsValid() || !_target.IsValid())
 		{
 			return;
 		}
 
-		var pickup = GameLootPickup.FindNearestWeapon(player);
-		if (!pickup.IsValid())
+		Vector3 position;
+		if (_target is GameSurvivor survivor)
+		{
+			if (survivor.IsRecruited || survivor.IsDead)
+			{
+				return;
+			}
+
+			position = survivor.WorldPosition + Vector3.Up * 80f;
+			_actionLabel = "RESCUE SURVIVOR";
+			_weaponName = survivor.EquippedWeapon.DisplayName;
+			_detail = survivor.CanDie ? "Follows and fights. Can be killed." : "Follows and fights. Invulnerable.";
+		}
+		else if (_target is GameLootPickup pickup)
+		{
+			position = pickup.WorldPosition + Vector3.Up * 28f;
+			_actionLabel = "PICK UP WEAPON";
+			_weaponName = pickup.DisplayName;
+			_detail = $"Replaces {player.EquippedWeapon?.DisplayName ?? "weapon"}";
+		}
+		else
 		{
 			return;
 		}
 
-		var position = pickup.WorldPosition + Vector3.Up * 28f;
 		if ((position - camera.WorldPosition).Dot(camera.WorldRotation.Forward) <= 0f)
 		{
 			return;
@@ -68,8 +101,6 @@
 		}
 
 		_screenPosition = new Vector2(screen.x.Clamp(0.18f, 0.82f), screen.y.Clamp(0.22f, 0.92f));
-		_weaponName = pickup.DisplayName;
-		_equippedWeaponName = player.EquippedWeapon?.DisplayName ?? "weapon";
 		_useBinding = Input.GetButtonOrigin("Use") ?? "UNBOUND";
 		_visible = true;
 	}
@@ -80,8 +111,9 @@
 			value1: _visible,
 			value2: _screenPosition,
 			value3: _weaponName,
-			value4: _equippedWeaponName,
-			value5: _useBinding
+			value4: _detail,
+			value5: _useBinding,
+			value6: _actionLabel
 		);
 	}
 }

@@ -321,6 +321,12 @@ public class GameEnemy : GameEntity
 		}
 
 		var player = controller.GameObject.GetComponent<GamePlayer>();
+		var survivor = controller.GameObject.GetComponent<GameSurvivor>();
+		if (survivor.IsValid())
+		{
+			return survivor.CanTakeDamage;
+		}
+
 		return player == null || !player.IsDead;
 	}
 
@@ -367,10 +373,11 @@ public class GameEnemy : GameEntity
 				IsLunging = false;
 				MovementUnlockTime = Time.Now + System.MathF.Max(0f, PunchRecovery);
 				StopAttackMovement();
-				Punch<GamePlayer>(
+				Punch<GameEntity>(
 					controller: Controller,
 					range: PunchHitRange,
-					damage: PunchDamage
+					damage: PunchDamage,
+					canHit: target => target is GamePlayer or GameSurvivor
 				);
 				return;
 			}

@@ -106,6 +106,8 @@ var tests = new (string Name, Action Run)[]
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
+	("rescue survivors use shared opening and recurring Rare events", EventCatalogTests.RescueSurvivors),
+	("survivor formation preserves distinct slots through player movement", SurvivorTests.Formation),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
 	("fixed events guarantee one boss at five minutes without random draws", EventCatalogTests.FixedEvents),

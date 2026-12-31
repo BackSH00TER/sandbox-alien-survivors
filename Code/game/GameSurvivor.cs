@@ -1,0 +1,425 @@
+using Sandbox;
+
+/// <summary>A host-owned allied pawn. Rescue changes its leader, never its network owner or faction.</summary>
+public sealed class GameSurvivor : GameEntity, IGameArmedPawn
+{
+	public const float RescueRange = 96f;
+	private const float ThinkInterval = 0.25f;
+	private const float RejoinGraceSeconds = 15f;
+	[Property, RequireComponent] public PlayerController Controller { get; set; }
+	[Property, Sync(SyncFlags.FromHost)] public bool CanDie { get; set; } = true;
+	[Sync(SyncFlags.FromHost)] public GameWeaponDefinition EquippedWeapon { get; private set; }
+	[Sync(SyncFlags.FromHost)] public GamePlayer Leader { get; private set; }
+	[Sync(SyncFlags.FromHost)] public ulong LeaderSteamId { get; private set; }
+	[Sync(SyncFlags.FromHost)] public int FormationSlot { get; private set; }
+	[Sync(SyncFlags.FromHost)] private bool WaitingForLeader { get; set; }
+	[Sync(SyncFlags.FromHost)] private TimeSince SinceLeaderMissing { get; set; }
+	public bool IsRecruited => LeaderSteamId != 0;
+	public bool IsDead => Health <= 0f;
+	public override bool CanTakeDamage => IsRecruited && CanDie && !IsDead;
+	private NavMeshAgent _navigation;
+	private GamePlayerHeldWeaponModel _heldWeapon;
+	private GameEnemy _target;
+	private float _nextThink;
+	private float _nextShot;
+	private Vector3 _destination;
+
+	public static GameSurvivor Spawn(
+		Vector3 position,
+		GameWeaponDefinition weapon,
+		bool canDie,
+		float health
+	)
+	{
+		if (!Networking.IsHost || weapon == null || !weapon.Validate() || !float.IsFinite(health) || health <= 0f)
+		{
+			Log.Error("Survivor spawning requires the host, a valid weapon and positive finite health.");
+			return null;
+		}
+
+		// Reuse the authored human rig/controller without ever starting a player, camera or stats component.
+		var config = new CloneConfig
+		{
+			Transform = new Transform(position),
+			StartEnabled = false
+		};
+		var obj = GameObject.Clone("prefabs/game_player.prefab", config);
+		if (!obj.IsValid())
+		{
+			Log.Error("Survivors require prefabs/game_player.prefab.");
+			return null;
+		}
+
+		obj.GetComponent<GamePlayer>(true)?.Destroy();
+		obj.GetComponent<GamePlayerStats>(true)?.Destroy();
+		obj.GetComponentInChildren<GamePlayerHealthbar>(true)?.GameObject.Destroy();
+		obj.Name = "Stranded Survivor";
+		var survivor = obj.AddComponent<GameSurvivor>();
+		survivor.Controller = obj.GetComponent<PlayerController>(true);
+		survivor.EquippedWeapon = weapon;
+		survivor.CanDie = canDie;
+		survivor.MaxHealth = health;
+		if (!survivor.Controller.IsValid() || !obj.GetComponent<CharacterLocomotion>(true).IsValid())
+		{
+			obj.Destroy();
+			Log.Error("Survivors require the authored human controller and locomotion.");
+			return null;
+		}
+
+		obj.NetworkMode = NetworkMode.Object;
+		obj.Enabled = true;
+		var options = new NetworkSpawnOptions
+		{
+			OrphanedMode = NetworkOrphaned.Host,
+			OwnerTransfer = OwnerTransfer.Fixed,
+			AlwaysTransmit = true,
+			StartEnabled = true
+		};
+		if (!obj.NetworkSpawn(options))
+		{
+			obj.Destroy();
+			Log.Error("Failed to network-spawn survivor.");
+			return null;
+		}
+
+		return survivor;
+	}
+
+	protected override void OnStart()
+	{
+		base.OnStart();
+		GameObject.Tags.Add(SurvivorCollisionTag);
+		Controller.Renderer.GameObject.Tags.Add(SurvivorCollisionTag);
+		if (!AddCollisionTag(Controller.Body, SurvivorCollisionTag))
+		{
+			Log.Error("Survivors require physics shapes to assign their allied collision tag.");
+		}
+
+		Controller.UseInputControls = false;
+		Controller.UseLookControls = false;
+		Controller.UseCameraControls = false;
+		Controller.RunByDefault = false;
+		Controller.Renderer.Tint = new Color(
+			r: 0.6f,
+			g: 1f,
+			b: 0.7f
+		);
+		_heldWeapon = GameObject.GetOrAddComponent<GamePlayerHeldWeaponModel>();
+		_heldWeapon.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+	}
+
+	public static GameSurvivor FindNearestRescue(GamePlayer player)
+	{
+		if (!player.IsValid() || !player.Active || player.IsDead || player.IsRoundOver)
+		{
+			return null;
+		}
+
+		GameSurvivor nearest = null;
+		var distanceSquared = RescueRange * RescueRange;
+		foreach (var survivor in player.Scene.GetAllComponents<GameSurvivor>())
+		{
+			var distance = (survivor.WorldPosition - player.WorldPosition).LengthSquared;
+			if (distance <= distanceSquared && survivor.CanRescue(player))
+			{
+				nearest = survivor;
+				distanceSquared = distance;
+			}
+		}
+
+		return nearest;
+	}
+
+	private bool CanRescue(GamePlayer player)
+	{
+		if (!Active || IsDead || IsRecruited || !player.IsValid() || !player.Active
+			|| player.Scene != Scene || player.IsDead || player.IsRoundOver
+			|| !RoundManager.IsValid() || RoundManager.State != GameState.InProgress
+			|| (WorldPosition - player.WorldPosition).LengthSquared > RescueRange * RescueRange)
+		{
+			return false;
+		}
+
+		var height = Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var trace = Scene.Trace.FromTo(player.WorldPosition + height, WorldPosition + height)
+			.IgnoreGameObjectHierarchy(player.GameObject)
+			.IgnoreGameObjectHierarchy(GameObject)
+			.Run();
+		return !trace.Hit && !trace.StartedSolid;
+	}
+
+	internal bool TryRescue(GamePlayer player)
+	{
+		if (!Networking.IsHost || IsProxy || !CanRescue(player))
+		{
+			Log.Warning("Rejected an unavailable, obstructed or out-of-range survivor rescue.");
+			return false;
+		}
+
+		ulong steamId = player.GameObject.Network.Owner?.SteamId ?? 0UL;
+		if (steamId == 0)
+		{
+			Log.Warning("Survivor rescue requires a connected player owner.");
+			return false;
+		}
+
+		var usedSlots = Scene.GetAllComponents<GameSurvivor>()
+			.Where(survivor => survivor != this && survivor.IsRecruited && survivor.LeaderSteamId == steamId)
+			.Select(survivor => survivor.FormationSlot)
+			.ToHashSet();
+		var slot = 0;
+		while (usedSlots.Contains(slot))
+		{
+			slot++;
+		}
+
+		FormationSlot = slot;
+		Leader = player;
+		LeaderSteamId = steamId;
+		WaitingForLeader = false;
+		_nextThink = 0f;
+		RoundManager.RecordRoundMoment("Survivor rescued");
+		GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
+		return true;
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if (!Networking.IsHost || IsProxy)
+		{
+			return;
+		}
+
+		Controller.WishVelocity = Vector3.Zero;
+		if (!RoundManager.IsValid() || RoundManager.State != GameState.InProgress || IsDead)
+		{
+			GameObject.Destroy();
+			return;
+		}
+
+		if (!IsRecruited)
+		{
+			return;
+		}
+
+		if (Time.Now >= _nextThink)
+		{
+			_nextThink = Time.Now + ThinkInterval;
+			UpdateLeader();
+			if (Leader.IsValid() && IsRecruited)
+			{
+				UpdateDestination();
+				SelectTarget();
+			}
+		}
+
+		if (!Leader.IsValid() || !IsRecruited || Leader.IsDead)
+		{
+			StopNavigation();
+			return;
+		}
+
+		FollowLeader();
+		UpdateWeapon();
+	}
+
+	private void UpdateLeader()
+	{
+		if (!Leader.IsValid() || !Leader.Active)
+		{
+			Leader = Scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => player.Active
+				&& player.GameObject.Network.Owner?.SteamId == LeaderSteamId);
+		}
+
+		if (Leader.IsValid())
+		{
+			WaitingForLeader = false;
+			if (!Leader.IsDead)
+			{
+				return;
+			}
+		}
+		else
+		{
+			if (!WaitingForLeader)
+			{
+				WaitingForLeader = true;
+				SinceLeaderMissing = 0f;
+			}
+
+			if (SinceLeaderMissing < RejoinGraceSeconds)
+			{
+				return;
+			}
+		}
+
+		// A living teammate may recruit an abandoned survivor; no automatic reward or reassignment.
+		Leader = null;
+		LeaderSteamId = 0;
+		WaitingForLeader = false;
+		_target = null;
+		StopNavigation();
+	}
+
+	private void UpdateDestination()
+	{
+		var offset = SurvivorFormation.Offset(FormationSlot);
+		_destination = Leader.WorldPosition + offset;
+		if (!_navigation.IsValid())
+		{
+			_navigation = GameObject.AddComponent<NavMeshAgent>();
+			_navigation.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+			_navigation.Height = Controller.BodyHeight;
+			_navigation.Radius = Controller.BodyRadius;
+			_navigation.UpdatePosition = false;
+			_navigation.UpdateRotation = false;
+			_navigation.Separation = 0f;
+		}
+
+		_navigation.SetAgentPosition(WorldPosition);
+		_navigation.MoveTo(_destination);
+	}
+
+	private void FollowLeader()
+	{
+		var offset = (_destination - WorldPosition).WithZ(0f);
+		if (offset.LengthSquared <= 24f * 24f)
+		{
+			StopNavigation();
+			return;
+		}
+
+		var speed = System.MathF.Max(180f, Leader.Controller.WalkSpeed * 1.2f);
+		Vector3 velocity;
+		if (Scene.NavMesh.IsEnabled && _navigation.IsValid())
+		{
+			_navigation.MaxSpeed = speed;
+			_navigation.Acceleration = 600f;
+			_navigation.SetAgentPosition(WorldPosition);
+			_navigation.Velocity = Controller.Velocity.WithZ(0f);
+			velocity = _navigation.WishVelocity.WithZ(0f);
+		}
+		else
+		{
+			velocity = offset.Normal * speed;
+		}
+
+		Controller.WishVelocity = velocity.LengthSquared > speed * speed ? velocity.Normal * speed : velocity;
+		if (!_target.IsValid() && velocity.LengthSquared > 1f)
+		{
+			Controller.EyeAngles = Rotation.LookAt(velocity).Angles();
+		}
+	}
+
+	private void SelectTarget()
+	{
+		_target = null;
+		var closest = EquippedWeapon.Range * EquippedWeapon.Range;
+		foreach (var enemy in Scene.GetAllComponents<GameEnemy>())
+		{
+			if (!enemy.Active || !enemy.CanTakeDamage || enemy.Health <= 0f)
+			{
+				continue;
+			}
+
+			var distance = (enemy.WorldPosition - WorldPosition).WithZ(0f).LengthSquared;
+			if (distance < closest && HasClearShot(enemy))
+			{
+				closest = distance;
+				_target = enemy;
+			}
+		}
+	}
+
+	private bool HasClearShot(GameEnemy enemy)
+	{
+		var height = Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var trace = Scene.Trace.FromTo(WorldPosition + height, enemy.WorldPosition + height)
+			.WithoutTags(PlayerCollisionTag, SurvivorCollisionTag)
+			.IgnoreGameObjectHierarchy(GameObject)
+			.Run();
+		return !trace.StartedSolid && (!trace.Hit
+			|| (trace.GameObject.IsValid() && trace.GameObject.GetComponentInParent<GameEnemy>() == enemy));
+	}
+
+	private void UpdateWeapon()
+	{
+		if (!_target.IsValid() || !_target.Active || !_target.CanTakeDamage || _target.Health <= 0f)
+		{
+			return;
+		}
+
+		var offset = (_target.WorldPosition - WorldPosition).WithZ(0f);
+		if (offset.LengthSquared <= 1f || offset.LengthSquared > EquippedWeapon.Range * EquippedWeapon.Range)
+		{
+			return;
+		}
+
+		var forward = offset.Normal;
+		Controller.EyeAngles = Rotation.LookAt(forward).Angles();
+		if (Time.Now < _nextShot || !HasClearShot(_target) || !_heldWeapon.TryGetMuzzlePosition(out var muzzle))
+		{
+			return;
+		}
+
+		_nextShot = Time.Now + 1f / EquippedWeapon.FireRate;
+		forward = (_target.WorldPosition - muzzle).WithZ(0f).Normal;
+		for (var i = 0; i < EquippedWeapon.BulletsPerShot; i++)
+		{
+			var angle = GameShotModifiers.BulletAngle(
+				index: i,
+				bulletCount: EquippedWeapon.BulletsPerShot,
+				baseBulletCount: EquippedWeapon.BulletsPerShot,
+				spreadDegrees: EquippedWeapon.SpreadDegrees
+			);
+			var direction = Rotation.FromYaw(angle) * forward;
+			GameWeaponProjectile.SpawnCompanion(
+				shooter: this,
+				weapon: EquippedWeapon,
+				position: muzzle,
+				direction: direction
+			);
+		}
+
+		PlayFire();
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly)]
+	private void PlayFire()
+	{
+		GetComponent<CharacterLocomotion>().PlayRecoil();
+		if (EquippedWeapon.FireSound != null)
+		{
+			Sound.Play(EquippedWeapon.FireSound, WorldPosition);
+		}
+	}
+
+	private void StopNavigation()
+	{
+		if (_navigation.IsValid())
+		{
+			_navigation.Stop();
+		}
+	}
+
+	protected override void OnHealthDepleted()
+	{
+		if (RoundManager.IsValid() && RoundManager.State == GameState.InProgress)
+		{
+			RoundManager.RecordRoundMoment("Companion lost");
+		}
+
+		GameObject.Destroy();
+	}
+
+	protected override void OnDisabled()
+	{
+		base.OnDisabled();
+		if (Controller.IsValid())
+		{
+			Controller.WishVelocity = Vector3.Zero;
+		}
+
+		StopNavigation();
+	}
+}

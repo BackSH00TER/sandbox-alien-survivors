@@ -66,6 +66,10 @@ its replicated identity on `GameRoundState`. The manager has no event-specific s
 branch, or retry clock. Defeating that registered boss still ends the match.
 `GameFog` starts weather through that same registry and synchronizes its clock
 while ramping the scene's native height fog above its persistent baseline.
+`GameRescueSurvivorEvent` places a stranded human who becomes an armed formation
+companion after a nearby **Use** interaction. Multiple events can add companions;
+survivability is configured on the event component. See
+[survivor rescue defaults](event-authoring.md#survivor-rescue-defaults).
 `GameEventCatalog.AllEvents` exposes
 the catalog's definitions.
 Every random slot draws a rarity using the shared `RarityDraw`, then an equally likely
@@ -85,11 +89,11 @@ that could bunch normal arrivals together. Quiet outcomes, boss reservations,
 and failed-start retries can still make actual event gaps differ from that range.
 
 Common contains an explicit quiet interval (no event) and thick fog; Uncommon
-contains the weapon airdrop, and Rare contains the alien dropship. Each opportunity
-has a 28.75% quiet chance, a 28.75% thick fog chance, a 12.5% dropship chance,
-and a 30% weapon airdrop chance.
+contains the weapon airdrop, and Rare contains the alien dropship and survivor
+rescue. Each opportunity has a 28.75% quiet chance, a 28.75% thick fog chance,
+a 6.25% dropship chance, a 6.25% rescue chance, and a 30% weapon airdrop chance.
 These are draw probabilities before reserved-time filtering; conflicting arrivals
-are skipped. Neither random event is guaranteed. Quiet is a real Common catalog choice, not an empty
+are skipped. Random events are not guaranteed. Quiet is a real Common catalog choice, not an empty
 rarity. Weapon airdrops no longer have separate fixed arrivals at 1:00, 5:00,
 10:00, etc.; they use the same slot delays and rarity draws as dropships.
 Rarities without event definitions are excluded and their weight is redistributed

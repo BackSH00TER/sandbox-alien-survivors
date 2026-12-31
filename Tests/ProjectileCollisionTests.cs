@@ -9,7 +9,7 @@ internal static class ProjectileCollisionTests
 	{
 		var source = ReadSource();
 		var traceStart = source.IndexOf("private SceneTrace CreateCollisionTrace()", StringComparison.Ordinal);
-		var traceEnd = source.IndexOf("private void ApplyHit(", StringComparison.Ordinal);
+		var traceEnd = source.IndexOf("private bool CanDamageTarget(", StringComparison.Ordinal);
 		Check(traceStart >= 0 && traceEnd > traceStart, "The shared projectile collision trace must exist.");
 		var trace = source[traceStart..traceEnd];
 		var expected = """
@@ -37,6 +37,7 @@ internal static class ProjectileCollisionTests
 				else
 				{
 					trace = trace.WithoutTags(GameEntity.PlayerCollisionTag).UseHitboxes();
+					trace = trace.WithoutTags(GameEntity.SurvivorCollisionTag);
 				}
 				return trace;
 			}
@@ -135,9 +136,27 @@ internal static class ProjectileCollisionTests
 			contract: contract,
 			expected: """
 				var canDamage = target.IsValid() && target.CanTakeDamage && target.Health > 0f
-					&& (IsEnemyProjectile ? target is GamePlayer : target is GameEnemy or GameSupplyCrate or GameDropship);
+					&& CanDamageTarget(target);
 				""",
 			message: "Passing through teammates must not grant friendly fire or change either projectile's damage targets."
+		);
+		Require(
+			contract: contract,
+			expected: """
+				private bool CanDamageTarget(GameEntity target)
+				{
+					if (IsEnemyProjectile)
+					{
+						return target is GamePlayer or GameSurvivor;
+					}
+					if (Shooter is GameSurvivor)
+					{
+						return target is GameEnemy;
+					}
+					return target is GameEnemy or GameSupplyCrate or GameDropship;
+				}
+				""",
+			message: "Companion shots must hit only enemies, never players, survivors, crates or dropships; hostile shots may hit mortal survivors."
 		);
 		Require(
 			contract: contract,
