@@ -4,12 +4,12 @@ if (!Game.IsPlaying || !Networking.IsHost)
 }
 
 var scene = Game.ActiveScene;
-if (Game.Ident != "local.alien_survivors" || scene.Name != "Trello86 Pickup Regression"
+if (scene is null || Game.Ident != "local.alien_survivors" || scene.Name != "Trello86 Pickup Regression"
 	|| scene.GetAllComponents<GameManager>().Any()
 	|| scene.GetAllComponents<GamePlayer>().Any()
 	|| scene.GetAllComponents<GameLootPickup>().Any())
 {
-	throw new InvalidOperationException("Use local.alien_survivors and an empty scene named Trello86 Pickup Regression; never run against an existing round.");
+	throw new InvalidOperationException("Wait for local.alien_survivors and an initialized empty scene named Trello86 Pickup Regression; never run against an existing round.");
 }
 
 var created = new List<GameObject>();
