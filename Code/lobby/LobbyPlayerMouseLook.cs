@@ -147,7 +147,11 @@ public sealed class LobbyPlayerMouseLook : Component
 			return;
 		}
 
-		Ray ray = camera.ScreenPixelToRay(Mouse.Position);
+		// A controller has no cursor, so the character looks where the right stick points.
+		Vector2 lookPosition = ControllerInput.IsActive
+			? Screen.Size * 0.5f + ControllerInput.RightStick * Screen.Height * 0.4f
+			: Mouse.Position;
+		Ray ray = camera.ScreenPixelToRay(lookPosition);
 		Vector3 cameraForward = camera.WorldRotation.Forward;
 
 		float rayDot = Vector3.Dot(ray.Forward, cameraForward);

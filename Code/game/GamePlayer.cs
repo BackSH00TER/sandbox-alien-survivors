@@ -23,6 +23,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		get; set;
 	}
+	[Property, Group("Weapon"), Range(90f, 1080f), Description("Degrees per second the right stick turns the aim at full push. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 270f;
 	[Property, Group("Weapon"), Range(0.01f, 5f), Description("Width of the red aiming laser in world units.")] public float LaserWidth { get; set; } = 0.25f;
 	[Sync(SyncFlags.FromHost)]
 	public GameWeaponDefinition EquippedWeapon
@@ -185,6 +186,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private const float MinimumAttackInterval = 0.05f;
 	// Keeps a shot from dropping steeply when the cursor is right at the muzzle.
 	private const float MinimumConvergeDistance = 40f;
+	private const float StickAimDistance = 300f;
 	private bool _missingCameraLogged;
 	private bool _wasDead;
 	private int _heardLevel;
@@ -200,6 +202,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
+	private float? _stickAimYaw;
 
 	protected override void OnStart()
 	{
@@ -312,7 +315,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 
 		PlayProgressSounds();
-		Mouse.Visibility = MouseVisibility.Visible;
+		ControllerInput.Update();
 		Mouse.CursorType = IsRoundOver ? "default" : "none";
 		_hasAim = false;
 		if (IsRoundOver)
@@ -364,17 +367,19 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	private void UpdateAim(CameraComponent camera)
 	{
 		// Aim on the plane bullets travel along.
-		var ray = camera.ScreenPixelToRay(Mouse.Position);
-		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
-		var hasPoint = PlayerAim.TryGetPoint(
-			rayOrigin: ray.Position,
-			rayDirection: ray.Forward,
-			height: aimHeight,
-			point: out var aimPoint
-		);
-		if (!hasPoint)
+		Vector3 aimPoint;
+		if (ControllerInput.IsActive)
 		{
-			return;
+			aimPoint = GetStickAimPoint();
+		}
+		else
+		{
+			// Coming back to the controller starts from wherever the cursor left the aim.
+			_stickAimYaw = null;
+			if (!TryGetCursorAimPoint(camera, out aimPoint))
+			{
+				return;
+			}
 		}
 
 		var muzzleOffset = Vector3.Zero;
@@ -401,6 +406,69 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		// independently from the legs while the player is moving.
 		var aimRotation = Rotation.FromYaw(yaw);
 		Controller.EyeAngles = aimRotation.Angles();
+	}
+
+	private bool TryGetCursorAimPoint(CameraComponent camera, out Vector3 aimPoint)
+	{
+		var ray = camera.ScreenPixelToRay(Mouse.Position);
+		var aimHeight = WorldPosition.z + GameWeaponProjectile.CollisionHeight;
+		return PlayerAim.TryGetPoint(
+			rayOrigin: ray.Position,
+			rayDirection: ray.Forward,
+			height: aimHeight,
+			point: out aimPoint
+		);
+	}
+
+	// Letting go of the stick keeps the last direction, so the player does not have to hold it to keep firing.
+	private Vector3 GetStickAimPoint()
+	{
+		var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
+		_stickAimYaw = PlayerAim.TurnTowardStick(
+			yaw: _stickAimYaw ?? Controller.EyeAngles.yaw,
+			stick: ControllerInput.RightStick,
+			cameraYaw: cameraRotation.Angles().yaw,
+			maxTurn: ControllerAimSpeed * Time.Delta
+		);
+		var distance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
+		var direction = Rotation.FromYaw(_stickAimYaw.Value).Forward;
+		return WorldPosition + direction * distance + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+	}
+
+	/// <summary>Owner only. Gets where the controller reticle belongs: on the enemy the laser hits, otherwise out along the aim.</summary>
+	public bool TryGetStickReticle(out Vector3 position)
+	{
+		position = _aimPoint;
+		if (EquippedWeapon == null)
+		{
+			return false;
+		}
+
+		var hasShot = TryGetShotTransform(
+			origin: out var origin,
+			forward: out var forward,
+			aimDistance: out _
+		);
+		if (!hasShot)
+		{
+			return false;
+		}
+
+		// Matches the path and filters of a player's bullet, so the reticle marks what the next shot would hit.
+		var start = origin.WithZ(WorldPosition.z + GameWeaponProjectile.CollisionHeight);
+		var trace = Scene.Trace.Sphere(
+			radius: EquippedWeapon.ProjectileRadius,
+			from: start,
+			to: start + forward * EffectiveAttackRange
+		).WithoutTags(PlayerCollisionTag).UseHitboxes().Run();
+		var enemy = trace.GameObject.IsValid() ? trace.GameObject.GetComponentInParent<GameEnemy>() : null;
+		if (enemy.IsValid() && enemy.CanTakeDamage && enemy.Health > 0f)
+		{
+			var bodyHeight = enemy.Controller.IsValid() ? enemy.Controller.BodyHeight : 72f;
+			position = enemy.WorldPosition + Vector3.Up * bodyHeight * enemy.WorldScale.z * 0.5f;
+		}
+
+		return true;
 	}
 
 	private void UpdateAttack()
@@ -1031,6 +1099,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!IsProxy)
 		{
 			Mouse.CursorType = "default";
+			ControllerInput.ReleaseCursor();
 		}
 
 		if (!IsProxy && Controller.IsValid())

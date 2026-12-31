@@ -631,6 +631,7 @@ Flames to verify stacking and spread; Wildfire must not appear before spread is 
 The editor validates networking and rendering as well as the C# compile.
 Pick More Choices through all five ranks: future offers should grow from three to
 eight cards when enough upgrades are unlocked. Verify keys 4-8, mouse selection,
+controller selection (LB/RB or D-pad and A, with X to reroll),
 wrapped card rows, queued picks, and a remote player's synchronized offer. With fire
 locked, verify the picker shows fewer cards rather than duplicates.
 
