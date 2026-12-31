@@ -88,6 +88,7 @@ var tests = new (string Name, Action Run)[]
 	("loot catalog preserves prototype visuals", LootCatalogTests.Visuals),
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("repeated sounds are limited per sound", SoundTests.Throttle),
+	("repeated sounds are limited per source", SoundTests.ThrottleSources),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("boss marker prefers the current scheduled boss", BossMarkerTests.CurrentBoss),
