@@ -4,6 +4,12 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("achievements share boss credit with every victory participant", AchievementTests.SharedBossCredit),
+	("achievements distinguish rescuer credit from revival recipient stats", AchievementTests.TeammateCredit),
+	("achievements require exactly five minutes of one connected life", AchievementTests.SurvivalBoundary),
+	("achievements reset survival after death or reconnect", AchievementTests.DeathAndReconnect),
+	("achievements exclude dead time and allow a fresh revived life", AchievementTests.DeadTime),
+	("achievements retain stable life evidence through host handover", AchievementTests.StableEvidence),
 	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
 	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
 	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
