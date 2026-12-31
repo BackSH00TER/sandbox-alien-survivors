@@ -33,7 +33,10 @@ public enum GameModifier
 	ExtraBullets = 27,
 	EmpoweredShots = 28,
 	CritChance = 29,
-	CritDamage = 30
+	CritDamage = 30,
+	PlasmaRounds = 31,
+	PlasmaApplicationChance = 32,
+	PlasmaDamage = 33
 }
 
 public enum ModifierCategory
@@ -43,7 +46,8 @@ public enum ModifierCategory
 	Fire,
 	Lightning,
 	Critical,
-	Base
+	Base,
+	Plasma
 }
 
 public interface IModifierRecipient
@@ -374,7 +378,7 @@ public static class ModifierCatalog
 			Id = GameModifier.CritChance,
 			Icon = "gps_fixed",
 			Name = "Critical Chance",
-			Description = "+20% crit chance per bullet (max 100%). Crits boost splash, fire and shock.",
+			Description = "+20% crit chance per bullet (max 100%). Crits boost splash, fire, shock and plasma.",
 			Category = ModifierCategory.Critical,
 			Rarity = GameRarity.Common,
 			Amount = 0.2f,
@@ -389,6 +393,48 @@ public static class ModifierCatalog
 			Category = ModifierCategory.Critical,
 			Rarity = GameRarity.Common,
 			Amount = 0.5f
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.PlasmaRounds,
+			Icon = "science",
+			Name = "Alien Plasma Rounds",
+			Description = "25% of bullets deal 15 extra plasma damage on impact. No burn or chain.",
+			InventoryClass = "damage-effect",
+			Category = ModifierCategory.Plasma,
+			Rarity = GameRarity.Rare,
+			EffectType = GameDamageType.Plasma,
+			MaxPicks = 1
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.PlasmaApplicationChance,
+			Icon = "science",
+			Name = "Plasma Containment",
+			Description = "+25% plasma chance per bullet (max 100%).",
+			InventoryClass = "damage-effect",
+			Category = ModifierCategory.Plasma,
+			Rarity = GameRarity.Rare,
+			EffectType = GameDamageType.Plasma,
+			EffectStat = DamageEffectStat.ApplicationChance,
+			Amount = 0.25f,
+			MaxPicks = 3,
+			Prerequisites = Array.AsReadOnly(new[] { GameModifier.PlasmaRounds })
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.PlasmaDamage,
+			Icon = "science",
+			Name = "Focused Plasma",
+			Description = "+5 plasma impact damage per pick (max 4 picks).",
+			InventoryClass = "damage-effect",
+			Category = ModifierCategory.Plasma,
+			Rarity = GameRarity.Rare,
+			EffectType = GameDamageType.Plasma,
+			EffectStat = DamageEffectStat.InstantDamage,
+			Amount = 5f,
+			MaxPicks = 4,
+			Prerequisites = Array.AsReadOnly(new[] { GameModifier.PlasmaRounds })
 		}
 	});
 

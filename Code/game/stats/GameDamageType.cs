@@ -6,5 +6,6 @@ public enum GameDamageType
 	Fire,
 	Ice,
 	Poison,
-	Electricity
+	Electricity,
+	Plasma
 }

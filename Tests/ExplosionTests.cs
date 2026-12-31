@@ -31,7 +31,7 @@ internal static class ExplosionTests
 		{
 			var calls = 0;
 			var rolled = DamageEffectCatalog.Roll(
-				getModifierPickCount: _ => 8,
+				getModifierPickCount: id => id >= GameModifier.PlasmaRounds ? 0 : 8,
 				random: () =>
 				{
 					calls++;

@@ -107,6 +107,7 @@ public static class DamageEffectCatalog
 	public const float DefaultExplosionBlastDamage = 40f;
 
 	// Only implemented effects belong here; enum entries alone never enter the bullet draw.
+	[field: SkipHotload]
 	public static IReadOnlyList<DamageEffectDefinition> All { get; } = new[]
 	{
 		new DamageEffectDefinition
@@ -151,6 +152,18 @@ public static class DamageEffectCatalog
 			Duration = DefaultExplosionFuseDuration,
 			InstantDamage = DefaultExplosionBlastDamage,
 			BlastRadius = DefaultExplosionBlastRadius
+		},
+		new DamageEffectDefinition
+		{
+			Type = GameDamageType.Plasma,
+			Unlock = GameModifier.PlasmaRounds,
+			BulletColor = new Color(
+				r: 0.65f,
+				g: 0.2f,
+				b: 1f
+			),
+			ApplicationChance = 0.25f,
+			InstantDamage = 15f
 		}
 	};
 

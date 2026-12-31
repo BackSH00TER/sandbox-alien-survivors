@@ -29,6 +29,7 @@ public abstract class GameEntity : Component
 	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block a fire hit.")] public int FireArmorCost { get; set; } = 1;
 	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block an ice hit.")] public int IceArmorCost { get; set; } = 1;
 	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block an electric hit.")] public int ElectricArmorCost { get; set; } = 1;
+	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block a plasma hit.")] public int PlasmaArmorCost { get; set; } = 1;
 	[Property, Group("Armor"), Description("When armor cannot cover the full hit cost, the unprotected fraction damages health. If disabled, any remaining armor blocks the full hit.")] public bool ArmorDamageOverflow { get; set; } = true;
 	[Property, Group("Debug"), Sync(SyncFlags.FromHost)] public bool ShowAttackHitboxes { get; set; } = true;
 	public virtual bool CanTakeDamage => true;
@@ -144,6 +145,7 @@ public abstract class GameEntity : Component
 				GameDamageType.Fire => FireArmorCost,
 				GameDamageType.Ice => IceArmorCost,
 				GameDamageType.Electricity => ElectricArmorCost,
+				GameDamageType.Plasma => PlasmaArmorCost,
 				_ => 1
 			};
 			if (armorCost <= 0)
@@ -298,7 +300,10 @@ public abstract class GameEntity : Component
 		{
 			// Broadcast the arc through the attacker so a lethal hit cannot remove its RPC sender.
 			var arcEnd = enemy.WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
-			attacker.ShowShockArc(arcStart, arcEnd);
+			if (settings.Type == GameDamageType.Electricity)
+			{
+				attacker.ShowShockArc(arcStart, arcEnd);
+			}
 			arcStart = arcEnd;
 			enemy.TakeDamage(
 				amount: damage,
