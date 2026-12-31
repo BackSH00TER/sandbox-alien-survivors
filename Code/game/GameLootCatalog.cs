@@ -9,7 +9,10 @@ public enum LootKind
 	Shotgun = 2,
 	Flare = 3,
 	Armor = 4,
-	RerollDice = 5
+	RerollDice = 5,
+	BaseballBat = 6,
+	FragGrenade = 7,
+	StickyGrenade = 8
 }
 
 public enum LootEffect
@@ -18,7 +21,8 @@ public enum LootEffect
 	Weapon,
 	ReviveFlare,
 	Armor,
-	RerollDice
+	RerollDice,
+	Grenade
 }
 
 public interface ILootCollector
@@ -26,6 +30,7 @@ public interface ILootCollector
 	float Health { get; }
 	float MaxHealth { get; }
 	int Armor { get; }
+	int MaxArmor { get; }
 	int RerollDice { get; }
 	float HealthPickupMultiplier { get; }
 	float ArmorPickupMultiplier { get; }
@@ -35,6 +40,8 @@ public interface ILootCollector
 	bool AddArmor(int amount);
 	bool AddRerollDice(int amount);
 	bool FireReviveFlare();
+	int GrenadeCount(GrenadeKind kind);
+	bool AddGrenades(GrenadeKind kind, int amount);
 }
 
 public enum LootWeaponSlot
@@ -64,6 +71,11 @@ public sealed class LootDefinition
 	public GameRarity? Rarity { get; init; }
 	public Func<ILootCollector, int, bool> CanCollect { get; init; }
 	public Func<ILootCollector, int, bool> Collect { get; init; }
+	/// <summary>Text shown to the player who collects the item, after the amount gained. Weapons have their own prompt.</summary>
+	public string PopupLabel { get; init; }
+	public Color PopupColor { get; init; } = Color.White;
+	/// <summary>How much of this item's effect the player has, so the popup shows what was really gained. Null if there is no amount.</summary>
+	public Func<ILootCollector, float> GetHeld { get; init; }
 	public string WeaponResourcePath { get; init; }
 	public LootWeaponSlot WeaponSlot { get; init; }
 	public IReadOnlyList<LootVisualPart> VisualParts { get; init; }
@@ -81,6 +93,8 @@ public static class GameLootCatalog
 		new RarityBucket(id: GameRarity.Legendary, chance: 0.05f)
 	});
 
+	// Rebuilt when code reloads. Carrying the callbacks over can attach them to the wrong items, such as dice giving armor.
+	[field: Sandbox.SkipHotload]
 	public static IReadOnlyList<LootDefinition> All { get; } = Array.AsReadOnly(new[]
 	{
 		new LootDefinition
@@ -97,6 +111,13 @@ public static class GameLootCatalog
 				var healing = amount * collector.HealthPickupMultiplier;
 				return collector.RestoreHealth(healing);
 			},
+			PopupLabel = "Health",
+			PopupColor = new Color(
+				r: 1f,
+				g: 0.45f,
+				b: 0.5f
+			),
+			GetHeld = collector => collector.Health,
 			VisualParts = HealthParts()
 		},
 		new LootDefinition
@@ -129,6 +150,12 @@ public static class GameLootCatalog
 			CanBeMagnetAttracted = true,
 			CanCollect = (collector, amount) => collector.HasDeadTeammate,
 			Collect = (collector, amount) => collector.FireReviveFlare(),
+			PopupLabel = "Flare fired",
+			PopupColor = new Color(
+				r: 1f,
+				g: 0.55f,
+				b: 0.3f
+			),
 			VisualParts = FlareParts()
 		},
 		new LootDefinition
@@ -139,20 +166,25 @@ public static class GameLootCatalog
 			Amount = 5,
 			CanBeMagnetAttracted = true,
 			Rarity = GameRarity.Uncommon,
-			CanCollect = (collector, amount) =>
-			{
-				var armor = ArmorPickupAmount(collector, amount);
-				return armor <= int.MaxValue - collector.Armor;
-			},
+			CanCollect = (collector, amount) => collector.Armor < collector.MaxArmor,
 			Collect = (collector, amount) =>
 			{
-				var armor = ArmorPickupAmount(collector, amount);
-				if (armor > int.MaxValue - collector.Armor)
+				if (collector.Armor >= collector.MaxArmor)
 				{
 					return false;
 				}
+
+				// Like healing, a pickup only fills what is missing.
+				var armor = Math.Min(ArmorPickupAmount(collector, amount), collector.MaxArmor - collector.Armor);
 				return collector.AddArmor((int)armor);
 			},
+			PopupLabel = "Armor",
+			PopupColor = new Color(
+				r: 0.2f,
+				g: 0.75f,
+				b: 1f
+			),
+			GetHeld = collector => collector.Armor,
 			VisualParts = ArmorParts()
 		},
 		new LootDefinition
@@ -165,16 +197,72 @@ public static class GameLootCatalog
 			Rarity = GameRarity.Uncommon,
 			CanCollect = (collector, amount) => !collector.IsRoundOver && collector.RerollDice <= int.MaxValue - amount,
 			Collect = (collector, amount) => collector.AddRerollDice(amount),
+			PopupLabel = "Reroll",
+			PopupColor = new Color(
+				r: 0.84f,
+				g: 0.71f,
+				b: 1f
+			),
+			GetHeld = collector => collector.RerollDice,
 			VisualParts = DiceParts()
+		},
+		new LootDefinition
+		{
+			Id = LootKind.BaseballBat,
+			Name = "Baseball Bat",
+			Effect = LootEffect.Weapon,
+			CanBeMagnetAttracted = false,
+			Rarity = GameRarity.Common,
+			WeaponResourcePath = "weapons/bat.weapon",
+			VisualParts = BatParts()
+		},
+		new LootDefinition
+		{
+			Id = LootKind.FragGrenade,
+			Name = "Frag Grenade +2",
+			Effect = LootEffect.Grenade,
+			Amount = 2,
+			CanBeMagnetAttracted = true,
+			Rarity = GameRarity.Rare,
+			CanCollect = (collector, amount) => CanCollectGrenade(collector: collector, kind: GrenadeKind.Frag),
+			Collect = (collector, amount) => collector.AddGrenades(kind: GrenadeKind.Frag, amount: amount),
+			PopupLabel = "Frag",
+			PopupColor = new Color(
+				r: 1f,
+				g: 0.75f,
+				b: 0.3f
+			),
+			GetHeld = collector => collector.GrenadeCount(GrenadeKind.Frag),
+			VisualParts = GrenadeParts(GrenadeKind.Frag)
+		},
+		new LootDefinition
+		{
+			Id = LootKind.StickyGrenade,
+			Name = "Sticky Grenade +2",
+			Effect = LootEffect.Grenade,
+			Amount = 2,
+			CanBeMagnetAttracted = true,
+			Rarity = GameRarity.Rare,
+			CanCollect = (collector, amount) => CanCollectGrenade(collector: collector, kind: GrenadeKind.Sticky),
+			Collect = (collector, amount) => collector.AddGrenades(kind: GrenadeKind.Sticky, amount: amount),
+			PopupLabel = "Sticky",
+			PopupColor = new Color(
+				r: 0.5f,
+				g: 0.95f,
+				b: 0.6f
+			),
+			GetHeld = collector => collector.GrenadeCount(GrenadeKind.Sticky),
+			VisualParts = GrenadeParts(GrenadeKind.Sticky)
 		}
 	});
 
-	private static readonly IReadOnlyDictionary<LootKind, LootDefinition> ById = All.ToDictionary(item => item.Id);
+	[Sandbox.SkipHotload] private static readonly IReadOnlyDictionary<LootKind, LootDefinition> ById = All.ToDictionary(item => item.Id);
+	[Sandbox.SkipHotload]
 	private static readonly IReadOnlyDictionary<GameRarity, LootDefinition[]> RarityDrops = Rarities.ToDictionary(
 		keySelector: rarity => rarity.Id,
 		elementSelector: rarity => All.Where(item => item.Rarity == rarity.Id && item.Effect != LootEffect.Weapon).ToArray()
 	);
-	private static readonly LootDefinition[] WeaponDrops = All.Where(item => item.Effect == LootEffect.Weapon).ToArray();
+	[Sandbox.SkipHotload] private static readonly LootDefinition[] WeaponDrops = All.Where(item => item.Effect == LootEffect.Weapon).ToArray();
 
 	static GameLootCatalog()
 	{
@@ -185,7 +273,7 @@ public static class GameLootCatalog
 			{
 				throw new InvalidOperationException($"Loot '{item.Id}' needs a name, valid effect and visual parts.");
 			}
-			if (item.Effect is LootEffect.Health or LootEffect.Armor or LootEffect.RerollDice && item.Amount <= 0)
+			if (item.Effect is LootEffect.Health or LootEffect.Armor or LootEffect.RerollDice or LootEffect.Grenade && item.Amount <= 0)
 			{
 				throw new InvalidOperationException($"Loot '{item.Id}' needs a positive effect amount.");
 			}
@@ -196,6 +284,10 @@ public static class GameLootCatalog
 			if (item.Effect != LootEffect.Weapon && (item.CanCollect == null || item.Collect == null))
 			{
 				throw new InvalidOperationException($"Loot '{item.Id}' needs eligibility and collection callbacks.");
+			}
+			if (item.Effect != LootEffect.Weapon && string.IsNullOrWhiteSpace(item.PopupLabel))
+			{
+				throw new InvalidOperationException($"Loot '{item.Id}' needs a popup label.");
 			}
 			if (item.Id != LootKind.Flare && (!item.Rarity.HasValue || !RarityDrops.ContainsKey(item.Rarity.Value)))
 			{
@@ -226,6 +318,25 @@ public static class GameLootCatalog
 		}
 
 		return definition;
+	}
+
+	private static bool CanCollectGrenade(ILootCollector collector, GrenadeKind kind)
+	{
+		var maximum = GameGrenadeCatalog.Get(kind).MaxCarried;
+		return !collector.IsRoundOver && collector.GrenadeCount(kind) < maximum;
+	}
+
+	/// <summary>For example "+5 Armor", or only the label for items without an amount.</summary>
+	public static string PopupText(LootDefinition definition, float gained)
+	{
+		if (definition.GetHeld == null)
+		{
+			return definition.PopupLabel;
+		}
+
+		// A sliver of healing still counts as something gained.
+		var amount = Math.Max(1, (int)MathF.Round(gained));
+		return $"+{amount} {definition.PopupLabel}";
 	}
 
 	public static double ArmorPickupAmount(ILootCollector collector, int amount)
@@ -331,6 +442,22 @@ public static class GameLootCatalog
 			green: 0.65f,
 			blue: 0.15f
 		);
+	}
+
+	private static IReadOnlyList<LootVisualPart> BatParts()
+	{
+		return Array.AsReadOnly(new[]
+		{
+			new LootVisualPart
+			{
+				Name = "Bat",
+				ModelPath = "models/weapons/mod_weapon_bat.vmdl",
+				Position = Vector3.Backward * 20f,
+				Size = Vector3.One * 48f,
+				Tint = Color.White,
+				ScaleToModelWidth = true
+			}
+		});
 	}
 
 	private static IReadOnlyList<LootVisualPart> WeaponParts(
@@ -547,6 +674,21 @@ public static class GameLootCatalog
 			value: 4
 		);
 		return parts.AsReadOnly();
+	}
+
+	private static IReadOnlyList<LootVisualPart> GrenadeParts(GrenadeKind kind)
+	{
+		return Array.AsReadOnly(new[]
+		{
+			new LootVisualPart
+			{
+				Name = "Grenade",
+				ModelPath = GameGrenadeCatalog.Get(kind).ModelPath,
+				Size = Vector3.One * 20f,
+				Tint = Color.White,
+				ScaleToModelWidth = true
+			}
+		});
 	}
 
 	private static void AddDiceFace(

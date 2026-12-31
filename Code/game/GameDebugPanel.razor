@@ -32,6 +32,7 @@
 					<button class="debug-action" disabled="@(!CanControlPlayer)" onclick=@SpawnFlare>SPAWN FLARE <span>G</span></button>
 					<button class="debug-action" disabled="@(!CanControlPlayer)" onclick=@SpawnArmor>SPAWN ARMOR <span>J</span></button>
 					<button class="debug-action" disabled="@(!CanControlPlayer)" onclick=@SpawnCrate>SPAWN CRATE <span>L</span></button>
+					<button class="debug-action" disabled="@(!CanControlPlayer)" onclick=@GiveGrenades>GIVE GRENADES <span>N</span></button>
 				</div>
 			</div>
 
@@ -70,7 +71,7 @@
 				</div>
 			</div>
 
-			<div class="debug-hint">B toggles this panel · K/H/G/J/L run actions</div>
+			<div class="debug-hint">B toggles this panel · K/H/G/J/L/N run actions</div>
 		</div>
 	}
 	else
@@ -117,7 +118,7 @@
 		base.Tick();
 		_player = FindLocalPlayer();
 
-		if (Input.Pressed("ToggleDebug"))
+		if (Input.Pressed("ToggleDebug") && !GamePauseMenu.IsOpen)
 		{
 			TogglePanel();
 		}
@@ -148,6 +149,10 @@
 		if (Input.Keyboard.Pressed("L"))
 		{
 			SpawnCrate();
+		}
+		if (Input.Keyboard.Pressed("N"))
+		{
+			GiveGrenades();
 		}
 	}
 
@@ -268,6 +273,14 @@
 		if (CanControlPlayer)
 		{
 			_player.DebugSpawnCrate();
+		}
+	}
+
+	private void GiveGrenades()
+	{
+		if (CanControlPlayer)
+		{
+			_player.DebugGiveGrenades();
 		}
 	}
 

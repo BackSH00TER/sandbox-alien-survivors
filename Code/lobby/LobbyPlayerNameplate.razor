@@ -56,6 +56,24 @@
 		return Networking.IsHost && owner != null && owner != Connection.Local;
 	}
 
+	/// <summary>Host only. Lets the controller highlight this player's kick button, placed where the nameplate appears on screen.</summary>
+	public bool TryGetKickTarget(out ControllerFocusTarget target)
+	{
+		target = default;
+		Panel plate = Panel?.Descendants.FirstOrDefault(panel => panel.HasClass("can-kick"));
+		CameraComponent camera = Scene.Camera;
+		if (!plate.IsValid() || !camera.IsValid())
+		{
+			return false;
+		}
+
+		Vector2 center = camera.PointToScreenPixels(WorldPosition);
+		Vector2 size = new Vector2(Screen.Height * 0.15f, Screen.Height * 0.1f);
+		Rect rect = new Rect(center - size * 0.5f, size);
+		target = new ControllerFocusTarget(Panel: plate, Rect: rect);
+		return true;
+	}
+
 	private void KickOwner()
 	{
 		Connection owner = ResolveOwner();

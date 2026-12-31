@@ -12,6 +12,8 @@ public sealed class GamePlayerRecord
 	public int Level { get; init; }
 	public int Experience { get; init; }
 	public int RerollDice { get; init; }
+	public int FragGrenades { get; init; }
+	public int StickyGrenades { get; init; }
 	public int PendingModifierChoices { get; init; }
 	public List<GameModifier> ModifierOptions { get; init; } = new();
 	public int AttackSpeedStacks { get; init; }

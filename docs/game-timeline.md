@@ -224,7 +224,7 @@ or spawning is logged and retried; no event is recorded as successful before it
 actually happens. Inbound deliveries stop when the round ends.
 
 Weapon crates have 30 health and drop **1–3 weapons**, each independently and
-equally chosen from the rifle and shotgun, plus **0–3 XP orbs**. Repeats are
+equally chosen from the rifle, shotgun and baseball bat, plus **0–3 XP orbs**. Repeats are
 possible. They never drop consumables or revive flares, and do not consume regular
 crate respawn slots. Regular supply crates now exclude weapons: after the
 unchanged contextual flare roll, Common contains health and Uncommon contains

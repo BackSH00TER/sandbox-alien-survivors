@@ -4,13 +4,22 @@
 @inherits PanelComponent
 
 <root>
+	<LobbyLeaderboard />
 	@if (Networking.IsHost)
 	{
 		<button class="start-button @(AreAllPlayersReady ? "" : "is-disabled")" onclick=@StartGame>
+			@if (ControllerInput.IsInUse)
+			{
+				<ControllerGlyph class="button-glyph" Action="MenuConfirm" />
+			}
 			@($"Start Game ({ReadyCount}/{PlayerCount})")
 		</button>
 	}
 	<button class="ready-button @(IsLocalPlayerReady ? "is-ready" : "")" onclick=@ToggleReady>
+		@if (ControllerInput.IsInUse)
+		{
+			<ControllerGlyph class="button-glyph" Action="MenuConfirm" />
+		}
 		@(IsLocalPlayerReady ? "Unready" : "Ready Up")
 	</button>
 </root>
@@ -28,6 +37,32 @@
 	private int ReadyCount => Manager?.ReadyCount ?? 0;
 
 	private int PlayerCount => Manager?.PlayerCount ?? 0;
+
+	private readonly ControllerFocus _focus = new();
+
+	protected override void OnUpdate()
+	{
+		ControllerInput.Update();
+		var targets = ControllerFocus.FindButtons(Panel)
+			.Where(target => !target.Panel.HasClass("is-disabled"))
+			.ToList();
+		var readyButton = targets.FirstOrDefault(target => target.Panel.HasClass("ready-button")).Panel;
+		foreach (var nameplate in Scene.GetAllComponents<LobbyPlayerNameplate>())
+		{
+			if (nameplate.TryGetKickTarget(out var kickTarget))
+			{
+				targets.Add(kickTarget);
+			}
+		}
+
+		_focus.Update(targets: targets, initial: readyButton);
+	}
+
+	protected override void OnDisabled()
+	{
+		base.OnDisabled();
+		ControllerInput.ReleaseCursor();
+	}
 
 	private void StartGame()
 	{
@@ -50,6 +85,7 @@
 		value1: IsLocalPlayerReady,
 		value2: ReadyCount,
 		value3: PlayerCount,
-		value4: Networking.IsHost
+		value4: Networking.IsHost,
+		value5: ControllerInput.IsInUse
 	);
 }

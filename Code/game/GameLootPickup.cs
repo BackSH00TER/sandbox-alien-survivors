@@ -1,10 +1,12 @@
 using Sandbox;
+using System.Collections.Generic;
 
 /// <summary>A catalog-defined loot item. Eligible consumables use the XP magnet and contact collection; weapons require an owner-only interaction. Unclaimed pickups disappear after <see cref="LifetimeSeconds"/>.</summary>
 public sealed class GameLootPickup : Component
 {
 	public const float WeaponPickupRange = 72f;
 	private const float ContactRange = 32f;
+	private const string CollectionCollisionTag = "alien_survivors_loot_collection";
 	/// <summary>How many of the final seconds of <see cref="LifetimeSeconds"/> the pickup blinks as a warning that it is about to disappear.</summary>
 	private const float BlinkSeconds = 8f;
 	[Property, Range(5f, 300f), Description("Total seconds an unclaimed pickup stays before it disappears.")] public float LifetimeSeconds { get; set; } = 45f;
@@ -17,6 +19,9 @@ public sealed class GameLootPickup : Component
 	public bool CanBeMagnetAttracted => Definition.CanBeMagnetAttracted;
 	public string DisplayName => Definition.Effect == LootEffect.Weapon ? Weapon?.DisplayName : Definition.Name;
 	private GameObject _visual;
+	private SphereCollider _collectionTrigger;
+	private readonly List<Collider> _touchingColliders = new();
+	private readonly HashSet<GamePlayer> _checkedPlayers = new();
 	private float _spawnedAt;
 
 	public static GameLootPickup Spawn(
@@ -66,6 +71,52 @@ public sealed class GameLootPickup : Component
 	{
 		_spawnedAt = Time.Now;
 		EnsureVisual();
+		EnsureCollectionTrigger();
+	}
+
+	private void EnsureCollectionTrigger()
+	{
+		if (!Networking.IsHost || IsProxy || Definition.Effect == LootEffect.Weapon)
+		{
+			return;
+		}
+
+		if (!Tags.Has(CollectionCollisionTag))
+		{
+			Tags.Add(CollectionCollisionTag);
+		}
+
+		if (!_collectionTrigger.IsValid())
+		{
+			_collectionTrigger = GameObject.GetOrAddComponent<SphereCollider>();
+			_collectionTrigger.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+			_collectionTrigger.ColliderFlags |= ColliderFlags.IgnoreTraces;
+			_collectionTrigger.IsTrigger = true;
+			_collectionTrigger.Radius = ContactRange;
+		}
+
+		if (!_collectionTrigger.Enabled)
+		{
+			_collectionTrigger.Enabled = true;
+		}
+	}
+
+	protected override void OnDisabled()
+	{
+		_touchingColliders.Clear();
+		_checkedPlayers.Clear();
+		if (_collectionTrigger.IsValid())
+		{
+			_collectionTrigger.Enabled = false;
+		}
+	}
+
+	protected override void OnDestroy()
+	{
+		if (_collectionTrigger.IsValid())
+		{
+			_collectionTrigger.Destroy();
+		}
 	}
 
 	private void EnsureVisual()
@@ -135,7 +186,8 @@ public sealed class GameLootPickup : Component
 			);
 		}
 
-		TryCollectNearby();
+		EnsureCollectionTrigger();
+		TryCollectTouching();
 	}
 
 	// Returns true when the pickup ran out of time and was removed.
@@ -180,20 +232,40 @@ public sealed class GameLootPickup : Component
 		return definition.CanCollect(player, definition.Amount);
 	}
 
-	private void TryCollectNearby()
+	private void TryCollectTouching()
 	{
-		foreach (var player in Scene.GetAllComponents<GamePlayer>())
+		if (!_collectionTrigger.IsValid())
 		{
-			if (!CanCollect(player) || !CanReach(player, ContactRange))
+			return;
+		}
+
+		// Recheck resting contacts: eligibility, line of sight and center distance can change without a new enter.
+		_touchingColliders.Clear();
+		_checkedPlayers.Clear();
+		_collectionTrigger.GetTouching(_touchingColliders);
+		foreach (var collider in _touchingColliders)
+		{
+			if (!collider.IsValid())
+			{
+				continue;
+			}
+
+			var player = collider.Components.GetInAncestorsOrSelf<GamePlayer>();
+			if (!player.IsValid() || !_checkedPlayers.Add(player)
+				|| !CanCollect(player) || !CanReach(player, ContactRange))
 			{
 				continue;
 			}
 
 			var definition = Definition;
+			var heldBefore = definition.GetHeld?.Invoke(player) ?? 0f;
 			if (!definition.Collect(player, definition.Amount))
 			{
 				continue;
 			}
+
+			var heldAfter = definition.GetHeld?.Invoke(player) ?? 0f;
+			player.ShowPickupText(kind: Kind, gained: heldAfter - heldBefore);
 
 			Claimed = true;
 			GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
@@ -245,9 +317,27 @@ public sealed class GameLootPickup : Component
 			return false;
 		}
 
-		var trace = Scene.Trace.FromTo(player.WorldPosition + Vector3.Up * 36f, WorldPosition)
-			.IgnoreGameObjectHierarchy(player.GameObject).IgnoreGameObjectHierarchy(GameObject).Run();
-		return !trace.Hit && !trace.StartedSolid;
+		return HasClearPath(player);
+	}
+
+	// Only the world blocks loot. Enemies, corpses, teammates and crates are often in the way, so they are ignored.
+	private bool HasClearPath(GamePlayer player)
+	{
+		var hits = Scene.Trace.FromTo(player.WorldPosition + Vector3.Up * 36f, WorldPosition)
+			.IgnoreGameObjectHierarchy(player.GameObject)
+			.IgnoreGameObjectHierarchy(GameObject)
+			.WithoutTags(GameEntity.EnemyRagdollCollisionTag)
+			.RunAll();
+		foreach (var hit in hits)
+		{
+			var entity = hit.GameObject.IsValid() ? hit.GameObject.GetComponentInParent<GameEntity>() : null;
+			if (!entity.IsValid())
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private bool GameInProgress()

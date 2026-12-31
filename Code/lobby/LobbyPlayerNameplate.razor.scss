@@ -36,7 +36,7 @@ LobbyPlayerNameplate {
             cursor: pointer;
         }
 
-        &.can-kick:hover {
+        &.can-kick:hover, &.can-kick.controller-focus {
             background-color: rgba(200, 60, 50, 0.9);
         }
     }
@@ -83,7 +83,7 @@ LobbyPlayerNameplate {
         opacity: 0;
     }
 
-    .plate.can-kick:hover {
+    .plate.can-kick:hover, .plate.can-kick.controller-focus {
 
         .avatar,
         .name {
