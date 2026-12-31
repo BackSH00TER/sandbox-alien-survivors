@@ -12,6 +12,37 @@ internal static class SoundTests
 		Check(throttle.TryPlay(sound: "hit", now: 0f), "A restarted clock must not mute sounds.");
 	}
 
+	public static void ThrottleSources()
+	{
+		var throttle = new SoundThrottle(minimumInterval: 0.025f);
+		var firstPlayer = Guid.NewGuid();
+		var secondPlayer = Guid.NewGuid();
+		var firstShot = throttle.TryPlay(
+			sound: "rifle",
+			now: 1f,
+			source: firstPlayer
+		);
+		var otherPlayerShot = throttle.TryPlay(
+			sound: "rifle",
+			now: 1f,
+			source: secondPlayer
+		);
+		var earlyNextShot = throttle.TryPlay(
+			sound: "rifle",
+			now: 1.04f,
+			source: firstPlayer
+		);
+		var duplicateShot = throttle.TryPlay(
+			sound: "rifle",
+			now: 1.05f,
+			source: firstPlayer
+		);
+		Check(firstShot, "The first shot must be heard.");
+		Check(otherPlayerShot, "Players firing the same weapon must not silence each other.");
+		Check(earlyNextShot, "A maximum fire rate shot arriving slightly early must be heard.");
+		Check(!duplicateShot, "An immediate repeat from one player must be dropped.");
+	}
+
 	private static void Check(bool condition, string message)
 	{
 		if (!condition)

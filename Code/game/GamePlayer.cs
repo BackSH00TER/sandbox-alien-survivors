@@ -1214,7 +1214,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		var fireSound = EquippedWeapon?.FireSound;
 		if (fireSound != null)
 		{
-			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+			GameSounds.PlayAttack(
+				path: fireSound.ResourcePath,
+				position: WorldPosition,
+				attackerId: GameObject.Id
+			);
 		}
 
 		if (!Controller.Renderer.IsValid())
@@ -1239,7 +1243,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		var fireSound = EquippedWeapon?.FireSound;
 		if (fireSound != null)
 		{
-			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+			GameSounds.PlayAttack(
+				path: fireSound.ResourcePath,
+				position: WorldPosition,
+				attackerId: GameObject.Id
+			);
 		}
 
 		GetComponent<CharacterLocomotion>()?.PlaySwing(attackInterval);
