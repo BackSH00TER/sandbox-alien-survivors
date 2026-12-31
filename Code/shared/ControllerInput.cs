@@ -34,7 +34,8 @@ public static class ControllerInput
 	/// <summary>Right stick in screen directions: +X is right and +Y is down.</summary>
 	public static Vector2 RightStick => ReadStick(InputAnalog.RightStickX, InputAnalog.RightStickY);
 
-	private static bool IsOverlayOpen => Overlay.IsOpen || Overlay.IsPauseMenuOpen;
+	/// <summary>True while an s&amp;box menu, such as its pause menu, is on top of the game.</summary>
+	public static bool IsOverlayOpen => Overlay.IsOpen || Overlay.IsPauseMenuOpen;
 
 	/// <summary>Call every frame. Notices the device being used, then updates the mouse to suit it.</summary>
 	public static void Update()

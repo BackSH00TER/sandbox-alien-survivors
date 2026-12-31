@@ -393,7 +393,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 		PlayProgressSounds();
 		ControllerInput.Update();
-		Mouse.CursorType = IsRoundOver ? "default" : "none";
+		Mouse.CursorType = IsRoundOver || GamePauseMenu.IsOpen ? "default" : "none";
+		var hadAim = _hasAim;
 		_hasAim = false;
 		if (IsRoundOver)
 		{
@@ -407,7 +408,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
-		if (Input.Pressed("Use"))
+		if (Input.Pressed("Use") && !GamePauseMenu.IsOpen)
 		{
 			var pickup = GameLootPickup.FindNearestWeapon(this);
 			if (pickup.IsValid())
@@ -436,6 +437,14 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		_missingCameraLogged = false;
 		camera.WorldPosition = WorldPosition + BaseCameraOffset / Zoom.Clamp(0.25f, 4f);
 		camera.WorldRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
+
+		if (GamePauseMenu.IsOpen)
+		{
+			// With other players the round goes on behind the menu, so keep firing in the same direction.
+			_hasAim = hadAim;
+			UpdateAttack();
+			return;
+		}
 
 		UpdateAim(camera);
 		UpdateAttack();
@@ -680,7 +689,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		{
 			var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 			var movementRotation = Rotation.FromYaw(cameraRotation.Angles().yaw);
-			Controller.WishVelocity = Controller.Mode.UpdateMove(movementRotation, Input.AnalogMove);
+			var moveInput = GamePauseMenu.IsOpen ? Vector3.Zero : Input.AnalogMove;
+			Controller.WishVelocity = Controller.Mode.UpdateMove(movementRotation, moveInput);
 		}
 
 		if (!Networking.IsHost)
@@ -781,7 +791,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		Rotation cameraRotation = Rotation.LookAt(-UavCameraOffset, Vector3.Up);
 		Rotation movementRotation = Rotation.FromYaw(cameraRotation.Angles().yaw);
-		Vector3 move = movementRotation * Input.AnalogMove.WithZ(0f);
+		Vector3 moveInput = GamePauseMenu.IsOpen ? Vector3.Zero : Input.AnalogMove;
+		Vector3 move = movementRotation * moveInput.WithZ(0f);
 		WorldPosition += move * UavSpeed * Time.Delta;
 
 		CameraComponent camera = Scene.Camera;

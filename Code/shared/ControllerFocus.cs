@@ -32,10 +32,12 @@ public sealed class ControllerFocus
 	/// <param name="targets">Buttons that can be highlighted.</param>
 	/// <param name="initial">Button to highlight first. Defaults to the first target.</param>
 	/// <param name="canUseStick">False while the left stick is needed for movement.</param>
+	/// <param name="canConfirm">False while A must not click the highlighted button.</param>
 	public void Update(
 		IReadOnlyList<ControllerFocusTarget> targets,
 		Panel initial = null,
-		bool canUseStick = true
+		bool canUseStick = true,
+		bool canConfirm = true
 	)
 	{
 		if (!ControllerInput.IsActive || targets.Count == 0)
@@ -69,7 +71,7 @@ public sealed class ControllerFocus
 		}
 
 		SetFocus(targets[index]);
-		if (wasActive && Input.Pressed("MenuConfirm"))
+		if (wasActive && canConfirm && Input.Pressed("MenuConfirm"))
 		{
 			var click = new MousePanelEvent(
 				event_name: "onclick",

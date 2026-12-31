@@ -1,0 +1,109 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root class="@(_isOpen ? "open" : "")">
+	@if (_isOpen)
+	{
+		<div class="pause-panel">
+			<div class="pause-title">@(IsAlone ? "Paused" : "Menu")</div>
+			@if (!IsAlone)
+			{
+				<div class="pause-hint">The round keeps going while others are playing.</div>
+			}
+			<button class="pause-button primary" @onclick="@Close">Resume</button>
+			@if (Networking.IsHost)
+			{
+				<button class="pause-button" @onclick="@ReturnToLobby">Return to Lobby</button>
+			}
+			<button class="pause-button" @onclick="@Game.Overlay.ShowPauseMenu">s&amp;box Menu</button>
+		</div>
+	}
+</root>
+
+@code
+{
+	private static bool _isOpen;
+	private readonly ControllerFocus _focus = new();
+	private Scene _pausedScene;
+
+	/// <summary>True while the menu is up, so the rest of the game must ignore the player's input.</summary>
+	public static bool IsOpen => _isOpen;
+
+	// Pausing only stops this machine, so with other players it would leave them in a broken round.
+	private static bool IsAlone => Connection.All.Count <= 1;
+
+	/// <summary>
+	/// Opens or closes the menu with Escape or the controller's Start button, which the engine treats as the same press.
+	/// Call from a component's update, because the s&amp;box menu takes the press before panels tick.
+	/// </summary>
+	public static void UpdateToggle()
+	{
+		// The s&box menu needs the press to close.
+		if (!Input.EscapePressed || ControllerInput.IsOverlayOpen)
+		{
+			return;
+		}
+
+		Input.EscapePressed = false;
+		_isOpen = !_isOpen;
+	}
+
+	public override void Tick()
+	{
+		base.Tick();
+		UpdatePause();
+		if (!_isOpen)
+		{
+			_focus.Clear();
+			return;
+		}
+
+		var buttons = ControllerFocus.FindButtons(this);
+		var resumeButton = buttons.FirstOrDefault(target => target.Panel.HasClass("primary")).Panel;
+		_focus.Update(targets: buttons, initial: resumeButton);
+	}
+
+	public override void OnDeleted()
+	{
+		Close();
+		base.OnDeleted();
+	}
+
+	private void Close()
+	{
+		_isOpen = false;
+		UpdatePause();
+	}
+
+	private void ReturnToLobby()
+	{
+		Close();
+		var manager = Game.ActiveScene.GetAllComponents<GameManager>().FirstOrDefault();
+		manager?.ReturnToLobby();
+	}
+
+	// Runs every frame, so the round resumes for someone who joins while the menu is open.
+	private void UpdatePause()
+	{
+		var shouldPause = _isOpen && IsAlone;
+		if (shouldPause && !_pausedScene.IsValid())
+		{
+			// Game.IsPaused would let the clock run on, so cooldowns and events would all be due on resuming.
+			_pausedScene = Game.ActiveScene;
+			_pausedScene.TimeScale = 0f;
+		}
+		else if (!shouldPause && _pausedScene.IsValid())
+		{
+			_pausedScene.TimeScale = 1f;
+			_pausedScene = null;
+		}
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine(
+		value1: _isOpen,
+		value2: IsAlone,
+		value3: Networking.IsHost
+	);
+}
