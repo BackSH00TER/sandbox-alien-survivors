@@ -9,9 +9,20 @@
 		GamePlayer player = _player;
 		int offerId = player.ModifierOfferId;
 		<div class="modifier-heading">Choose an upgrade</div>
-		<div class="modifier-hint">@(Input.UsingController
-			? "Use the D-pad to choose a card."
-			: $"Press 1-{player.ModifierOptions.Count} or click a card.") Unlock effects to roll their upgrades.</div>
+		@if (ControllerInput.IsInUse)
+		{
+			<div class="modifier-hint">
+				<ControllerGlyph class="hint-glyph" Action="SlotPrev" />
+				<ControllerGlyph class="hint-glyph" Action="SlotNext" />
+				<div class="hint-label">Choose a card</div>
+				<ControllerGlyph class="hint-glyph" Action="MenuConfirm" />
+				<div class="hint-label">Unlock</div>
+			</div>
+		}
+		else
+		{
+			<div class="modifier-hint">Press 1-@(player.ModifierOptions.Count) or click a card. Unlock effects to roll their upgrades.</div>
+		}
 		<div class="modifier-options">
 			@for (int index = 0; index < player.ModifierOptions.Count; index++)
 			{
@@ -34,9 +45,12 @@
 					<div class="modifier-description">@definition.Description</div>
 					<div class="modifier-footer">
 						<div class="modifier-key">
-							@if (Input.UsingController)
+							@if (ControllerInput.IsInUse)
 							{
-								<ControllerGlyph class="modifier-glyph" Action="MenuConfirm" />
+								<div class="modifier-unlock">
+									<ControllerGlyph class="modifier-glyph" Action="MenuConfirm" />
+									Unlock
+								</div>
 							}
 							else
 							{
@@ -49,11 +63,11 @@
 		</div>
 		<button class="reroll-button @(!player.CanRerollModifiers ? "unavailable" : "")"
 				disabled="@(!player.CanRerollModifiers)" @onclick="@(() => Reroll(player, offerId))">
-			@if (Input.UsingController)
+			@if (ControllerInput.IsInUse)
 			{
 				<ControllerGlyph class="reroll-glyph" Action="RerollModifiers" />
 			}
-			@($"{(Input.UsingController ? "" : "R: ")}Reroll (1 die) | {player.RerollDice} available")
+			@($"{(ControllerInput.IsInUse ? "" : "R: ")}Reroll (1 die) | {player.RerollDice} available")
 		</button>
 		@if (player.PendingModifierChoices > 1)
 		{
@@ -110,9 +124,19 @@
 			return;
 		}
 
-		// The left stick is still moving the player, so only the D-pad picks cards.
+		// The left stick is still moving the player, so cards use the bumpers, which leave both thumbs on the
+		// sticks, or the D-pad.
 		var buttons = ControllerFocus.FindButtons(this);
 		_focus.Update(targets: buttons, canUseStick: false);
+		var cards = buttons.Where(target => target.Panel.HasClass("modifier-card")).ToList();
+		if (Input.Pressed("SlotNext"))
+		{
+			_focus.Cycle(targets: cards, step: 1);
+		}
+		else if (Input.Pressed("SlotPrev"))
+		{
+			_focus.Cycle(targets: cards, step: -1);
+		}
 	}
 
 	private static void Select(
@@ -144,7 +168,7 @@
 			value3: _player.ModifierOfferId,
 			value4: _player.RerollDice,
 			value5: _player.CanRerollModifiers,
-			value6: Input.UsingController
+			value6: ControllerInput.IsInUse
 		);
 		foreach (var option in _player.ModifierOptions)
 		{

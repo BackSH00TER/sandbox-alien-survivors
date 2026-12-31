@@ -40,7 +40,7 @@
 		{
 			<div class="dead-banner">
 				<div class="dead-title">YOU DIED</div>
-				<div class="dead-hint">Fly with @(Input.UsingController ? "the left stick" : "WASD"). Stay alive until a teammate fires a flare, then fly through it to return.
+				<div class="dead-hint">Fly with @(ControllerInput.IsInUse ? "the left stick" : "WASD"). Stay alive until a teammate fires a flare, then fly through it to return.
 				</div>
 			</div>
 			<GameReviveFlareMarker />
@@ -104,17 +104,17 @@
 				|| (panel.HasClass("reroll-button") && !panel.HasClass("unavailable"))));
 	}
 
-	// With a controller there is no cursor, so the reticle sits where the right stick is aiming.
+	// With a controller there is no cursor, so the reticle marks the enemy in the laser or where the right stick aims.
 	private void UpdateStickReticle()
 	{
 		var player = LocalPlayer;
 		var camera = Scene.Camera;
-		if (!player.IsValid() || !camera.IsValid() || !player.TryGetAimPoint(out var aimPoint))
+		if (!player.IsValid() || !camera.IsValid() || !player.TryGetStickReticle(out var reticle))
 		{
 			return;
 		}
 
-		_cursorPosition = camera.PointToScreenPixels(aimPoint) * Panel.ScaleFromScreen;
+		_cursorPosition = camera.PointToScreenPixels(reticle) * Panel.ScaleFromScreen;
 		_hasStickReticle = true;
 	}
 
@@ -148,7 +148,7 @@
 				value4: player?.EquippedWeapon?.BulletsPerShot,
 				value5: player?.RerollDice
 			),
-			value7: (ShowCustomCursor, _isHoveringModifier, Input.UsingController),
+			value7: (ShowCustomCursor, _isHoveringModifier, ControllerInput.IsInUse),
 			value8: ShowCustomCursor ? _cursorPosition : Vector2.Zero
 		);
 	}

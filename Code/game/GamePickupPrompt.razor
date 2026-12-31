@@ -9,7 +9,7 @@
 		<div class="pickup-marker" style="left: @ScreenLeft; top: @ScreenTop;">
 			<div class="pickup-card">
 				<div class="pickup-action">
-					@if (Input.UsingController)
+					@if (ControllerInput.IsInUse)
 					{
 						<ControllerGlyph class="pickup-glyph" Action="Use" />
 					}
@@ -88,7 +88,8 @@
 			value2: _screenPosition,
 			value3: _weaponName,
 			value4: _equippedWeaponName,
-			value5: _useBinding
+			value5: _useBinding,
+			value6: ControllerInput.IsInUse
 		);
 	}
 }

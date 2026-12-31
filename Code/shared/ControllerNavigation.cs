@@ -93,6 +93,21 @@ internal static class ControllerNavigation
 		return best;
 	}
 
+	/// <summary>Steps through a list, wrapping around. An index of -1 enters the list from the matching end.</summary>
+	public static int Cycle(
+		int index,
+		int count,
+		int step
+	)
+	{
+		if (index < 0)
+		{
+			return step > 0 ? 0 : count - 1;
+		}
+
+		return (index + step + count) % count;
+	}
+
 	/// <summary>Finds the button closest to a point, or -1 when there are none.</summary>
 	public static int FindNearest(IReadOnlyList<Rect> rects, Vector2 point)
 	{

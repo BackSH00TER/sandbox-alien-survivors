@@ -97,39 +97,75 @@ internal static class PlayerAimTests
 
 	internal static void Stick()
 	{
-		var directions = new (Vector2 Stick, Vector3 Expected)[]
+		var directions = new (Vector2 Stick, float Yaw)[]
 		{
-			(new Vector2(0f, -1f), Vector3.Forward),
-			(new Vector2(0f, 1f), Vector3.Backward),
-			(new Vector2(1f, 0f), Vector3.Right),
-			(new Vector2(-0.6f, 0f), Vector3.Left)
+			(new Vector2(0f, -1f), 0f),
+			(new Vector2(-1f, 0f), 90f),
+			(new Vector2(1f, 0f), -90f),
+			(new Vector2(0.7f, 0.7f), -135f)
 		};
 		foreach (var (stick, expected) in directions)
 		{
-			var found = PlayerAim.TryGetStickOffset(
+			var yaw = Turn(
+				yaw: 10f,
 				stick: stick,
-				cameraYaw: 0f,
-				distance: 300f,
-				offset: out var offset
+				maxTurn: 360f
 			);
-			Check(found && (offset - expected * 300f).Length < 0.01f, $"Stick {stick} must aim {expected}, got {offset}.");
+			Near(yaw, expected);
 		}
 
-		var foundRotated = PlayerAim.TryGetStickOffset(
-			stick: new Vector2(0f, -1f),
+		var up = new Vector2(0f, -1f);
+		var rotated = PlayerAim.TurnTowardStick(
+			yaw: 0f,
+			stick: up,
 			cameraYaw: 90f,
-			distance: 100f,
-			offset: out var rotated
+			maxTurn: 360f
 		);
-		Check(foundRotated && (rotated - Vector3.Left * 100f).Length < 0.01f, "Up on the stick must aim up the screen for any camera yaw.");
+		Near(rotated, 90f);
+	}
 
-		var foundResting = PlayerAim.TryGetStickOffset(
-			stick: new Vector2(0.2f, -0.2f),
-			cameraYaw: 0f,
-			distance: 300f,
-			offset: out _
+	internal static void StickSpeed()
+	{
+		var left = new Vector2(-1f, 0f);
+		var full = Turn(
+			yaw: 0f,
+			stick: left,
+			maxTurn: 10f
 		);
-		Check(!foundResting, "A stick near the middle must not change the aim.");
+		Near(full, 10f);
+		var light = Turn(
+			yaw: 0f,
+			stick: left * 0.5f,
+			maxTurn: 10f
+		);
+		Check(light > 0f && light < full * 0.5f, "A light push must turn slower than a full push.");
+		var resting = Turn(
+			yaw: 25f,
+			stick: left * 0.3f,
+			maxTurn: 10f
+		);
+		Near(resting, 25f);
+		// From 170 to -135 the short way is 55 degrees forward, past 180.
+		var wrapped = Turn(
+			yaw: 170f,
+			stick: new Vector2(0.7f, 0.7f),
+			maxTurn: 10f
+		);
+		Check(wrapped > 170f, "The aim must turn the short way around.");
+	}
+
+	private static float Turn(
+		float yaw,
+		Vector2 stick,
+		float maxTurn
+	)
+	{
+		return PlayerAim.TurnTowardStick(
+			yaw: yaw,
+			stick: stick,
+			cameraYaw: 0f,
+			maxTurn: maxTurn
+		);
 	}
 
 	internal static void VisualHeights()

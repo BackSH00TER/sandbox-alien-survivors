@@ -26,6 +26,8 @@ var tests = new (string Name, Action Run)[]
 	("shots from an offset muzzle pass through the cursor", PlayerAimTests.Convergence),
 	("aiming at or inside the muzzle stays stable", PlayerAimTests.CloseRange),
 	("the right stick aims in screen directions", PlayerAimTests.Stick),
+	("the right stick turns the aim at a limited speed", PlayerAimTests.StickSpeed),
+	("controller card cycling wraps around", ControllerNavigationTests.Cycle),
 	("controller menus move to the nearest row and button", ControllerNavigationTests.Directions),
 	("controller menus stop at the edges", ControllerNavigationTests.Edges),
 	("held directions step once, wait, then repeat", ControllerNavigationTests.Repeat),

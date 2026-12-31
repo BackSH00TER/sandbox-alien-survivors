@@ -47,6 +47,36 @@ internal static class ControllerNavigationTests
 		Check(nearest == -1, "An empty menu has no closest button.");
 	}
 
+	internal static void Cycle()
+	{
+		CheckCycle(
+			index: 0,
+			step: 1,
+			expected: 1
+		);
+		CheckCycle(
+			index: 2,
+			step: 1,
+			expected: 0
+		);
+		CheckCycle(
+			index: 0,
+			step: -1,
+			expected: 2
+		);
+		// The highlight is outside the cards, such as on the reroll button.
+		CheckCycle(
+			index: -1,
+			step: 1,
+			expected: 0
+		);
+		CheckCycle(
+			index: -1,
+			step: -1,
+			expected: 2
+		);
+	}
+
 	internal static void Repeat()
 	{
 		var repeat = new ControllerRepeat();
@@ -68,7 +98,7 @@ internal static class ControllerNavigationTests
 			elementSelector: action => action.GetProperty("GamepadCode").GetString()
 		);
 		// Actions the game reads. The rest of the config is unused engine defaults.
-		var used = new[] { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuConfirm", "RerollModifiers", "Use" };
+		var used = new[] { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuConfirm", "RerollModifiers", "Use", "SlotPrev", "SlotNext" };
 		foreach (var name in used)
 		{
 			Check(bindings[name] != "None", $"{name} needs a controller button.");
@@ -88,6 +118,20 @@ internal static class ControllerNavigationTests
 			width: 100f,
 			height: 40f
 		);
+	}
+
+	private static void CheckCycle(
+		int index,
+		int step,
+		int expected
+	)
+	{
+		var actual = ControllerNavigation.Cycle(
+			index: index,
+			count: 3,
+			step: step
+		);
+		Check(actual == expected, $"Stepping {step} from card {index} must reach {expected}, got {actual}.");
 	}
 
 	private static void CheckMove(

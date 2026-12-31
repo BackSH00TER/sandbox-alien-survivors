@@ -9,16 +9,12 @@ public sealed class ControllerGlyph : Panel
 	public override void Tick()
 	{
 		base.Tick();
-		if (string.IsNullOrEmpty(Action) || !Input.UsingController)
+		if (string.IsNullOrEmpty(Action) || !ControllerInput.IsInUse)
 		{
 			return;
 		}
 
-		var glyph = Input.GetGlyph(
-			name: Action,
-			size: InputGlyphSize.Medium,
-			outline: false
-		);
+		var glyph = ControllerInput.GetGlyph(Action);
 		Style.SetBackgroundImage(glyph);
 	}
 }

@@ -5,6 +5,7 @@ internal static class PlayerAim
 {
 	// High enough that letting go of the stick does not flick the aim.
 	private const float StickThreshold = 0.4f;
+	private const float LightPushSpeed = 0.25f;
 
 	/// <summary>Finds where the cursor ray crosses a horizontal plane.</summary>
 	public static bool TryGetPoint(
@@ -30,31 +31,36 @@ internal static class PlayerAim
 		return true;
 	}
 
-	/// <summary>Finds where a stick points on the ground, relative to the player. Fails while the stick is near the middle.</summary>
+	/// <summary>
+	/// Turns the aim toward where a stick points. A light push turns slowly for fine aiming, a full push turns at
+	/// full speed, and a stick near the middle leaves the aim alone.
+	/// </summary>
+	/// <param name="yaw">Current aim yaw, in degrees.</param>
 	/// <param name="stick">Stick position, where +X is screen right and +Y is screen down.</param>
 	/// <param name="cameraYaw">Yaw that points up the screen, in degrees.</param>
-	/// <param name="distance">How far from the player to aim.</param>
-	/// <param name="offset">The resulting offset from the player.</param>
-	public static bool TryGetStickOffset(
+	/// <param name="maxTurn">Most the aim can turn at full push this frame, in degrees.</param>
+	public static float TurnTowardStick(
+		float yaw,
 		Vector2 stick,
 		float cameraYaw,
-		float distance,
-		out Vector3 offset
+		float maxTurn
 	)
 	{
-		offset = default;
-		if (stick.Length < StickThreshold)
+		var push = MathF.Min(stick.Length, 1f);
+		if (push < StickThreshold)
 		{
-			return false;
+			return yaw;
 		}
 
-		var direction = new Vector3(
-			x: -stick.y,
-			y: -stick.x,
-			z: 0f
+		var stickYaw = cameraYaw + MathF.Atan2(-stick.x, -stick.y) * 180f / MathF.PI;
+		var remaining = MathF.IEEERemainder(stickYaw - yaw, 360f);
+		var pushRange = (push - StickThreshold) / (1f - StickThreshold);
+		var turn = maxTurn * (LightPushSpeed + (1f - LightPushSpeed) * pushRange);
+		return yaw + Math.Clamp(
+			value: remaining,
+			min: -turn,
+			max: turn
 		);
-		offset = Rotation.FromYaw(cameraYaw) * direction.Normal * distance;
-		return true;
 	}
 
 	/// <summary>

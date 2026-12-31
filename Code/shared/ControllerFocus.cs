@@ -80,6 +80,23 @@ public sealed class ControllerFocus
 		}
 	}
 
+	/// <summary>Moves the highlight to the next or previous of these buttons, wrapping around at the ends.</summary>
+	public void Cycle(IReadOnlyList<ControllerFocusTarget> targets, int step)
+	{
+		if (!_isActive || targets.Count == 0)
+		{
+			return;
+		}
+
+		var panels = targets.Select(target => target.Panel).ToList();
+		var next = ControllerNavigation.Cycle(
+			index: panels.IndexOf(_focused),
+			count: targets.Count,
+			step: step
+		);
+		SetFocus(targets[next]);
+	}
+
 	public void Clear()
 	{
 		_focused?.SetClass(FocusClass, false);

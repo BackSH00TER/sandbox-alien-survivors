@@ -7,6 +7,17 @@ LobbyReadyButton {
     padding-bottom: 80px;
     font-family: Oxanium;
 
+    .button-glyph {
+        display: none;
+        width: 32px;
+        height: 32px;
+        margin-right: 12px;
+        flex-shrink: 0;
+        background-size: contain;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
     .start-button {
         pointer-events: all;
         cursor: pointer;
@@ -29,6 +40,10 @@ LobbyReadyButton {
 
         &.controller-focus {
             box-shadow: 0 0 0 4px white;
+
+            .button-glyph {
+                display: flex;
+            }
         }
 
         &.is-disabled {
@@ -64,6 +79,10 @@ LobbyReadyButton {
 
         &.controller-focus {
             box-shadow: 0 0 0 4px white;
+
+            .button-glyph {
+                display: flex;
+            }
         }
 
         &:active {
