@@ -1,5 +1,5 @@
-// Variations on the Visor look, compared with the hud_treatment console variable. Visor itself is the base styling
-// in each panel's own stylesheet. Each variation adds an effect and its own cue for upgrades the player already owns.
+// Looks compared with the hud_treatment console variable. Visor itself is the base styling in each panel's own
+// stylesheet. Each variation adds an effect and its own cue for upgrades the player already owns.
 
 @keyframes hud-pulse
 {
@@ -774,6 +774,531 @@ GameHUD.hud-hologram
 		.reroll-button
 		{
 			box-shadow: 0 0 14px #d6b5ff80, 0 10px 18px #000000b3;
+		}
+	}
+}
+
+// Familiar: the HUD's original charcoal panels, rounded corners and green level bar, in the new layout. Classic, Polished
+// and Blend all start from this and move step by step toward Visor.
+GameHUD.hud-familiar
+{
+	.experience
+	{
+		.level-label
+		{
+			color: #fff;
+		}
+
+		.level-number
+		{
+			font-size: 36px;
+			line-height: 36px;
+		}
+
+		.track
+		{
+			height: 22px;
+			background-color: #20232be6;
+			border: 2px solid #101218;
+			border-radius: 4px;
+			overflow: hidden;
+		}
+
+		.fill
+		{
+			background-color: #4de38a;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			top: 18px;
+			height: 12px;
+			background-color: #18242ee6;
+			border: 1px solid #69c9ff66;
+			border-radius: 6px;
+		}
+
+		.past-track
+		{
+			background-color: #101218cc;
+			border-radius: 6px 0 0 6px;
+		}
+
+		.event-icon
+		{
+			color: #ff9169;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		.grenade-box
+		{
+			background-color: #101218cc;
+			border: 2px solid #2a2e38;
+			border-radius: 6px;
+		}
+
+		.deployable-icon
+		{
+			color: #c4cbd4;
+		}
+	}
+
+	GameModifierInventory
+	{
+		.modifier-item
+		{
+			background-color: #101218e6;
+			border-width: 2px;
+			border-radius: 6px;
+		}
+
+		.category-Base, .category-Other
+		{
+			border-color: #c4cbd4;
+
+			.modifier-icon
+			{
+				color: #c4cbd4;
+			}
+		}
+
+		.modifier-count
+		{
+			background-color: #101218;
+			border-color: #ffffff66;
+			border-radius: 4px;
+		}
+	}
+
+	GameModifierPicker
+	{
+		.modifier-card
+		{
+			background-color: #181d25f5;
+			border: 2px solid #c4cbd4;
+			border-radius: 8px;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #303844;
+			}
+
+			&.controller-focus
+			{
+				box-shadow: 0 0 0 3px #fff;
+			}
+
+			&.rarity-Uncommon
+			{
+				border-color: #4dff8c;
+			}
+
+			&.rarity-Rare
+			{
+				border-color: #4080ff;
+			}
+
+			&.rarity-Epic
+			{
+				border-color: #bf4dff;
+			}
+
+			&.rarity-Legendary
+			{
+				border-color: #ffd933;
+			}
+		}
+
+		.modifier-icon, .modifier-name
+		{
+			color: #fff;
+		}
+
+		.rank-new, .rank-before, .rank-arrow, .stat-before, .stat-arrow, .modifier-stat-label
+		{
+			color: #c4cbd4;
+		}
+
+		.pip
+		{
+			border-color: #c4cbd4;
+			border-radius: 4px;
+
+			&.filled
+			{
+				background-color: #c4cbd4;
+			}
+		}
+
+		.modifier-key
+		{
+			bottom: 0;
+			height: 30px;
+			background-color: #101218;
+			border-top: 1px solid #c4cbd466;
+			border-radius: 0 0 6px 6px;
+			color: #fff;
+		}
+
+		.reroll-button
+		{
+			background-color: #302943;
+			border-width: 2px;
+			border-radius: 6px;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #55416c;
+			}
+
+			&.unavailable
+			{
+				background-color: #28282d;
+			}
+		}
+	}
+}
+
+// Classic: the closest to the original, with no added effects. Owned cue: a green level tag, matching the level bar.
+GameHUD.hud-classic GameModifierPicker
+{
+	.modifier-pips
+	{
+		opacity: 0;
+	}
+
+	.owned .modifier-rank
+	{
+		top: 6px;
+		left: 6px;
+		height: 22px;
+		padding: 0 8px;
+		background-color: #4de38a;
+		border-radius: 4px;
+	}
+
+	.owned
+	{
+		.rank-before, .rank-arrow, .rank-after
+		{
+			color: #101218;
+		}
+	}
+}
+
+// Polished: Classic with soft gradients, drop shadows and each upgrade's own color. Owned cue: a tinted card with rank dots.
+GameHUD.hud-polished
+{
+	.experience
+	{
+		.track
+		{
+			box-shadow: 0 4px 10px #00000099;
+		}
+
+		.fill
+		{
+			background-image: linear-gradient( to bottom, #7df0a5, #2fb869 );
+		}
+	}
+
+	GameTimeline .timeline-track
+	{
+		box-shadow: 0 4px 10px #00000099;
+	}
+
+	GameGrenadeHud .grenade-box
+	{
+		background-image: linear-gradient( to bottom, #2b313dcc, #101218cc );
+		border-color: #4a5160;
+		box-shadow: 0 4px 10px #00000099;
+	}
+
+	GameModifierInventory .modifier-item
+	{
+		box-shadow: 0 4px 8px #00000099;
+	}
+
+	GameModifierPicker
+	{
+		.modifier-card
+		{
+			background-image: linear-gradient( to bottom, #2b313d, #14181f );
+			box-shadow: 0 8px 18px #000000b3;
+
+			&:hover, &.controller-focus
+			{
+				background-image: linear-gradient( to bottom, #465062, #262c37 );
+			}
+
+			&.controller-focus
+			{
+				box-shadow: 0 0 0 3px #fff, 0 8px 18px #000000b3;
+			}
+		}
+
+		.category-Health
+		{
+			&.rarity-Common
+			{
+				border-color: #7df0a5;
+			}
+
+			&.owned
+			{
+				background-image: linear-gradient( to bottom, #7df0a566, #14181f );
+			}
+		}
+
+		.category-Fire
+		{
+			&.rarity-Common
+			{
+				border-color: #ff9a42;
+			}
+
+			&.owned
+			{
+				background-image: linear-gradient( to bottom, #ff9a4266, #14181f );
+			}
+		}
+
+		.category-Lightning
+		{
+			&.rarity-Common
+			{
+				border-color: #9ce8ff;
+			}
+
+			&.owned
+			{
+				background-image: linear-gradient( to bottom, #9ce8ff66, #14181f );
+			}
+		}
+
+		.category-Critical
+		{
+			&.rarity-Common
+			{
+				border-color: #fff4a8;
+			}
+
+			&.owned
+			{
+				background-image: linear-gradient( to bottom, #fff4a866, #14181f );
+			}
+		}
+
+		.category-Base
+		{
+			&.rarity-Common
+			{
+				border-color: #c4cbd4;
+			}
+
+			&.owned
+			{
+				background-image: linear-gradient( to bottom, #c4cbd466, #14181f );
+			}
+		}
+
+		.category-Other
+		{
+			&.rarity-Common
+			{
+				border-color: #c4cbd4;
+			}
+
+			&.owned
+			{
+				background-image: linear-gradient( to bottom, #c4cbd466, #14181f );
+			}
+		}
+
+		.new .modifier-pips
+		{
+			opacity: 0;
+		}
+
+		.reroll-button
+		{
+			box-shadow: 0 8px 18px #000000b3;
+		}
+	}
+}
+
+// Blend: halfway to Visor. Charcoal panels and rounded corners, with Visor's thin cyan lines and a soft glow.
+// Owned cue: a cyan level tag sitting on the card's top edge.
+GameHUD.hud-blend
+{
+	.experience
+	{
+		.level-label
+		{
+			color: #7ff3ff;
+		}
+
+		.track
+		{
+			height: 18px;
+			border: 1px solid #7ff3ff99;
+		}
+
+		.fill
+		{
+			background-color: #7ff3ff;
+			box-shadow: 0 0 12px #7ff3ff99;
+		}
+	}
+
+	GameTimeline
+	{
+		.timeline-track
+		{
+			top: 21px;
+			height: 6px;
+		}
+
+		.past-track
+		{
+			background-color: #7ff3ff;
+		}
+
+		.event-icon
+		{
+			color: #7ff3ff;
+		}
+	}
+
+	GameGrenadeHud
+	{
+		.grenade-box
+		{
+			border: 1px solid #7ff3ff80;
+			box-shadow: 0 0 10px #7ff3ff33;
+		}
+
+		.deployable-icon
+		{
+			color: #7ff3ff;
+		}
+	}
+
+	GameModifierInventory
+	{
+		.modifier-item
+		{
+			border-width: 1px;
+			box-shadow: 0 0 8px #7ff3ff33;
+
+			&.offered
+			{
+				border-width: 2px;
+				box-shadow: 0 0 14px #7ff3ff99;
+			}
+		}
+
+		.category-Base, .category-Other
+		{
+			border-color: #7ff3ff;
+
+			.modifier-icon
+			{
+				color: #7ff3ff;
+			}
+		}
+	}
+
+	GameModifierPicker
+	{
+		.modifier-options
+		{
+			// Leaves room for the level tags when the cards wrap into two rows.
+			row-gap: 24px;
+		}
+
+		.modifier-card
+		{
+			background-color: #181d25e6;
+			border: 1px solid #7ff3ff99;
+			box-shadow: 0 0 14px #7ff3ff33;
+
+			&:hover, &.controller-focus
+			{
+				background-color: #24404d;
+				box-shadow: 0 0 24px #7ff3ff99;
+			}
+
+			&.controller-focus
+			{
+				border-color: #fff;
+			}
+
+			&.rarity-Uncommon
+			{
+				border-color: #4dff8c;
+			}
+
+			&.rarity-Rare
+			{
+				border-color: #4080ff;
+			}
+
+			&.rarity-Epic
+			{
+				border-color: #bf4dff;
+			}
+
+			&.rarity-Legendary
+			{
+				border-color: #ffd933;
+			}
+		}
+
+		.modifier-icon
+		{
+			color: #7ff3ff;
+		}
+
+		.modifier-pips
+		{
+			opacity: 0;
+		}
+
+		.modifier-key
+		{
+			border-top-color: #7ff3ff4d;
+			color: #7ff3ff;
+		}
+
+		.reroll-button
+		{
+			border-width: 1px;
+		}
+
+		.owned .modifier-rank
+		{
+			top: -13px;
+			left: 34px;
+			right: 34px;
+			height: 24px;
+			justify-content: center;
+			background-color: #7ff3ff;
+			border-radius: 12px;
+			box-shadow: 0 0 10px #7ff3ff99;
+		}
+
+		.owned
+		{
+			.rank-before, .rank-arrow, .rank-after
+			{
+				color: #04222e;
+			}
 		}
 	}
 }
