@@ -1,4 +1,4 @@
-"""Recolors the suburb palettes, basic enemy, gun palettes and grass.
+"""Recolors the suburb palettes, basic enemy and gun palettes.
 
 Run from the project folder. Source colors are read from git so repeated runs give the same result:
 blender -b --factory-startup -P Tools/generate_color_pass.py [-- part ...]
@@ -76,29 +76,6 @@ def recolor_suburbs():
     })
 
 
-def paint_grass():
-    size = 512
-    random = np.random.default_rng(7)
-    ys, xs = np.mgrid[0:size, 0:size]
-    patches = np.zeros((size, size))
-    for frequency, strength in ((1, 1.0), (2, 0.8), (3, 0.6), (5, 0.35)):
-        for _ in range(4):
-            fx, fy = random.integers(-frequency, frequency + 1, 2)
-            patches += strength * np.sin(2 * np.pi * (fx * xs + fy * ys) / size + random.uniform(0, 6.28))
-    patches = np.clip(patches / 3.0, -1, 1)
-    steps = (np.tanh(patches * 5) + 1) / 2
-    color = rgb("#2f6b3a") * (1 - steps[..., None]) + rgb("#397843") * steps[..., None]
-    for _ in range(150):
-        cx, cy = random.integers(0, size, 2)
-        for lean in (-0.45, 0.0, 0.45):
-            length = random.integers(9, 15)
-            for t in range(length):
-                half = 1 if t < length * 0.6 else 0
-                for w in range(-half, half + 1):
-                    color[(cy + t) % size, int(cx + lean * t + w) % size] = rgb("#4e8f50")
-    save(f"{TEXTURES}/suburbs/tex_grass_painted.png", color)
-
-
 def mix_basic_enemy():
     """Meets halfway between the original green and a brighter lime, keeping the original shading."""
     path = f"{TEXTURES}/tex_enemy_basic.png"
@@ -115,7 +92,7 @@ def paint_guns():
     guns = {
         "pistol": {3: "#f2c14a", 5: "#f2c14a", 9: "#d5dae0", 11: "#5a6a8c"},
         "rifle": {1: "#3f7cc4", 3: "#e8edf0", 5: "#35d0e6", 9: "#2f3a5c"},
-        "shotgun": {3: "#2f3a5c", 5: "#2f3a5c", 9: "#eef0ec", 11: "#ee7f2d"},
+        "shotgun": {3: "#2f3a5c", 5: "#2f3a5c", 9: "#d8402f", 11: "#e9e4d6"},
     }
     for name, columns in guns.items():
         pixels = np.tile(rgb("#4c566b"), (256, 256, 1))
@@ -126,7 +103,6 @@ def paint_guns():
 
 PARTS = {
     "suburbs": recolor_suburbs,
-    "grass": paint_grass,
     "guns": paint_guns,
     "basic": mix_basic_enemy,
 }

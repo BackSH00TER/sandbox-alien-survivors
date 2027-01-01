@@ -3,9 +3,9 @@ Layer0
 {
 	shader "shaders/complex.shader_c"
 
-	TextureColor "textures/suburbs/tex_grass_painted.png"
-	TextureAmbientOcclusion "materials/default/default_ao.tga"
-	TextureNormal "materials/default/default_normal.tga"
-	TextureRoughness "materials/default/default_rough.tga"
+	TextureColor "textures/grass_06_1k/grass_06_basecolor_1k.png"
+	TextureAmbientOcclusion "textures/grass_06_1k/grass_06_ambientOcclusion_1k.png"
+	TextureNormal "textures/grass_06_1k/grass_06_normal_gl_1k.png"
+	TextureRoughness "textures/grass_06_1k/grass_06_roughness_1k.png"
 	g_vTexCoordScale "[90.000 90.000]"
 }

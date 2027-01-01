@@ -3,10 +3,10 @@ Layer0
 {
 	shader "shaders/suburbs_surface.shader"
 
-	TextureColor "textures/suburbs/tex_grass_painted.png"
-	g_flWorldTileSize "260.000"
-	g_flWearStrength "0.120"
+	TextureColor "textures/grass_06_1k/grass_06_basecolor_1k.png"
+	g_flWorldTileSize "150.000"
+	g_flWearStrength "0.320"
 	g_flWearSize "330.000"
-	g_flGrainStrength "0.030"
+	g_flGrainStrength "0.100"
 	g_flGrainSize "4.000"
 }
