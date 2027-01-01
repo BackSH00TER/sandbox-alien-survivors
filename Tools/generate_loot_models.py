@@ -197,7 +197,7 @@ def corner_bracket(model, corner, height, capped):
         outline = [(corner[first] - signs[first] * x, corner[second] - signs[second] * y) for x, y in shape]
         center = [0, 0, 0]
         center[axis] = corner[axis] - signs[axis] * thickness / 2
-        model.prism("steel", center=center, outline=outline, axis="xyz"[axis], depth=thickness, bevel=0.25)
+        model.prism("metal_dark", center=center, outline=outline, axis="xyz"[axis], depth=thickness, bevel=0.25)
 
     strap(axis=0, reach=height)
     strap(axis=1, reach=height)
