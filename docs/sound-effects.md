@@ -24,7 +24,7 @@ the matching local `.wav`, not missing downloadable recordings.
 | Enemy hits / kills | Already covered; directional hits and all killing health damage use existing blood RPC. Nonlethal damage-over-time stays quiet. | `sounds/enemy_hit.sound` -> `enemy_hit.wav`; `enemy_death.sound` -> `enemy_death.wav` (legacy slime recording) | Existing RPC is unreliable; loss remains possible. Prior PR94 two-player trace, not listening |
 | Explosive enemies / grenades / sentry destruction | Already covered at actual detonation, not each warning frame. Preserve intentional fuse silence. | `sounds/explosion.sound` -> `explosion.wav` | Synced `HasExploded` plus peer `_blastHeard` latch inspected; PR94 reported seven replicated blasts |
 | Dropship destruction | Already covered; preserved | `sounds/explosion.sound` -> `explosion.wav` | One guarded host broadcast inspected; no new multiplayer proof |
-| Weather | Missing on audited main; active PR99/Trello165 exclusively owns rain/wind/snow ambience. Do not import or duplicate its loops. Fog may intentionally be silent. | PR99 `GameWeatherState`: original runtime filtered-noise `SoundStream`, not `.sound` files; nonspatial rain 0.3 / wind 0.2 / snow 0.07, stopped/closed on cleanup | Pending work inspected remotely; prior wind active/nonzero-volume check, no listening |
+| Weather | Missing on audited main; implemented in open, unmerged PR99/Trello165, which exclusively owns rain/wind/snow ambience. Do not duplicate its loops. Fog4 has no supplied loop. | Rain5 / Wind6 / Snow7: `GameWeatherState` original filtered-noise `SoundStream`, mono 22050Hz, not `.sound`/WAV resources; nonspatial maximum rain 0.3 / wind 0.2 / snow 0.07 times event strength | Prior native wind active/nonzero-volume check reported; fresh lifecycle checks did not independently assert audio handles. Silent recordings; no listening or actual multiplayer/late-join proof |
 | Flaregun launch | Missing; now launch puff after successful host network spawn | `sounds/flare_launch.sound` -> `flare_launch.wav` (new original) | Host-only broadcast inspected |
 | Flare sizzling | Missing; now quiet spatial hiss follows flare and dims with its light | `sounds/flare_sizzle.sound` -> `flare_sizzle.wav` (new original, two seconds) | Native one-voice, disable/re-enable, destroy, expiry and injected round-state guard verified; actual remote/claim/round-reset playtests not performed. Not a seamless authored loop. |
 | Player hurt / death / revive | Already covered; preserved. Landed enemy punch intentionally substitutes punch impact for hurt. | `sounds/player_hurt.sound`, `player_death.sound`, `player_revive.sound` -> matching WAVs; `enemy_punch.sound` -> `enemy_punch.wav` (legacy punch recording) | Mixed host broadcast/synced-death paths inspected; PR94 trace covered hurt/revive |
@@ -40,6 +40,18 @@ joins/direct grounded spawns do not replay it. Landing stops the falling sound
 and removes the parachute; disable, deletion and round end stop both handles.
 This is the delivery owner's reported implementation, not a new 173 effect or
 independent auditory/multiplayer validation.
+
+Weather provenance is pinned to PR99 head
+`fb5b8f51214980feb5474da6051a32afd752ce2b` (open, not main).
+Its wetness follow-up changed no audio. `GameWeatherState.BuildVisuals` starts
+one local stream per visual root; `UpdateAudio` feeds quarter-second noise
+buffers, with faster rain hiss, slower wind rush and quiet wind-like snow.
+`GameWeatherEnvelope` supplies the shared 90-second age/entry-exit fades and
+variable strength. Host-owned active/kind/clock state drives peer-local strength;
+kind changes clean the previous root before rebuilding. Expiry, round end,
+disable and removal stop the handle, close the stream and reset buffer/filter
+state. These are the weather owner's reported source/lifecycle findings;
+there are no missing downloadable event files or third-party loop recordings.
 
 ## Source, licensing and setup
 
