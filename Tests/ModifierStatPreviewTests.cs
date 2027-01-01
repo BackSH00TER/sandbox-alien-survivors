@@ -63,6 +63,11 @@ internal static class ModifierStatPreviewTests
 			before: "Off",
 			after: "5"
 		);
+		Shows(
+			preview: Preview(GameModifier.PlasmaRounds, none),
+			before: "0%",
+			after: "25%"
+		);
 
 		var owned = new Dictionary<GameModifier, int>
 		{
@@ -70,6 +75,7 @@ internal static class ModifierStatPreviewTests
 			[GameModifier.CritChance] = 4,
 			[GameModifier.EmpoweredShots] = 1,
 			[GameModifier.ShockRounds] = 1,
+			[GameModifier.PlasmaRounds] = 1,
 			[GameModifier.ExtraBullets] = 1
 		};
 		// Three picks reach 5 shots a second, which is also the weapon speed limit here.
@@ -92,6 +98,26 @@ internal static class ModifierStatPreviewTests
 			preview: Preview(GameModifier.ShockDamage, owned),
 			before: "10",
 			after: "20"
+		);
+		Shows(
+			preview: Preview(GameModifier.PlasmaApplicationChance, owned),
+			before: "25%",
+			after: "50%"
+		);
+		Shows(
+			preview: Preview(GameModifier.PlasmaDamage, owned),
+			before: "15",
+			after: "20"
+		);
+		Shows(
+			preview: Preview(GameModifier.PlasmaRuptureDamage, owned),
+			before: "30",
+			after: "40"
+		);
+		Shows(
+			preview: Preview(GameModifier.PlasmaChargeDuration, owned),
+			before: "3s",
+			after: "4s"
 		);
 		var bullets = Preview(GameModifier.ExtraBullets, owned);
 		Shows(
