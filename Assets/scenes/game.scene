@@ -446,6 +446,25 @@
           "ShouldEndWhenAllDead": true
         },
         {
+          "__type": "GameDayNightCycle",
+          "__guid": "4e9273ed-6a01-4c0d-944d-9a1718c11ca3",
+          "__enabled": true,
+          "Flags": 0,
+          "DurationSeconds": 600,
+          "Sun": {
+            "_type": "component",
+            "component_id": "9ea7b4c3-f964-4c42-8dc1-23ba84dbb9aa",
+            "go": "e2093660-21b2-4e3f-98c1-d889379614e3",
+            "component_type": "DirectionalLight"
+          },
+          "Sky": {
+            "_type": "component",
+            "component_id": "aa2ef3b8-4631-4f94-b3e2-6f3685d24824",
+            "go": "a78278a2-4e67-4e72-9402-08294659302b",
+            "component_type": "SkyBox2D"
+          }
+        },
+        {
           "__type": "GameCrateSpawner",
           "__guid": "0201d08b-54a1-412e-9007-6df15308548c",
           "__enabled": true,

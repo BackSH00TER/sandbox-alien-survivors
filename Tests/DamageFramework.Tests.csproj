@@ -24,6 +24,8 @@
     <None Include="..\Assets\scenes\game_scene_data\navmesh\baked.navdata" Link="EnemyPrefabs\game_scene_data\navmesh\baked.navdata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
     <Compile Include="..\Code\game\ExtractionRules.cs" Link="ExtractionRules.cs" />
+    <Compile Include="..\Code\game\DayNightCycle.cs" Link="DayNightCycle.cs" />
+    <None Include="..\Code\game\GameDayNightCycle.cs" Link="DayNightSources\GameDayNightCycle.cs" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\PlasmaInstability.cs" Link="PlasmaInstability.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
@@ -64,6 +66,7 @@
     <Compile Include="..\Code\game\GameLootDrop.cs" Link="GameLootDrop.cs" />
     <Compile Include="..\Code\game\GameLootCatalog.cs" Link="GameLootCatalog.cs" />
     <Compile Include="..\Code\game\CrateSpawnCoverage.cs" Link="CrateSpawnCoverage.cs" />
+    <Compile Include="..\Code\game\CrateDeliveryMotion.cs" Link="CrateDeliveryMotion.cs" />
     <Compile Include="..\Code\game\stats\GameDamageType.cs" Link="GameDamageType.cs" />
     <Compile Include="..\Code\game\stats\GameEnemyKind.cs" Link="GameEnemyKind.cs" />
     <Compile Include="..\Code\game\stats\GameStatKeys.cs" Link="GameStatKeys.cs" />

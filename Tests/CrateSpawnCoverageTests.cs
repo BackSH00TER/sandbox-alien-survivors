@@ -7,6 +7,72 @@ using System.Text.Json;
 
 internal static class CrateSpawnCoverageTests
 {
+	public static void Descent()
+	{
+		var previous = 300f;
+		for (var frame = 0; frame <= 240; frame++)
+		{
+			var age = frame / 60f;
+			var height = CrateDeliveryMotion.HeightAt(
+				height: 300f,
+				speed: 90f,
+				age: age
+			);
+			Check(height >= 0f && height <= previous, "Crates must descend without bouncing or crossing their landing plane.");
+			previous = height;
+		}
+		Check(previous == 0f, "A normal delivery must reach the ground, not hover indefinitely.");
+	}
+
+	public static void ShortDelivery()
+	{
+		var airborne = CrateDeliveryMotion.HeightAt(
+			height: 45f,
+			speed: 90f,
+			age: 0.25f
+		);
+		Check(airborne == 22.5f, "A shortened delivery must use its actual roof clearance, not the normal flight height.");
+		var landed = CrateDeliveryMotion.HeightAt(
+			height: 45f,
+			speed: 90f,
+			age: 0.5f
+		);
+		Check(landed == 0f, "Landing occurs at the exact shortened-delivery deadline.");
+		var futureClock = CrateDeliveryMotion.HeightAt(
+			height: 45f,
+			speed: 90f,
+			age: -0.1f
+		);
+		Check(futureClock == 45f, "A negative peer clock offset cannot raise a crate through its approved ceiling.");
+		var lateJoin = CrateDeliveryMotion.HeightAt(
+			height: 45f,
+			speed: 90f,
+			age: 100f
+		);
+		Check(lateJoin == 0f, "An old delivery must remain grounded on late join.");
+	}
+
+	public static void InvalidDelivery()
+	{
+		foreach (var speed in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+		{
+			var rejected = false;
+			try
+			{
+				CrateDeliveryMotion.HeightAt(
+					height: 300f,
+					speed: speed,
+					age: 1f
+				);
+			}
+			catch (ArgumentOutOfRangeException)
+			{
+				rejected = true;
+			}
+			Check(rejected, "Invalid delivery speed must be rejected rather than causing a permanent airborne crate.");
+		}
+	}
+
 	public static void MapCoverage()
 	{
 		var path = Path.Combine(

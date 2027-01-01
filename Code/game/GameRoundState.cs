@@ -11,6 +11,13 @@ public sealed class GameRoundState : Component
 	[Sync(SyncFlags.FromHost)] public GameState State { get; set; } = GameState.InProgress;
 	[Sync(SyncFlags.FromHost)] public TimeSince RoundClock { get; set; }
 	[Sync(SyncFlags.FromHost)] public float RoundEndedAt { get; set; }
+	[Sync(SyncFlags.FromHost)] public float DayNightDurationSeconds { get; set; }
+	[Sync(SyncFlags.FromHost)] public Rotation DayNightSunRotation { get; set; }
+	[Sync(SyncFlags.FromHost)] public Color DayNightSunColor { get; set; }
+	[Sync(SyncFlags.FromHost)] public Color DayNightAmbientColor { get; set; }
+	[Sync(SyncFlags.FromHost)] public Color DayNightSkyTint { get; set; }
+	[Sync(SyncFlags.FromHost)] public float DayNightSunIntensity { get; set; }
+	[Sync(SyncFlags.FromHost)] public bool DayNightBaselineReady { get; set; }
 	[Sync(SyncFlags.FromHost)] public NetList<GameStatMoment> RoundMoments { get; private set; } = new();
 	[Sync(SyncFlags.FromHost)] public NetList<GameScheduledEvent> ScheduledEvents { get; private set; } = new();
 
