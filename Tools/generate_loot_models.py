@@ -1,10 +1,11 @@
-"""Generates the stylized crate and pickup models.
+"""Generates the stylized crate, pickup and sentry models.
 
 Run from the repository root:
     blender --background --factory-startup --python Tools/generate_loot_models.py
 
 Every model is sized in game units, centred on the origin like the game object that shows it, and built from chunky
 bevelled shapes. Each colour is a material named after a shared flat colour, Assets/materials/mat_flat_<colour>.vmat.
+The sentry base rests on the ground instead, and its head turns around the point where shots start.
 s&box imports the models a quarter turn off, which the import rotation in each .vmdl corrects.
 """
 
@@ -17,6 +18,7 @@ import numpy
 from mathutils import Matrix
 
 OUTPUT = os.path.abspath("Assets/models/loot")
+SENTRY_OUTPUT = os.path.abspath("Assets/models/sentry")
 GRAIN_TEXTURE = os.path.abspath("Assets/textures/loot/tex_wood_grain.png")
 # Game units covered by one repeat of the grain texture, along and across the grain.
 GRAIN_LENGTH = 36
@@ -24,8 +26,9 @@ GRAIN_WIDTH = 18
 
 
 class Model:
-    def __init__(self, name):
+    def __init__(self, name, folder=OUTPUT):
         self.name = name
+        self.folder = folder
         self.mesh = bmesh.new()
         self.mesh.loops.layers.uv.new("UVMap")
         self.colors = []
@@ -44,8 +47,11 @@ class Model:
         self.map_grain(part, size, center)
         self.add(part, color, center)
 
-    def prism(self, color, center, outline, axis, depth, bevel=0.6):
-        """Extrudes a 2D outline along x, y or z. Outlines are (y, z), (x, z) and (x, y) points respectively."""
+    def prism(self, color, center, outline, axis, depth, bevel=0.6, turn=0):
+        """Extrudes a 2D outline along x, y or z. Outlines are (y, z), (x, z) and (x, y) points respectively.
+
+        A turn, in degrees, spins the finished shape around the model's vertical axis.
+        """
         part = bmesh.new()
         ends = []
         for side in (-depth / 2, depth / 2):
@@ -65,7 +71,7 @@ class Model:
             bmesh.ops.bevel(
                 part, geom=rims, offset=bevel, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True
             )
-        self.add(part, color, center)
+        self.add(part, color, center, turn)
 
     @staticmethod
     def map_grain(part, size, center):
@@ -81,11 +87,13 @@ class Model:
                 position = loop.vert.co
                 loop[layer].uv = (position[along] / GRAIN_LENGTH + shift, position[across[0]] / GRAIN_WIDTH + shift * 1.7)
 
-    def add(self, part, color, center):
+    def add(self, part, color, center, turn=0):
         """Moves a finished part into place and merges it into the model."""
         if "UVMap" not in part.loops.layers.uv:
             part.loops.layers.uv.new("UVMap")
         bmesh.ops.translate(part, vec=center, verts=part.verts[:])
+        if turn:
+            bmesh.ops.rotate(part, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(turn), 3, "Z"), verts=part.verts[:])
         index = self.material_index(color)
         for face in part.faces:
             face.material_index = index
@@ -112,7 +120,7 @@ class Model:
         bpy.context.view_layer.objects.active = result
         result.select_set(True)
         bpy.ops.export_scene.fbx(
-            filepath=os.path.join(OUTPUT, f"mod_{self.name}.fbx"),
+            filepath=os.path.join(self.folder, f"mod_{self.name}.fbx"),
             use_selection=True,
             object_types={"MESH"},
             axis_forward="Y",
@@ -309,6 +317,58 @@ def reroll_die():
     die.export()
 
 
+def sentry_body(model, height=0):
+    """The turret's cyan shell, shared by the working sentry and its packed kit. The barrel axis is at the given height."""
+    shell = [(-17, -5), (-13, -9), (9, -9), (15, -4), (15, 3), (8, 9), (-12, 9), (-17, 5)]
+    plate = [(-10, -5.5), (6, -5.5), (10, -2), (10, 1), (5, 5.5), (-10, 5.5)]
+    arrow = [(-11, -5), (-2, -5), (6, 0), (-2, 5), (-11, 5), (-5, 0)]
+    model.prism("cyan", center=(0, 0, height), outline=shell, axis="y", depth=20, bevel=1.2)
+    # The arrow points along the barrel, so the aim direction is clear from above.
+    model.prism("white", center=(0, 0, height + 9), outline=arrow, axis="z", depth=2, bevel=0.4)
+    for side in (-1, 1):
+        model.prism("metal_dark", center=(-1, side * 10.5, height), outline=plate, axis="y", depth=4, bevel=0.7)
+    model.box("metal_dark", center=(-17, 0, height), size=(3, 12, 7), bevel=0.6)
+
+
+def sentry_base():
+    """A planted tripod, one leg back and two forward, under a dark swivel with a cyan collar."""
+    base = Model("sentry_base", folder=SENTRY_OUTPUT)
+    leg = [(3, 23), (3, 15), (11.5, 2), (18, 2), (18, 4.5), (8, 21)]
+    for turn in (60, 180, 300):
+        base.prism("white", center=(0, 0, 0), outline=leg, axis="y", depth=6.4, bevel=0.9, turn=turn)
+        foot = [(10.5, 0), (19.5, 0), (19.5, 2.4), (17.5, 4), (10.5, 4)]
+        base.prism("metal_dark", center=(0, 0, 0), outline=foot, axis="y", depth=9, bevel=0.7, turn=turn)
+    base.prism("metal_dark", center=(0, 0, 17), outline=circle(6, 8), axis="z", depth=14, bevel=0.8)
+    base.prism("cyan", center=(0, 0, 23.5), outline=circle(8.6, 8), axis="z", depth=3.6, bevel=0.8)
+    base.prism("metal_dark", center=(0, 0, 26.5), outline=circle(6, 8), axis="z", depth=4, bevel=0.4)
+    base.export()
+
+
+def sentry_head():
+    """The turret itself: origin on the barrel axis, with a long chunky barrel pointing forward."""
+    head = Model("sentry_head", folder=SENTRY_OUTPUT)
+    sentry_body(head)
+    head.prism("metal_dark", center=(18, 0, 0), outline=circle(5.8, 8), axis="x", depth=8, bevel=0.7)
+    head.prism("white", center=(27, 0, 0), outline=circle(3.6, 8), axis="x", depth=14, bevel=0.4)
+    head.prism("metal_dark", center=(36.5, 0, 0), outline=circle(5, 8), axis="x", depth=9, bevel=0.8)
+    head.export()
+
+
+def sentry_kit():
+    """The same turret packed up: barrel pushed in, and the tripod legs folded flat and strapped around the shell."""
+    kit = Model("pickup_sentry_kit")
+    sentry_body(kit, height=1)
+    kit.prism("metal_dark", center=(16.5, 0, 1), outline=circle(5, 8), axis="x", depth=6, bevel=0.7)
+    for offset, height in ((-14.5, 1), (0, -11), (14.5, 1)):
+        kit.box("white", center=(-2, offset, height), size=(32, 5.6, 6.4), bevel=0.9)
+        kit.box("metal_dark", center=(16, offset, height), size=(6, 6.8, 8.4), bevel=0.7)
+    # The straps hug the shell and all three legs.
+    strap = [(-10, 11), (10, 11), (18, 5), (18, -3), (4, -15), (-4, -15), (-18, -3), (-18, 5)]
+    for offset in (-12.5, 8):
+        kit.prism("metal_dark", center=(offset, 0, 0), outline=strap, axis="x", depth=3, bevel=0.6)
+    kit.export()
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     wood_grain()
@@ -318,6 +378,9 @@ def main():
     armor()
     flare()
     reroll_die()
+    sentry_base()
+    sentry_head()
+    sentry_kit()
 
 
 main()
