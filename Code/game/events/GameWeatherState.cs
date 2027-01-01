@@ -10,11 +10,15 @@ public sealed class GameWeatherState : Component
 	[Sync(SyncFlags.FromHost)] public GameEventKind Kind { get; set; }
 
 	private const int RainCount = 256;
+	private const int SnowCount = 192;
 	private const int WispCount = 16;
 	private const int PuddleCount = 32;
 	private const int SampleRate = 22050;
 	private readonly List<LineRenderer> _rain = new();
 	private readonly List<Vector3> _rainOffsets = new();
+	private readonly List<LineRenderer> _snowflakes = new();
+	private readonly List<Vector3> _snowOffsets = new();
+	private GameSnowSurface _snowSurface;
 	private readonly List<LineRenderer> _wisps = new();
 	private readonly List<Decal> _puddles = new();
 	private GameObject _visualRoot;
@@ -66,6 +70,11 @@ public sealed class GameWeatherState : Component
 		var strength = GameWeatherEnvelope.StrengthAt(age);
 		UpdateLines(age: age, strength: strength);
 		UpdatePuddles(age);
+		if (_snowSurface.IsValid())
+		{
+			var coverage = GameWeatherEnvelope.SnowCoverageAt(age);
+			_snowSurface.UpdateCoverage(center: _groundCenter, amount: coverage);
+		}
 		UpdateAudio(strength);
 	}
 
@@ -96,6 +105,22 @@ public sealed class GameWeatherState : Component
 				_rainOffsets.Add(offset);
 			}
 			BuildPuddles();
+		}
+
+		if (Kind == GameEventKind.Snow)
+		{
+			_snowSurface = _visualRoot.AddComponent<GameSnowSurface>();
+			for (var index = 0; index < SnowCount; index++)
+			{
+				var snowflake = CreateLine(name: "Snowflake", width: 2.5f);
+				_snowflakes.Add(snowflake);
+				var offset = new Vector3(
+					x: Sample(index: index, salt: 4) * 1400f,
+					y: Sample(index: index, salt: 5) * 1400f,
+					z: Sample(index: index, salt: 6) * 500f
+				);
+				_snowOffsets.Add(offset);
+			}
 		}
 
 		for (var index = 0; index < WispCount; index++)
@@ -183,6 +208,27 @@ public sealed class GameWeatherState : Component
 				b: 0.95f,
 				a: 0.3f + strength * 0.35f
 			);
+		}
+
+		for (var index = 0; index < _snowflakes.Count; index++)
+		{
+			var line = _snowflakes[index];
+			line.Enabled = index < SnowCount * strength;
+			if (!line.Enabled)
+			{
+				continue;
+			}
+			var offset = _snowOffsets[index];
+			var phase = age * (0.7f + index % 4 * 0.15f) + index;
+			var position = center + new Vector3(
+				x: ((offset.x + age * 28f) % 1400f) - 700f + MathF.Sin(phase) * 18f,
+				y: ((offset.y + age * 12f) % 1400f) - 700f + MathF.Cos(phase * 0.8f) * 14f,
+				z: 520f - (age * 65f + offset.z) % 500f
+			);
+			line.VectorPoints[0] = position;
+			line.VectorPoints[1] = position + Vector3.Up * 1.2f;
+			line.VectorPoints[2] = position + Vector3.Up * 2.4f;
+			line.Color = Color.White.WithAlpha(0.45f + strength * 0.45f);
 		}
 
 		for (var index = 0; index < _wisps.Count; index++)
@@ -290,7 +336,13 @@ public sealed class GameWeatherState : Component
 
 	private void UpdateAudio(float strength)
 	{
-		_sound.Volume = strength * (Kind == GameEventKind.Rain ? 0.3f : 0.2f);
+		var volume = Kind switch
+		{
+			GameEventKind.Rain => 0.3f,
+			GameEventKind.Snow => 0.07f,
+			_ => 0.2f
+		};
+		_sound.Volume = strength * volume;
 		_queuedAudioSeconds -= Time.Delta;
 		if (_queuedAudioSeconds > 0.1f)
 		{
@@ -327,6 +379,9 @@ public sealed class GameWeatherState : Component
 		}
 		_rain.Clear();
 		_rainOffsets.Clear();
+		_snowflakes.Clear();
+		_snowOffsets.Clear();
+		_snowSurface = null;
 		_wisps.Clear();
 		_puddles.Clear();
 		_sound?.Stop();

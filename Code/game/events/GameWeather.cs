@@ -5,22 +5,39 @@ public sealed class GameWeather : Component
 {
 	private bool _overlapLogged;
 
+	public bool IsWeatherActive
+	{
+		get
+		{
+			var state = GetComponentInChildren<GameWeatherState>(includeDisabled: true);
+			return Active && state.IsValid() && state.WeatherActive && state.WeatherClock < GameWeatherEnvelope.DurationSeconds;
+		}
+	}
+
+	public bool IsWeatherActiveFor(GameEventKind kind)
+	{
+		var state = GetComponentInChildren<GameWeatherState>(includeDisabled: true);
+		return IsWeatherActive && state.Kind == kind;
+	}
+
 	public bool TryStart(GameEventKind kind)
 	{
 		var manager = GetComponent<GameManager>();
 		if (!Networking.IsHost || !Active || !manager.IsValid() || manager.State != GameState.InProgress
-			|| kind is not (GameEventKind.Rain or GameEventKind.Wind))
+			|| kind is not (GameEventKind.Rain or GameEventKind.Wind or GameEventKind.Snow))
 		{
-			Log.Error("Ambient weather requires an enabled controller on the host's active round manager and a rain or wind kind.");
+			Log.Error("Ambient weather requires an enabled controller on the host's active round manager and a rain, wind or snow kind.");
 			return false;
 		}
 
 		var state = GetComponentInChildren<GameWeatherState>(includeDisabled: true);
-		if (state.IsValid() && state.WeatherActive && state.WeatherClock < GameWeatherEnvelope.DurationSeconds)
+		var fog = GetComponentInChildren<GameFogState>(includeDisabled: true);
+		var fogActive = fog.IsValid() && fog.WeatherActive && fog.WeatherClock < GameFog.DurationSeconds;
+		if (IsWeatherActive || fogActive)
 		{
 			if (!_overlapLogged)
 			{
-				Log.Warning("Ambient rain/wind is already active; the scheduler will retry after it clears.");
+				Log.Warning("Weather is already active; the scheduler will retry after it clears.");
 				_overlapLogged = true;
 			}
 			return false;

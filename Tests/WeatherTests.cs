@@ -15,17 +15,24 @@ internal static class WeatherTests
 			"Puddles must grow over time, persist through lighter rain and dry by expiry.");
 		Check(MathF.Abs(GameWeatherEnvelope.WetnessAt(82.5f) - 0.5f) < 0.00001f,
 			"The drying tail must not abruptly remove full-size puddles.");
+		Check(GameWeatherEnvelope.SnowCoverageAt(0f) == 0f && GameWeatherEnvelope.SnowCoverageAt(30f) == 0.5f
+			&& GameWeatherEnvelope.SnowCoverageAt(60f) == 1f && GameWeatherEnvelope.SnowCoverageAt(70f) == 1f,
+			"Snow must accumulate gradually and persist independently of lighter snowfall.");
+		Check(GameWeatherEnvelope.SnowCoverageAt(80f) == 0.5f && GameWeatherEnvelope.SnowCoverageAt(90f) == 0f,
+			"Snow must melt smoothly and restore the map by event expiry.");
 		for (var age = -10f; age <= 100f; age += 0.1f)
 		{
 			var strength = GameWeatherEnvelope.StrengthAt(age);
 			var wetness = GameWeatherEnvelope.WetnessAt(age);
-			Check(strength >= 0f && strength <= 1f && wetness >= 0f && wetness <= 1f,
+			var snow = GameWeatherEnvelope.SnowCoverageAt(age);
+			Check(strength >= 0f && strength <= 1f && wetness >= 0f && wetness <= 1f && snow >= 0f && snow <= 1f,
 				"Weather presentation must remain normalized across the entire lifecycle.");
 		}
 		foreach (var invalid in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
 		{
 			Reject(() => GameWeatherEnvelope.StrengthAt(invalid));
 			Reject(() => GameWeatherEnvelope.WetnessAt(invalid));
+			Reject(() => GameWeatherEnvelope.SnowCoverageAt(invalid));
 		}
 	}
 
@@ -35,8 +42,9 @@ internal static class WeatherTests
 		var state = ReadSource("GameWeatherState.cs");
 		var actions = ReadSource("GameEventActions.cs");
 		Check(controller.Contains("!Networking.IsHost") && controller.Contains("manager.State != GameState.InProgress")
-			&& controller.Contains("state.WeatherActive && state.WeatherClock < GameWeatherEnvelope.DurationSeconds"),
-			"Only a live-round host may start weather, and rain/wind must not overlap.");
+			&& controller.Contains("state.WeatherActive && state.WeatherClock < GameWeatherEnvelope.DurationSeconds")
+			&& controller.Contains("fog.WeatherClock < GameFog.DurationSeconds") && controller.Contains("if (IsWeatherActive || fogActive)"),
+			"Only a live-round host may start weather, and weather kinds must not overlap.");
 		var initialized = controller.IndexOf("state.Kind = kind;", StringComparison.Ordinal);
 		var spawned = controller.IndexOf("stateObject.NetworkSpawn(options)", StringComparison.Ordinal);
 		Check(initialized >= 0 && spawned > initialized
@@ -58,9 +66,75 @@ internal static class WeatherTests
 		Check(controller.Contains("protected override void OnDisabled()") && controller.Contains("protected override void OnDestroy()")
 			&& controller.Contains("state.GameObject.Destroy();"),
 			"Controller teardown must destroy the host network child so restart can recreate it.");
-		Check(actions.Contains("[GameEventKind.Rain]") && actions.Contains("[GameEventKind.Wind]")
+		Check(actions.Contains("[GameEventKind.Rain]") && actions.Contains("[GameEventKind.Wind]") && actions.Contains("[GameEventKind.Snow]")
 			&& actions.Contains("weather.TryStart(kind)"),
-			"Both weather kinds must dispatch through the existing action registry.");
+			"All weather kinds must dispatch through the existing action registry.");
+		Check(controller.Contains("GameEventKind.Snow") && state.Contains("GameWeatherEnvelope.SnowCoverageAt(age)"),
+			"Snow must reuse host authority and derive accumulation from the replicated clock, including late joins.");
+		Check(actions.Contains("interface IGameWeatherAction : IGameEventAction")
+			&& actions.Contains("WeatherAction(GameWeather weather, GameEventKind kind) : IGameWeatherAction")
+			&& actions.Contains("weather.IsValid() && weather.IsWeatherActiveFor(kind)")
+			&& controller.Contains("IsWeatherActive && state.Kind == kind"),
+			"Independent weather scheduling must observe the same host-owned live state as the visual controller.");
+	}
+
+	internal static void SnowExposure()
+	{
+		var exposure = new GameSnowExposure(Vector3.Zero);
+		var a = new Vector3(
+			x: -64f,
+			y: -64f,
+			z: 100f
+		);
+		var b = new Vector3(
+			x: 64f,
+			y: -64f,
+			z: 200f
+		);
+		var c = new Vector3(
+			x: -64f,
+			y: 64f,
+			z: 100f
+		);
+		exposure.AddTriangle(
+			a: a,
+			b: b,
+			c: c
+		);
+		var sheltered = 31 * GameSnowExposure.Resolution + 31;
+		Check(MathF.Abs(exposure.Heights[sheltered] - 137.5f) < 0.001f,
+			"Exposure must follow a sloped rendered roof, not its flat physics bounds.");
+		var floorA = Vector3.One.WithZ(0f) * -1024f;
+		var floorB = floorA.WithX(1024f);
+		var floorC = Vector3.One.WithZ(0f) * 1024f;
+		var floorD = floorA.WithY(1024f);
+		exposure.AddTriangle(
+			a: floorA,
+			b: floorB,
+			c: floorC
+		);
+		exposure.AddTriangle(
+			a: floorA,
+			b: floorC,
+			c: floorD
+		);
+		Check(MathF.Abs(exposure.Heights[sheltered] - 137.5f) < 0.001f
+			&& exposure.Heights[40 * GameSnowExposure.Resolution + 40] == 0f,
+			"Ground below a roof must retain the roof exposure height while open ground stays exposed, regardless of triangle order.");
+		var before = exposure.Heights[sheltered];
+		exposure.AddTriangle(
+			a: a,
+			b: a,
+			c: a.WithZ(500f)
+		);
+		var far = Vector3.One * 10000f;
+		exposure.AddTriangle(
+			a: far,
+			b: far + Vector3.Forward,
+			c: far + Vector3.Left
+		);
+		Check(exposure.Heights[sheltered] == before && exposure.Heights[0] == 0f,
+			"Vertical, degenerate and out-of-region geometry must not corrupt local exposure samples.");
 	}
 
 	private static string ReadSource(string name)

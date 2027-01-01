@@ -6,6 +6,11 @@ public interface IGameEventAction
 	bool TryStart();
 }
 
+public interface IGameWeatherAction : IGameEventAction
+{
+	bool IsWeatherActive { get; }
+}
+
 /// <summary>Runtime action registration, separate from scheduling and the round manager.</summary>
 public static class GameEventActions
 {
@@ -19,12 +24,15 @@ public static class GameEventActions
 			[GameEventKind.Boss] = owner.GetOrAddComponent<GameBossEvent>(),
 			[GameEventKind.ThickFog] = owner.GetOrAddComponent<GameFog>(),
 			[GameEventKind.Rain] = new WeatherAction(weather, GameEventKind.Rain),
-			[GameEventKind.Wind] = new WeatherAction(weather, GameEventKind.Wind)
+			[GameEventKind.Wind] = new WeatherAction(weather, GameEventKind.Wind),
+			[GameEventKind.Snow] = new WeatherAction(weather, GameEventKind.Snow)
 		};
 	}
 
-	private sealed class WeatherAction(GameWeather weather, GameEventKind kind) : IGameEventAction
+	private sealed class WeatherAction(GameWeather weather, GameEventKind kind) : IGameWeatherAction
 	{
+		public bool IsWeatherActive => weather.IsValid() && weather.IsWeatherActiveFor(kind);
+
 		public bool TryStart()
 		{
 			return weather.TryStart(kind);

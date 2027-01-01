@@ -80,8 +80,8 @@ weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
 rarities. With the current defaults, Uncommon contains weapon airdrops with a
 30% chance per opportunity; Rare contains enemy dropships at 12.5%.
-Common splits its 57.5% weight equally between quiet, thick fog, rain and wind at
-14.375% each, before reservation filtering. Weapon airdrops use a separate rarity
+Common splits its 57.5% weight equally between quiet, thick fog, rain, wind and snow at
+11.5% each, before reservation filtering. Weapon airdrops use a separate rarity
 bucket so increasing their chance does not also increase enemy dropships.
 
 ### Fixed events and reserved times
@@ -161,14 +161,21 @@ start fog on the host, compare both fades, join during the plateau and fade-out,
 then verify expiry, round end, controller disable/re-enable, and controller
 removal restore ambient mist without restarting the event.
 
-### Ambient rain and wind
+### Ambient rain, wind and snow
 
-[GameWeather](../Code/game/events/GameWeather.cs) registers rain and wind through
+[GameWeather](../Code/game/events/GameWeather.cs) registers rain, wind and snow through
 the existing scheduler/action registry, without manager branches or physics
 changes. The host spawns one always-transmitted
 [GameWeatherState](../Code/game/events/GameWeatherState.cs) child containing kind,
-active state and event age. Rain and wind reject overlap with each other; native
-thick fog remains independent and can coexist. Each event lasts 90 seconds.
+active state and event age. At most one weather event may be active, including
+native thick fog; weather rejects overlap in either direction. Rain, wind and
+snow last 90 seconds; thick fog retains its existing 60-second lifecycle.
+
+Catalog definitions expose `IsWeather` (true only for fog, rain, wind and snow).
+Rain/wind/snow actions implement `IGameWeatherAction.IsWeatherActive` by reading
+the controller's active child, matching kind and unexpired clock. The separate weather-scheduling
+task owns manager capacity and independent scheduling; this visual implementation
+does not change schedule timing or add manager branches.
 
 [GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
 10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
@@ -185,16 +192,32 @@ Audio uses a local `SoundStream` with synthesized filtered noise (rain hiss or
 wind rush), whose volume follows the same event-age strength. It requires no
 third-party recordings. Visuals are local, unsaved and bounded; they are removed
 and the audio stream closed on expiry, round end, component disable or removal.
-Late joins derive current strength and puddle size from the replicated clock.
-Snow accumulation is not implemented: there is no native snow/wetness weather
-component or authored snow material set in this project, and snow needs separate
-surface-art validation rather than recoloring the arena and claiming accumulation.
+Late joins derive current strength, puddle size and snow coverage from the replicated clock.
+
+Snow adds at most 192 slow, drifting flakes and a quieter wind sound.
+[GameSnowSurface](../Code/game/events/GameSnowSurface.cs) adds a reversible
+[snow shader](../Assets/shaders/weather_snow.shader) pass to this map's ground,
+roads, paths, driveways, manholes and house models without replacing their materials.
+World-space granular patches grow over 60 seconds and melt over the final 20 seconds.
+Only upward-facing surfaces at the sky-exposed rendered height receive coating;
+vertical walls, undersides and sheltered lower surfaces are excluded. A 64-by-64
+height texture covers a 2,048-unit region around camera focus, built from the
+actual static model triangles (not simplified physics boxes), with at most 1,024
+triangles rasterized per frame and refreshed only after substantial camera movement.
+Exposure is approximate at 32-unit resolution, so edges and small overhangs are
+not exact. Other maps must explicitly add their static model paths to the selection.
+The coating uses local, non-colliding copies of the selected static model meshes
+with a depth-tested translucent shader; original materials and renderer passes
+are never modified. Snow does not create raised geometry, drifts, footprints,
+slippery surfaces or collision changes. Cleanup removes the overlays and releases
+the exposure texture.
 
 Run the test executable with `--filter weather`, `--filter event` and
 `--filter fog` separately (the runner accepts one name substring).
 These tests cover event distribution, presentation envelopes and source lifecycle/
 replication contracts, not actual multiplayer transport. In-game verification
-must check rain motion, visible puddles, wind wisps/audio, late join, expiry and
+must check rain motion, visible puddles, wind wisps/audio, snow on exposed ground
+and roofs, sheltered-surface exclusion, late join, expiry and
 round/controller teardown. Report missing visual or multiplayer validation
 explicitly rather than treating a successful build as rendered evidence.
 

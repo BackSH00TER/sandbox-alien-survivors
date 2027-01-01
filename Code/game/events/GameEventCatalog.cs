@@ -11,7 +11,8 @@ public enum GameEventKind
 	Boss = 3,
 	ThickFog = 4,
 	Rain = 5,
-	Wind = 6
+	Wind = 6,
+	Snow = 7
 }
 
 public interface IGameEventWorld
@@ -25,6 +26,7 @@ public sealed class GameEventDefinition
 	public string Label { get; init; }
 	public string Icon { get; init; }
 	public GameRarity Rarity { get; init; }
+	public bool IsWeather { get; init; }
 	public bool RandomEligible { get; init; } = true;
 	public string ArrivalMoment { get; init; }
 
@@ -85,6 +87,7 @@ public static class GameEventCatalog
 		new GameEventDefinition
 		{
 			Id = GameEventKind.ThickFog,
+			IsWeather = true,
 			Label = "Thick fog",
 			Icon = "foggy",
 			Rarity = GameRarity.Common,
@@ -94,6 +97,7 @@ public static class GameEventCatalog
 		new GameEventDefinition
 		{
 			Id = GameEventKind.Rain,
+			IsWeather = true,
 			Label = "Rain",
 			Icon = "rainy",
 			Rarity = GameRarity.Common,
@@ -103,11 +107,22 @@ public static class GameEventCatalog
 		new GameEventDefinition
 		{
 			Id = GameEventKind.Wind,
+			IsWeather = true,
 			Label = "Wind",
 			Icon = "air",
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Wind picked up",
 			TryStart = world => world.TryStartEvent(GameEventKind.Wind)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Snow,
+			IsWeather = true,
+			Label = "Snow",
+			Icon = "ac_unit",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Snow began falling",
+			TryStart = world => world.TryStartEvent(GameEventKind.Snow)
 		}
 	});
 

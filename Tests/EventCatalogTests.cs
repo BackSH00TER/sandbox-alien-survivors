@@ -15,6 +15,8 @@ internal static class EventCatalogTests
 			Check(!string.IsNullOrWhiteSpace(definition.Label) && !string.IsNullOrWhiteSpace(definition.Icon),
 				"Every event needs timeline metadata.");
 			Check(Enum.IsDefined(definition.Rarity), "Every event needs a known rarity.");
+			var weather = definition.Id is GameEventKind.ThickFog or GameEventKind.Rain or GameEventKind.Wind or GameEventKind.Snow;
+			Check(definition.IsWeather == weather, "Only fog, rain, wind and snow may be classified as weather for independent scheduling.");
 		}
 
 		var catalogFields = typeof(GameEventCatalog).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
@@ -48,17 +50,18 @@ internal static class EventCatalogTests
 				counts[definition.Id]++;
 			}
 		}
-		foreach (var kind in new[] { GameEventKind.None, GameEventKind.ThickFog, GameEventKind.Rain, GameEventKind.Wind })
+		foreach (var kind in new[] { GameEventKind.None, GameEventKind.ThickFog, GameEventKind.Rain, GameEventKind.Wind, GameEventKind.Snow })
 		{
-			Check(counts[kind] == 2875, "Quiet, fog, rain and wind must share the existing Common weight equally.");
+			Check(counts[kind] == 2300, "Quiet, fog, rain, wind and snow must share the existing Common weight equally.");
 		}
 		Check(counts[GameEventKind.Dropship] == 2500 && counts[GameEventKind.WeaponAirdrop] == 6000,
 			"Weapon airdrops must have a 30% chance without increasing the 12.5% enemy dropship chance.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.24999f).Id == GameEventKind.None, "The first quarter of Common stays quiet.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.25f).Id == GameEventKind.ThickFog, "The second quarter of Common selects fog.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.Rain, "The third quarter of Common selects rain.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.75f).Id == GameEventKind.Wind, "The final quarter of Common selects wind.");
-		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.Wind, "Wind supports the upper Common item endpoint.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.19999f).Id == GameEventKind.None, "The first fifth of Common stays quiet.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.2f).Id == GameEventKind.ThickFog, "The second fifth of Common selects fog.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.4f).Id == GameEventKind.Rain, "The third fifth of Common selects rain.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.6f).Id == GameEventKind.Wind, "The fourth fifth of Common selects wind.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.8f).Id == GameEventKind.Snow, "The final fifth of Common selects snow.");
+		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.Snow, "Snow supports the upper Common item endpoint.");
 		Check(Roll(rarityRoll: 0.57499f, itemRoll: 0f).Id == GameEventKind.None, "Common ends below 57.5%.");
 		Check(Roll(rarityRoll: 0.575f, itemRoll: 0f).Id == GameEventKind.WeaponAirdrop, "57.5% starts the weapon airdrop interval.");
 		Check(Roll(rarityRoll: 0.87499f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "Uncommon selects weapon airdrops throughout its 30% interval.");
@@ -103,7 +106,7 @@ internal static class EventCatalogTests
 				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the shared opening draw.");
 			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
 				"Fog must consume exactly rarity, item and delay rolls with shared opening timing.");
-			var recurringRolls = new Queue<float>(new[] { 0.57499f, 0.49999f, timeRoll });
+			var recurringRolls = new Queue<float>(new[] { 0.57499f, 0.39999f, timeRoll });
 			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.ThickFog
 				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
@@ -726,7 +729,7 @@ internal static class EventCatalogTests
 		public bool TryStartEvent(GameEventKind kind)
 		{
 			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog
-				or GameEventKind.Rain or GameEventKind.Wind,
+				or GameEventKind.Rain or GameEventKind.Wind or GameEventKind.Snow,
 				"Only executable event kinds may reach the world dispatcher.");
 			LastKind = kind;
 			Attempts++;

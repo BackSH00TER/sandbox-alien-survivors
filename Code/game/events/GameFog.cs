@@ -25,6 +25,17 @@ public sealed class GameFog : Component, IGameEventAction
 		{
 			return false;
 		}
+		var actions = GameEventActions.Create(GameObject);
+		var ambientActive = actions.Values.Any(action => action is IGameWeatherAction weatherAction && weatherAction.IsWeatherActive);
+		if (ambientActive)
+		{
+			if (!_overlapLogged)
+			{
+				Log.Warning("Another weather event is already active; the event scheduler will retry after it clears.");
+				_overlapLogged = true;
+			}
+			return false;
+		}
 		var weather = GetComponentInChildren<GameFogState>(includeDisabled: true);
 		if (weather.IsValid() && weather.WeatherActive && weather.WeatherClock < DurationSeconds)
 		{

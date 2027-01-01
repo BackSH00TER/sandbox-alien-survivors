@@ -1,6 +1,6 @@
 using System;
 
-/// <summary>Shared event-age presentation, including late joins and the drying tail.</summary>
+/// <summary>Shared event-age presentation, including late joins, drying and snow melt.</summary>
 public static class GameWeatherEnvelope
 {
 	public const float DurationSeconds = 90f;
@@ -29,6 +29,17 @@ public static class GameWeatherEnvelope
 		}
 
 		return MathF.Min(1f, age / 40f) * MathF.Min(1f, (DurationSeconds - age) / 15f);
+	}
+
+	public static float SnowCoverageAt(float age)
+	{
+		ValidateAge(age);
+		if (age <= 0f || age >= DurationSeconds)
+		{
+			return 0f;
+		}
+
+		return MathF.Min(1f, age / 60f) * MathF.Min(1f, (DurationSeconds - age) / 20f);
 	}
 
 	private static void ValidateAge(float age)
