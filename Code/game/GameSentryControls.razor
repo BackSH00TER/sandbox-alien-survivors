@@ -1,0 +1,63 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@if (_deployment.IsValid())
+	{
+		<div class="sentry-slot @(_deployment.HasKit ? "" : "empty")">
+			<GameButtonGlyph Action="DeploySentry" />
+			<div class="sentry-box">
+				<div class="sentry-type">
+					<div class="sentry-icon">precision_manufacturing</div>
+					<div class="sentry-label">SENTRY</div>
+				</div>
+				<div class="sentry-count">@(_deployment.HasKit ? 1 : 0)</div>
+			</div>
+			@if (_deployment.IsPlacing)
+			{
+				<div class="sentry-controls">
+					<div>SENTRY: @(_deployment.PlacementValid ? "READY" : "INVALID GROUND")</div>
+					<div><GameButtonGlyph class="sentry-key" Action="Use" /> confirm | <GameButtonGlyph class="sentry-key" Action="DeploySentry" /> cancel</div>
+					@if (!string.IsNullOrEmpty(_deployment.PlacementError))
+					{
+						<div>@_deployment.PlacementError</div>
+					}
+				</div>
+			}
+		</div>
+	}
+</root>
+
+@code
+{
+	private GameSentryDeployment _deployment;
+
+	public override void Tick()
+	{
+		base.Tick();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			_deployment = null;
+			return;
+		}
+
+		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => !player.IsProxy);
+		_deployment = player.IsValid() && !player.IsDead && !player.IsRoundOver
+			&& !GameDebugPanel.IsEnabled && !GamePauseMenu.IsOpen && !Game.IsPaused
+			? player.GetComponent<GameSentryDeployment>()
+			: null;
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(
+			value1: _deployment?.HasKit,
+			value2: _deployment?.IsPlacing,
+			value3: _deployment?.PlacementValid,
+			value4: _deployment?.PlacementError
+		);
+	}
+}

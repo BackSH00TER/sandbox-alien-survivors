@@ -10,6 +10,9 @@ public sealed class LobbyPlayerPose : Component
 {
 	[Sync(SyncFlags.FromHost)] public int Slot { get; set; }
 
+	/// <summary>World rotation of the player's lobby slot.</summary>
+	[Sync(SyncFlags.FromHost)] public Rotation Facing { get; set; } = Rotation.Identity;
+
 	private const float SwingSpeed = 6f;
 
 	private Model _model;
@@ -27,6 +30,15 @@ public sealed class LobbyPlayerPose : Component
 		public int Root { get; init; }
 		public int Tip { get; init; }
 		public List<int> Bones { get; init; }
+	}
+
+	protected override void OnStart()
+	{
+		// PlayerController clears its owner's root rotation when enabled, and only the owner can put it back.
+		if (!IsProxy)
+		{
+			WorldRotation = Facing;
+		}
 	}
 
 	/// <summary>

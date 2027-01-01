@@ -84,14 +84,41 @@ public sealed class GameWeaponProjectile : Component
 			return;
 		}
 
-		Spawn(
+		SpawnAlly(
 			shooter: shooter,
 			position: position,
 			direction: direction,
 			damage: weapon.Damage,
 			speed: weapon.ProjectileSpeed,
 			radius: weapon.ProjectileRadius,
-			range: weapon.Range,
+			range: weapon.Range
+		);
+	}
+
+	public static void SpawnAlly(
+		GameEntity shooter,
+		Vector3 position,
+		Vector3 direction,
+		float damage,
+		float speed,
+		float radius,
+		float range
+	)
+	{
+		if (!Networking.IsHost || !shooter.IsValid() || !shooter.Active || shooter.Health <= 0f)
+		{
+			Log.Error("Allied shots require a valid, active, living shooter on the host.");
+			return;
+		}
+
+		Spawn(
+			shooter: shooter,
+			position: position,
+			direction: direction,
+			damage: damage,
+			speed: speed,
+			radius: radius,
+			range: range,
 			convergeDistance: 0f
 		);
 	}
@@ -163,6 +190,14 @@ public sealed class GameWeaponProjectile : Component
 	{
 		var visual = new GameObject(GameObject, true, "Bullet Visual");
 		visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		if (!IsEnemyProjectile && EffectType == GameDamageType.Plasma)
+		{
+			PlasmaVisual.AttachBolt(visual);
+			_visual = visual;
+			UpdateVisualHeight();
+			return;
+		}
+
 		var renderer = visual.AddComponent<ModelRenderer>();
 		if (IsEnemyProjectile)
 		{
@@ -332,10 +367,10 @@ public sealed class GameWeaponProjectile : Component
 	{
 		if (IsEnemyProjectile)
 		{
-			return target is GamePlayer or GameSurvivor;
+			return target.CanBeTargetedByEnemies;
 		}
 
-		if (Shooter is GameSurvivor)
+		if (Shooter is not GamePlayer)
 		{
 			return target is GameEnemy;
 		}

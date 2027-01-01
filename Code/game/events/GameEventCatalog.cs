@@ -13,6 +13,12 @@ public enum GameEventKind
 	RescueSurvivor = 5
 }
 
+public enum GameEventCategory
+{
+	Gameplay,
+	Weather
+}
+
 public interface IGameEventWorld
 {
 	bool TryStartEvent(GameEventKind kind);
@@ -24,6 +30,7 @@ public sealed class GameEventDefinition
 	public string Label { get; init; }
 	public string Icon { get; init; }
 	public GameRarity Rarity { get; init; }
+	public bool IsWeather { get; init; }
 	public bool RandomEligible { get; init; } = true;
 	public string ArrivalMoment { get; init; }
 
@@ -84,6 +91,7 @@ public static class GameEventCatalog
 		new GameEventDefinition
 		{
 			Id = GameEventKind.ThickFog,
+			IsWeather = true,
 			Label = "Thick fog",
 			Icon = "foggy",
 			Rarity = GameRarity.Common,
@@ -103,12 +111,16 @@ public static class GameEventCatalog
 
 	[Sandbox.SkipHotload] private static readonly IReadOnlyDictionary<GameEventKind, GameEventDefinition> ById = AllEvents.ToDictionary(item => item.Id);
 	[Sandbox.SkipHotload]
-	private static readonly IReadOnlyDictionary<GameRarity, GameEventDefinition[]> RarityEvents = AllEvents
-		.Where(item => item.RandomEligible)
-		.GroupBy(item => item.Rarity)
+	private static readonly IReadOnlyDictionary<GameEventCategory, Dictionary<GameRarity, GameEventDefinition[]>> RarityEvents = Enum.GetValues<GameEventCategory>()
 		.ToDictionary(
-			keySelector: group => group.Key,
-			elementSelector: group => group.ToArray()
+			keySelector: category => category,
+			elementSelector: category => AllEvents
+				.Where(item => item.RandomEligible && (item.IsWeather == (category == GameEventCategory.Weather) || item.Id == GameEventKind.None))
+				.GroupBy(item => item.Rarity)
+				.ToDictionary(
+					keySelector: group => group.Key,
+					elementSelector: group => group.ToArray()
+				)
 		);
 
 	static GameEventCatalog()
@@ -134,20 +146,31 @@ public static class GameEventCatalog
 		return definition;
 	}
 
-	public static GameEventDefinition Roll(IReadOnlyList<RarityBucket> rarities, Func<float> random)
+	public static GameEventDefinition Roll(
+		IReadOnlyList<RarityBucket> rarities,
+		Func<float> random,
+		GameEventCategory category = GameEventCategory.Gameplay
+	)
 	{
 		ArgumentNullException.ThrowIfNull(random);
-		var eligible = EligibleRarities(rarities);
+		var eligible = EligibleRarities(rarities: rarities, category: category);
 		return RarityDraw.Pick(
 			buckets: eligible,
-			getCandidates: rarity => RarityEvents[rarity],
+			getCandidates: rarity => RarityEvents[category][rarity],
 			random: random
 		);
 	}
 
-	internal static RarityBucket[] EligibleRarities(IReadOnlyList<RarityBucket> rarities)
+	internal static RarityBucket[] EligibleRarities(
+		IReadOnlyList<RarityBucket> rarities,
+		GameEventCategory category = GameEventCategory.Gameplay
+	)
 	{
 		ArgumentNullException.ThrowIfNull(rarities);
+		if (!Enum.IsDefined(category))
+		{
+			throw new ArgumentOutOfRangeException(nameof(category));
+		}
 		if (rarities.Any(bucket => bucket == null)
 			|| rarities.Select(bucket => bucket.Id).Distinct().Count() != rarities.Count)
 		{
@@ -155,7 +178,7 @@ public static class GameEventCatalog
 		}
 
 		// Removing unpopulated buckets redistributes their weight without rerolling.
-		var eligible = rarities.Where(bucket => bucket.Chance > 0f && RarityEvents.ContainsKey(bucket.Id)).ToArray();
+		var eligible = rarities.Where(bucket => bucket.Chance > 0f && RarityEvents[category].ContainsKey(bucket.Id)).ToArray();
 		if (eligible.Length == 0)
 		{
 			throw new ArgumentException("Event slots need a positive weight for at least one populated rarity.", nameof(rarities));
@@ -238,6 +261,27 @@ public sealed class GameEventSchedule
 		}
 	}
 
+	public static IReadOnlyList<GameEventSlot> DefaultWeatherSlots
+	{
+		get
+		{
+			return Array.AsReadOnly(new[]
+			{
+				new GameEventSlot
+				{
+					FirstRollSeconds = 0f,
+					MinimumDelaySeconds = MinimumIntervalSeconds,
+					MaximumDelaySeconds = MaximumIntervalSeconds,
+					RepeatAfterDelay = true,
+					Rarities = Array.AsReadOnly(new[]
+					{
+						new RarityBucket(id: GameRarity.Common, chance: 1f)
+					})
+				}
+			});
+		}
+	}
+
 	private sealed class SlotState
 	{
 		public GameEventSlot Definition { get; init; }
@@ -248,17 +292,26 @@ public sealed class GameEventSchedule
 	private readonly List<SlotState> _slots = new();
 	private readonly List<GameFixedEvent> _fixedEvents = new();
 	private bool _fixedEventsScheduled;
+	public GameEventCategory Category { get; }
 	public float NextRollSeconds => _slots.Count == 0 ? float.PositiveInfinity : _slots.Min(slot => slot.NextRollSeconds);
 	public IReadOnlyList<float> SlotRollSeconds => _slots.Select(slot => slot.NextRollSeconds).ToArray();
 
 	public GameEventSchedule(
 		IReadOnlyList<GameEventSlot> slots = null,
-		IReadOnlyList<GameFixedEvent> fixedEvents = null
+		IReadOnlyList<GameFixedEvent> fixedEvents = null,
+		GameEventCategory category = GameEventCategory.Gameplay
 	)
 	{
-		foreach (var fixedEvent in fixedEvents ?? DefaultFixedEvents)
+		if (!Enum.IsDefined(category))
+		{
+			throw new ArgumentOutOfRangeException(nameof(category));
+		}
+		Category = category;
+		var categoryFixedEvents = DefaultFixedEvents.Where(item => GameEventCatalog.Get(item.Kind).IsWeather == (category == GameEventCategory.Weather));
+		foreach (var fixedEvent in fixedEvents ?? categoryFixedEvents.ToArray())
 		{
 			if (fixedEvent == null || !Enum.IsDefined(fixedEvent.Kind) || fixedEvent.Kind == GameEventKind.None
+				|| GameEventCatalog.Get(fixedEvent.Kind).IsWeather != (category == GameEventCategory.Weather)
 				|| !float.IsFinite(fixedEvent.StartAtSeconds) || fixedEvent.StartAtSeconds < 0f
 				|| !float.IsFinite(fixedEvent.PaddingBeforeSeconds) || fixedEvent.PaddingBeforeSeconds < 0f
 				|| !float.IsFinite(fixedEvent.PaddingAfterSeconds) || fixedEvent.PaddingAfterSeconds < 0f
@@ -278,7 +331,8 @@ public sealed class GameEventSchedule
 			_fixedEvents.Add(fixedEvent);
 		}
 
-		foreach (var slot in slots ?? DefaultSlots)
+		var categorySlots = category == GameEventCategory.Weather ? DefaultWeatherSlots : DefaultSlots;
+		foreach (var slot in slots ?? categorySlots)
 		{
 			if (slot == null || !float.IsFinite(slot.FirstRollSeconds) || slot.FirstRollSeconds < 0f
 				|| !float.IsFinite(slot.MinimumDelaySeconds) || slot.MinimumDelaySeconds < 0f
@@ -297,7 +351,7 @@ public sealed class GameEventSchedule
 			}
 
 			// Active rounds retain a snapshot even when callers edit their configuration lists.
-			var rarities = GameEventCatalog.EligibleRarities(slot.Rarities);
+			var rarities = GameEventCatalog.EligibleRarities(rarities: slot.Rarities, category: category);
 			_slots.Add(new SlotState
 			{
 				Definition = slot,
@@ -369,7 +423,11 @@ public sealed class GameEventSchedule
 				break;
 			}
 
-			var definition = GameEventCatalog.Roll(rarities: next.Rarities, random: random);
+			var definition = GameEventCatalog.Roll(
+				rarities: next.Rarities,
+				random: random,
+				category: Category
+			);
 			var seconds = next.NextRollSeconds;
 			if (definition.Id != GameEventKind.None || next.Definition.RepeatAfterDelay)
 			{

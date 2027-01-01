@@ -33,6 +33,12 @@ public static class GameShotModifiers
 		return BaseCritDamage + bonus;
 	}
 
+	public static float SplashDamageMultiplier(Func<GameModifier, int> stacks)
+	{
+		var bonus = ModifierCatalog.Bonus(GameModifier.SplashDamage, stacks);
+		return BaseSplashDamageMultiplier + bonus;
+	}
+
 	public static bool Roll(float chance, Func<float> random)
 	{
 		if (!float.IsFinite(chance) || chance < 0f || chance > 1f)
@@ -93,7 +99,7 @@ public static class GameShotModifiers
 	{
 		var splashChance = Chance(GameModifier.SplashChance, stacks);
 		var splash = Roll(splashChance, random);
-		var splashBonus = ModifierCatalog.Bonus(GameModifier.SplashDamage, stacks);
+		var splashDamageMultiplier = SplashDamageMultiplier(stacks);
 		var pierceChance = Chance(GameModifier.PierceChance, stacks);
 		var piercing = Roll(pierceChance, random);
 		var extraTargets = ModifierCatalog.Bonus(GameModifier.PierceTargets, stacks);
@@ -105,7 +111,7 @@ public static class GameShotModifiers
 		{
 			CriticalDamageMultiplier = critical ? critDamage : 1f,
 			Splash = splash,
-			SplashDamageMultiplier = BaseSplashDamageMultiplier + splashBonus,
+			SplashDamageMultiplier = splashDamageMultiplier,
 			AdditionalTargets = piercing ? 1 + (int)extraTargets : 0,
 			SlowDuration = slowDuration
 		};

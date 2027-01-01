@@ -30,11 +30,16 @@ public abstract class GameEntity : Component
 	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block a fire hit.")] public int FireArmorCost { get; set; } = 1;
 	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block an ice hit.")] public int IceArmorCost { get; set; } = 1;
 	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block an electric hit.")] public int ElectricArmorCost { get; set; } = 1;
+	[Property, Group("Armor"), Range(1, int.MaxValue), Description("Armor needed to fully block a plasma hit.")] public int PlasmaArmorCost { get; set; } = 1;
 	[Property, Group("Armor"), Description("When armor cannot cover the full hit cost, the unprotected fraction damages health. If disabled, any remaining armor blocks the full hit.")] public bool ArmorDamageOverflow { get; set; } = true;
 	[Property, Group("Debug"), Sync(SyncFlags.FromHost)] public bool ShowAttackHitboxes { get; set; } = true;
 	public virtual bool CanTakeDamage => true;
+	public virtual bool CanBeTargetedByEnemies => false;
+	public virtual float EnemyTargetRadius => 20f;
 	[Sync(SyncFlags.FromHost)] public NetDictionary<GameDamageType, int> EffectStacks { get; private set; } = new();
 	private readonly TimedDamageEffects<GameEntity> _damageEffects = new();
+	private readonly PlasmaInstability _plasmaInstability = new();
+	[Sync(SyncFlags.FromHost)] public int PlasmaCharges { get; private set; }
 	private readonly Dictionary<GameDamageType, float> _nextSpreadTimes = new();
 	private GameManager _roundManager;
 
@@ -81,6 +86,10 @@ public abstract class GameEntity : Component
 	{
 		var blood = GameObject.GetOrAddComponent<GameBloodiedModel>();
 		blood.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		if (this is GameEnemy enemy)
+		{
+			PlasmaVisual.AttachCharges(enemy);
+		}
 		if (Networking.IsHost)
 		{
 			Health = MaxHealth;
@@ -135,6 +144,11 @@ public abstract class GameEntity : Component
 			return;
 		}
 
+		if (!bypassArmor && TryAbsorbIncomingHit())
+		{
+			return;
+		}
+
 		float healthDamage = amount;
 		if (Armor > 0 && !bypassArmor)
 		{
@@ -145,6 +159,7 @@ public abstract class GameEntity : Component
 				GameDamageType.Fire => FireArmorCost,
 				GameDamageType.Ice => IceArmorCost,
 				GameDamageType.Electricity => ElectricArmorCost,
+				GameDamageType.Plasma => PlasmaArmorCost,
 				_ => 1
 			};
 			if (armorCost <= 0)
@@ -184,6 +199,12 @@ public abstract class GameEntity : Component
 			ClearDamageEffects();
 			OnHealthDepleted();
 		}
+	}
+
+	/// <summary>Host-only interception of a validated, damage-eligible hit before armor.</summary>
+	protected virtual bool TryAbsorbIncomingHit()
+	{
+		return false;
 	}
 
 	/// <summary>Called on the host when damage gets through armor and removes health.</summary>
@@ -233,6 +254,16 @@ public abstract class GameEntity : Component
 			return;
 		}
 
+		if (settings.HasInstability)
+		{
+			ApplyPlasmaInstability(
+				enemy: enemy,
+				settings: settings,
+				attacker: attacker
+			);
+			return;
+		}
+
 		if (settings.IsInstant)
 		{
 			ApplyInstantDamageEffect(
@@ -250,6 +281,46 @@ public abstract class GameEntity : Component
 
 		_damageEffects.Apply(settings, attacker, Time.Now);
 		SyncEffectStacks();
+	}
+
+	private void ApplyPlasmaInstability(
+		GameEnemy enemy,
+		DamageEffectSettings settings,
+		GameEntity attacker
+	)
+	{
+		enemy.TakeDamage(
+			amount: settings.InstantDamage,
+			type: GameDamageType.Plasma,
+			attacker: attacker
+		);
+		if (!enemy.CanReceiveEffectDamage || !attacker.IsValid())
+		{
+			return;
+		}
+
+		var ruptured = _plasmaInstability.Apply(settings: settings, now: Time.Now);
+		PlasmaCharges = _plasmaInstability.Count;
+		if (!ruptured)
+		{
+			return;
+		}
+
+		// Broadcast through the attacker before a lethal rupture removes its target.
+		var rupturePosition = enemy.WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		attacker.ShowPlasmaRupture(rupturePosition);
+		enemy.TakeDamage(
+			amount: settings.RuptureDamage,
+			type: GameDamageType.Plasma,
+			attacker: attacker
+		);
+	}
+
+	[Rpc.Broadcast(NetFlags.HostOnly)]
+	private void ShowPlasmaRupture(Vector3 position)
+	{
+		PlasmaVisual.SpawnRupture(scene: Scene, position: position);
+		GameSounds.Play(path: GameSounds.PlasmaRupture, position: position);
 	}
 
 	private void ApplyInstantDamageEffect(
@@ -299,7 +370,10 @@ public abstract class GameEntity : Component
 		{
 			// Broadcast the arc through the attacker so a lethal hit cannot remove its RPC sender.
 			var arcEnd = enemy.WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight;
-			attacker.ShowShockArc(arcStart, arcEnd);
+			if (settings.Type == GameDamageType.Electricity)
+			{
+				attacker.ShowShockArc(arcStart, arcEnd);
+			}
 			arcStart = arcEnd;
 			enemy.TakeDamage(
 				amount: damage,
@@ -481,10 +555,12 @@ public abstract class GameEntity : Component
 	private void ClearDamageEffects()
 	{
 		_damageEffects.Clear();
+		_plasmaInstability.Clear();
 		_nextSpreadTimes.Clear();
 		if (Networking.IsHost)
 		{
 			EffectStacks.Clear();
+			PlasmaCharges = 0;
 		}
 	}
 
@@ -685,6 +761,19 @@ public abstract class GameEntity : Component
 	protected override void OnUpdate()
 	{
 		UpdateDamageEffects(allowSpread: true);
+		if (Networking.IsHost && _plasmaInstability.Count > 0)
+		{
+			if (!Active || Health <= 0f || !IsDamageRoundInProgress)
+			{
+				_plasmaInstability.Clear();
+			}
+			else
+			{
+				_plasmaInstability.Advance(Time.Now);
+			}
+
+			PlasmaCharges = _plasmaInstability.Count;
+		}
 		if (_originalMaterials.Count == 0)
 		{
 			return;

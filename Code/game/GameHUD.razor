@@ -21,15 +21,26 @@
 	@if (LocalPlayer.IsValid())
 	{
 		<GameModifierInventory />
-
-		<div class="armor">Armor: @LocalPlayer.Armor</div>
 		<GameGrenadeHud Player=@LocalPlayer />
-		<div class="reroll-dice">Reroll Dice: @LocalPlayer.RerollDice</div>
+		@if (LocalPlayer.HasForceField && !LocalPlayer.IsDead && !LocalPlayer.IsRoundOver)
+		{
+			<div class="force-field">
+				<span>ALIEN FORCE FIELD</span>
+				<span>@(LocalPlayer.ForceFieldHits > 0
+					? $"{LocalPlayer.ForceFieldHits} / {LocalPlayer.ForceFieldCapacity} HITS"
+					: $"RECHARGING {LocalPlayer.ForceFieldRechargeRemaining:0.0}s")</span>
+			</div>
+		}
 
 		<div class="experience">
-			<div class="fill"
-				 style="width: @(ExperiencePercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
-			<div class="label">Lv @LocalPlayer.Level</div>
+			<div class="level">
+				<div class="level-label">LV</div>
+				<div class="level-number">@LocalPlayer.Level</div>
+			</div>
+			<div class="track">
+				<div class="fill"
+					 style="width: @(ExperiencePercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+			</div>
 		</div>
 
 		<GamePickupPrompt />
@@ -150,13 +161,13 @@
 			value2: player,
 			value3: player?.Level,
 			value4: ExperiencePercent,
-			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard, player?.Armor),
+			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard, player?.HasForceField,
+				player?.ForceFieldHits, player?.ForceFieldCapacity, player?.ForceFieldRechargeRemaining),
 			value6: System.HashCode.Combine(
 				value1: player?.EffectiveAttackInterval,
 				value2: player?.EffectiveAttackRange,
 				value3: player?.EquippedWeapon,
-				value4: player?.EquippedWeapon?.BulletsPerShot,
-				value5: player?.RerollDice
+				value4: player?.EquippedWeapon?.BulletsPerShot
 			),
 			value7: (ShowCustomCursor, _isHoveringModifier, ControllerInput.IsInUse),
 			value8: ShowCustomCursor ? _cursorPosition : Vector2.Zero

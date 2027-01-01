@@ -1,5 +1,114 @@
 # Crate map coverage
 
+## Replaced weapon pickups
+
+Picking up a different weapon with **Use** equips it and leaves exactly one
+real pickup of the previous valid weapon at the grounded pickup location.
+Teammates can collect it immediately through the same interaction. This also
+includes the starting pistol; an unarmed player creates no drop. Identical
+weapon resources are left unclaimed and do not show an interaction prompt.
+Invalid, inactive, out-of-range and already-claimed pickups do not replace
+equipment or generate drops.
+
+The replacing player must leave the dropped weapon's 72-unit interaction
+range once before collecting it themselves. There is no inventory or weapon
+switching system. Weapon resources transfer unchanged; modifiers remain with
+each player, as before. Custom weapon overrides retain their resource and
+authored world model; weapons without an authored model use catalog prototype
+geometry. Replacement-only fallback loot is excluded from crate rolls, so
+crate probabilities are unchanged.
+
+Only the host creates/claims drops. A failed drop spawn aborts the replacement
+without consuming the new pickup. Drops retain ordinary network spawning,
+45-second expiry, blinking and scene/round cleanup. Dropped weapon identity
+and self-repickup protection are host-synced.
+
+For native regression checks, create an empty editor scene named
+`Trello166 Weapon Replacement`, start play as host, then run
+`Tests\Native\WeaponReplacementChecks.cs` with `run_csharp`. It uses real
+player prefabs, production equip/spawn methods and native ground traces, and
+cleans up its test objects. Two local prefabs are not proof of remote-client
+replication, late join or host migration.
+
+## Deployable sentry kits
+
+Supply crates can now drop a **Rare Sentry Kit** through the existing catalog,
+magnet, contact collection and single-claim pickup path. Weapon crates remain
+weapon-only. One kit can be carried; a full slot leaves further kits unclaimed
+for teammates. No new asset, weapon variant, alien gadget or healing station is
+included.
+Collection uses the shared pickup notification and shows `+1 Sentry`.
+For testing without changing drop rates, open the debug panel with **B** and
+click **GRANT SENTRY KIT**. It grants one kit through the host's normal inventory
+path and is disabled while already carrying one. Close the panel before placing.
+
+The **DeploySentry** action (default T / controller right-stick click) toggles a
+placement preview, including while modifier choices are on screen. R / controller
+X stays available for modifier rerolls and does not affect placement while choices
+are pending. Outside modifier choices, the existing Reload action remains a
+placement toggle for backwards compatibility.
+Aim the cursor at the ground; green means locally valid, red means invalid.
+With a controller, right-stick aim places the preview 144 units ahead, independent
+of the equipped weapon's range; the prompts show the active device's bindings.
+The bottom-right equipment row shows a sentry slot beside the grenades, with its
+placement binding and a carried-kit count of 0 or 1. While placing, status and
+confirm/cancel prompts appear above the slot.
+**Use** (default F / controller Y) confirms. Normal weapon pickup remains Use
+outside placement. Auto-fire and weapon pickup are suppressed while placing.
+Use T / controller right-stick click to cancel; Reload also cancels when no
+modifier choices are pending. Placement is unavailable in the
+debug panel, while paused, or while the pause menu is open in a multiplayer round.
+The host recomputes ground, footprint support, reach, line of sight and
+clearance; preview color is not authority. Rejected placement retains the kit
+and displays an error. Replayed requests cannot reuse a kit or consume a newly
+collected kit because requests carry the host-issued kit revision.
+
+Defaults, intentionally small and tunable in `GameSentry`:
+
+- 300 health, 30 operational seconds, 600-unit firing range.
+- A cyan health bar above each sentry shows its current/max health using the
+  shared target-health UI. It follows damage and disappears on destruction or expiry.
+- One 10-damage physical projectile every 0.25 seconds, speed 1200, radius 2.
+- Nearest living, damageable enemy in line of sight; selection refreshes at 4 Hz.
+- Placement 64–240 horizontal units from the player, at most 48 units above or
+  below them, ground normal Z >= 0.9, a 40-unit-square supported footprint with
+  at most 6 units of corner-height variation, and 48 units of overhead clearance.
+- The sentry is host-owned, stationary and mortal; its bullets cannot damage teammates.
+  Damage destruction leaves a small shared explosion: 40 explosive damage in a
+  100-unit radius after a 0.1-second warning, respecting walls and normal armor.
+  This neutral blast can hurt enemies, players (including the deployer), and
+  other damageable allies. Keep clear of a failing turret.
+  Timer expiry, round cleanup and disconnect removal do not explode.
+  Expiry/destruction grants no extra loot, XP or kit refund. Enemy deaths retain
+  their normal rewards.
+- Round end and deployer disconnect remove deployed sentries. Deployer death
+  alone does not remove one before its timer expires. Unused carried kits are
+  not restored on rejoin. There is no sentry salvage or repair mechanic.
+
+Rare contains frag grenades, sticky grenades and sentry kits, equally likely.
+Empty Epic/Legendary buckets redistribute
+their weights: before the contextual flare roll, effective supply chances are
+health 8/17, armor 3/17, reroll dice 3/17 and 1/17 for each Rare item. The configured
+40/30/15/10/5 rarity weights and flare priority are unchanged.
+
+Enemy pursuit, spacing, melee and enemy projectile eligibility now use the
+shared `GameEntity.CanBeTargetedByEnemies` / `EnemyTargetRadius` opt-in rather
+than requiring every target to have a player movement controller. Bosses keep
+their player-only stun and use normal melee against a sentry. Autonomous allies
+share `GameAlliedCombat` visibility/selection and the ordinary projectile
+simulation through `SpawnAlly`; ally bullets damage only enemies and exclude
+the shared player/allied collision tag. Enemy death blasts can damage sentries;
+player grenades retain their enemy/crate/dropship-only damage mask.
+Shooting eligibility is separate from enemy targetability: a valid, active,
+living host-owned ally can fire even if configured immortal. Its typed caller
+must enforce recruitment and death rules. Shared target selection measures 3D
+range by default (sentries); callers needing the existing companion XY contract
+can explicitly request `horizontalRange: true` without changing line-of-sight
+geometry. All allied physics shapes must use the shared player collision tag.
+This PR is independent of the unmerged rescue-survivor work; integration must
+adapt that feature to this opt-in and shared attack path, not add another
+parallel faction system.
+
 ## Shared navigation
 
 This implementation uses the enabled/baked gameplay navmesh and house/

@@ -10,6 +10,7 @@
     <Error Condition="!Exists('$(EngineDirectory)\bin\managed\Sandbox.System.dll')" Text="Set FACEPUNCH_ENGINE or pass -p:EngineDirectory to your s&amp;box installation." />
   </Target>
   <ItemGroup>
+    <None Include="..\Code\game\GameSentryDeployment.cs;..\Code\game\GameSentryControls.razor;..\Code\game\GameGrenadeHud.razor;..\Code\game\GameHUD.razor;..\Code\game\GameSentry.cs;..\Code\game\GamePlayer.cs;..\Code\game\GameDebugPanel.razor;..\Code\game\GameDebugTools.cs" Link="SentrySources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="Native\**\*.cs" />
     <None Include="..\Code\game\GameTargetHealthbars.razor;..\Code\game\GameHealthbar.razor;..\Code\game\GamePlayerHealthbar.razor;..\Code\game\GameHUD.razor;..\Code\game\GameEntity.cs;..\Code\game\enemies\GameEnemy.cs;..\Code\game\events\GameDropship.cs;..\Code\game\events\GameWeaponAirdrop.cs" Link="HealthbarSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\prefabs\game_enemy*.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -17,11 +18,13 @@
     <None Include="..\Assets\prefabs\*player.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game.scene" Link="EnemyPrefabs\game.scene" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameWeaponProjectile.cs" Link="ProjectileSources\GameWeaponProjectile.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameSurvivor.cs" Link="ProjectileSources\GameSurvivor.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GamePlayer.cs" Link="ProjectileSources\GamePlayer.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameEntity.cs" Link="ProjectileSources\GameEntity.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameCrateSpawner.cs" Link="CrateSpawning\GameCrateSpawner.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game_scene_data\navmesh\baked.navdata" Link="EnemyPrefabs\game_scene_data\navmesh\baked.navdata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
+    <Compile Include="..\Code\game\PlasmaInstability.cs" Link="PlasmaInstability.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
     <Compile Include="..\Code\game\BloodSplatterRules.cs" Link="BloodSplatterRules.cs" />
@@ -36,6 +39,8 @@
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
     <Compile Include="..\Code\game\SurvivorFormation.cs" Link="SurvivorFormation.cs" />
+    <Compile Include="..\Code\game\SentryRules.cs" Link="SentryRules.cs" />
+    <Compile Include="..\Code\game\ForceFieldRules.cs" Link="ForceFieldRules.cs" />
     <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />
     <None Include="..\ProjectSettings\Input.config" Link="Input.config" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />
@@ -48,6 +53,7 @@
     <Compile Include="..\Code\game\GameRarity.cs" Link="GameRarity.cs" />
     <Compile Include="..\Code\game\GameModifier.cs" Link="GameModifier.cs" />
     <Compile Include="..\Code\game\GameShotModifiers.cs" Link="GameShotModifiers.cs" />
+    <Compile Include="..\Code\game\ModifierStatPreview.cs" Link="ModifierStatPreview.cs" />
     <Compile Include="..\Code\game\GameTimelineEvent.cs" Link="GameTimelineEvent.cs" />
     <None Include="..\Code\game\events\GameFog.cs" Link="FogSources\GameFog.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\events\GameFogState.cs" Link="FogSources\GameFogState.cs" CopyToOutputDirectory="PreserveNewest" />

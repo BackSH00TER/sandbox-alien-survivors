@@ -84,6 +84,12 @@ internal static class GameDebugTools
 		}
 	}
 
+	public static void GiveSentryKit(GamePlayer player)
+	{
+		ILootCollector collector = player;
+		collector.AddSentryKit();
+	}
+
 	public static void SpawnCrate(GamePlayer player)
 	{
 		if (!TryGetSpawnPosition(player, out var position))

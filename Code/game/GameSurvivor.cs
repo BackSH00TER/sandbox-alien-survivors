@@ -17,6 +17,8 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 	public bool IsRecruited => LeaderSteamId != 0;
 	public bool IsDead => Health <= 0f;
 	public override bool CanTakeDamage => IsRecruited && CanDie && !IsDead;
+	public override bool CanBeTargetedByEnemies => CanTakeDamage;
+	public override float EnemyTargetRadius => Controller.BodyRadius;
 	private NavMeshAgent _navigation;
 	private GamePlayerHeldWeaponModel _heldWeapon;
 	private GameEnemy _target;
@@ -88,9 +90,13 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 	protected override void OnStart()
 	{
 		base.OnStart();
+		GameObject.Tags.Add(PlayerCollisionTag);
 		GameObject.Tags.Add(SurvivorCollisionTag);
+		Controller.Renderer.GameObject.Tags.Add(PlayerCollisionTag);
 		Controller.Renderer.GameObject.Tags.Add(SurvivorCollisionTag);
-		if (!AddCollisionTag(Controller.Body, SurvivorCollisionTag))
+		var hasAlliedCollisionTag = AddCollisionTag(Controller.Body, PlayerCollisionTag);
+		var hasSurvivorCollisionTag = AddCollisionTag(Controller.Body, SurvivorCollisionTag);
+		if (!hasAlliedCollisionTag || !hasSurvivorCollisionTag)
 		{
 			Log.Error("Survivors require physics shapes to assign their allied collision tag.");
 		}
@@ -313,33 +319,11 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 
 	private void SelectTarget()
 	{
-		_target = null;
-		var closest = EquippedWeapon.Range * EquippedWeapon.Range;
-		foreach (var enemy in Scene.GetAllComponents<GameEnemy>())
-		{
-			if (!enemy.Active || !enemy.CanTakeDamage || enemy.Health <= 0f)
-			{
-				continue;
-			}
-
-			var distance = (enemy.WorldPosition - WorldPosition).WithZ(0f).LengthSquared;
-			if (distance < closest && HasClearShot(enemy))
-			{
-				closest = distance;
-				_target = enemy;
-			}
-		}
-	}
-
-	private bool HasClearShot(GameEnemy enemy)
-	{
-		var height = Vector3.Up * GameWeaponProjectile.CollisionHeight;
-		var trace = Scene.Trace.FromTo(WorldPosition + height, enemy.WorldPosition + height)
-			.WithoutTags(PlayerCollisionTag, SurvivorCollisionTag)
-			.IgnoreGameObjectHierarchy(GameObject)
-			.Run();
-		return !trace.StartedSolid && (!trace.Hit
-			|| (trace.GameObject.IsValid() && trace.GameObject.GetComponentInParent<GameEnemy>() == enemy));
+		_target = GameAlliedCombat.FindTarget(
+			ally: this,
+			range: EquippedWeapon.Range,
+			horizontalRange: true
+		);
 	}
 
 	private void UpdateWeapon()
@@ -357,7 +341,8 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 
 		var forward = offset.Normal;
 		Controller.EyeAngles = Rotation.LookAt(forward).Angles();
-		if (Time.Now < _nextShot || !HasClearShot(_target) || !_heldWeapon.TryGetMuzzlePosition(out var muzzle))
+		if (Time.Now < _nextShot || !GameAlliedCombat.HasClearShot(ally: this, enemy: _target)
+			|| !_heldWeapon.TryGetMuzzlePosition(out var muzzle))
 		{
 			return;
 		}

@@ -98,7 +98,7 @@ internal static class ControllerNavigationTests
 			elementSelector: action => action.GetProperty("GamepadCode").GetString()
 		);
 		// Actions the game reads. The rest of the config is unused engine defaults.
-		var used = new[] { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuConfirm", "RerollModifiers", "Use", "SlotPrev", "SlotNext" };
+		var used = new[] { "MenuUp", "MenuDown", "MenuLeft", "MenuRight", "MenuConfirm", "RerollModifiers", "DeploySentry", "Use", "SlotPrev", "SlotNext" };
 		foreach (var name in used)
 		{
 			Check(bindings[name] != "None", $"{name} needs a controller button.");
@@ -108,6 +108,13 @@ internal static class ControllerNavigationTests
 		var slots = Enumerable.Range(1, 8).Select(slot => $"Slot{slot}");
 		var pressed = used.Concat(slots).Select(name => bindings[name]).Where(code => code != "None").ToList();
 		Check(pressed.Distinct().Count() == pressed.Count, "Two controller actions share a button.");
+		var keyboard = config.RootElement.GetProperty("Actions").EnumerateArray().ToDictionary(
+			keySelector: action => action.GetProperty("Name").GetString(),
+			elementSelector: action => action.GetProperty("KeyboardCode").GetString()
+		);
+		Check(!string.IsNullOrEmpty(keyboard["DeploySentry"])
+			&& !string.Equals(keyboard["DeploySentry"], keyboard["RerollModifiers"], StringComparison.OrdinalIgnoreCase),
+			"Sentry placement needs a keyboard binding distinct from modifier reroll.");
 	}
 
 	private static Rect Button(float x, float y)

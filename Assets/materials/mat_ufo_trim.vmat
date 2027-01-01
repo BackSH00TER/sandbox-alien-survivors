@@ -3,10 +3,10 @@ Layer0
 {
 	shader "shaders/complex.shader_c"
 
-	TextureColor "[0.090000 0.110000 0.140000 0.000000]"
+	TextureColor "[0.160000 0.130000 0.260000 0.000000]"
 	TextureAmbientOcclusion "materials/default/default_ao.tga"
 	TextureNormal "materials/default/default_normal.tga"
 	TextureRoughness "[0.300000 0.300000 0.300000 0.000000]"
 	F_METALNESS_TEXTURE 0
-	g_flMetalness "0.8"
+	g_flMetalness "0.400"
 }

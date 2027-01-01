@@ -25,7 +25,8 @@ snapshot-only, so clients never receive later changes to them.
 
 When the host leaves cleanly, the engine makes a client the new host. Its
 `GameManager` rebuilds the host-only schedule and event actions, then resumes from
-`GameRoundState.SlotRollSeconds`, so past events and consumed rolls do not repeat.
+`GameRoundState.SlotRollSeconds` and `WeatherSlotRollSeconds`, so past events and
+consumed rolls do not repeat in either schedule.
 The boss passes to the new host; regular enemies are destroyed and respawn at the
 normal rate. If the host crashes, the engine ends the session for everyone.
 
@@ -76,11 +77,13 @@ Every random slot draws a rarity using the shared `RarityDraw`, then an equally 
 event in that rarity. Slots have independent timing and rarity weights, so an
 early slot can use different rarities from a later or recurring slot.
 
-The current configuration lives in `GameEventSchedule.DefaultSlots`:
+Gameplay configuration lives in `GameEventSchedule.DefaultSlots`; weather uses
+`DefaultWeatherSlots` and a separate scheduler instance:
 
 | Slot | First roll | Event delay after roll | Repeat behavior | Rarity weights |
 | --- | --- | --- | --- | --- |
-| Random events | Round start | 90–180 seconds | Roll again at the sampled timestamp | Common 57.5%, Uncommon 30%, Rare 12.5% |
+| Gameplay events | Round start | 90–180 seconds | Roll again at the sampled timestamp | Common 57.5%, Uncommon 30%, Rare 12.5% |
+| Weather | Round start | 90–180 seconds | Roll again at the sampled timestamp | Common 100% |
 
 The first opportunity is 1.5–3 minutes into the round. Each following opportunity
 is a fresh uniform 90–180 seconds after the previous planned opportunity,
@@ -88,10 +91,14 @@ including quiet and reserved outcomes. This avoids independent window offsets
 that could bunch normal arrivals together. Quiet outcomes, boss reservations,
 and failed-start retries can still make actual event gaps differ from that range.
 
-Common contains an explicit quiet interval (no event) and thick fog; Uncommon
+Gameplay Common contains only an explicit quiet interval (no event); Uncommon
 contains the weapon airdrop, and Rare contains the alien dropship and survivor
-rescue. Each opportunity has a 28.75% quiet chance, a 28.75% thick fog chance,
-a 6.25% dropship chance, a 6.25% rescue chance, and a 30% weapon airdrop chance.
+rescue. Each gameplay opportunity has a 57.5% quiet chance, a 6.25% dropship chance,
+a 6.25% rescue chance, and a 30% weapon airdrop chance.
+Removing fog does not change the combined gameplay rarity weights or
+cadence. Weather Common independently selects quiet or thick fog equally.
+`GameEventDefinition.IsWeather` selects the pool; adding weather never dilutes
+gameplay rarities. Only `None`, the quiet outcome, is shared.
 These are draw probabilities before reserved-time filtering; conflicting arrivals
 are skipped. Random events are not guaranteed. Quiet is a real Common catalog choice, not an empty
 rarity. Weapon airdrops no longer have separate fixed arrivals at 1:00, 5:00,
@@ -124,13 +131,21 @@ padding before and after the timestamp. Padding defaults to zero for new fixed
 definitions, which reserves just their exact timestamp. Fixed entries appear on
 the timeline at round start without consuming random rolls. Random arrivals
 inside a lock are skipped without rerolling or changing the next slot boundary.
-Overdue random events cannot start or retry inside a lock; they resume afterward.
+Overdue random gameplay events cannot start or retry inside a gameplay lock;
+they resume afterward. The boss lock does not suppress weather.
 Fixed events have independent one-second retries, so failed random starts cannot
 delay the boss's initial attempt. Locks stay at their planned times on failure.
 Already active ships/deliveries and normal enemy spawns continue; a reservation
 does not enforce exclusive event lifetimes. Overlapping fixed locks are rejected.
 Supply custom `fixedEvents` to the constructor to override the guaranteed list;
 empty `slots` and `fixedEvents` together disable the entire schedule.
+
+Weather has one active capacity, independent of any ships or deliveries. Busy
+weather retries do not delay gameplay starts, and gameplay cleanup never clears
+weather. Weather controllers retain their replicated active flag and age for
+late joins, expiry, round-end cleanup, and scene restarts. A hotload into an old
+round starts the new weather cadence at the current time without replaying it;
+the existing gameplay schedule remains intact.
 
 A selected event is scheduled uniformly within its slot's delay window and
 immediately appears on the timeline/pipeline. Multiple ships may remain alive.
@@ -232,9 +247,10 @@ equally chosen from the rifle, shotgun and baseball bat, plus **0–3 XP orbs**.
 possible. They never drop consumables or revive flares, and do not consume regular
 crate respawn slots. Regular supply crates now exclude weapons: after the
 unchanged contextual flare roll, Common contains health and Uncommon contains
-armor/dice equally likely. Configured rarity weights are 40/30/15/10/5; currently
-empty Rare/Epic/Legendary supply tiers are excluded, normalizing populated weights
-to 40:30. Thus health receives 4/7 and armor/dice each receive 3/14 per item
+armor/dice equally likely. Rare contains frag grenades, sticky grenades and sentry kits,
+equally likely. Configured rarity weights are 40/30/15/10/5; currently
+empty Epic/Legendary supply tiers are excluded, normalizing populated weights
+to 40:30:15. Thus health receives 8/17, armor/dice each receive 3/17, and each Rare item receives 1/17
 without flares, plus unchanged XP orbs; see the
 [loot tuning table](damage-effects.md#central-loot-catalog) for effective rates
 when the contextual flare roll is enabled.

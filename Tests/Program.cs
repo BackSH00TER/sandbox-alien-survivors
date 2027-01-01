@@ -4,12 +4,21 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("force field acquisition uses real rare choices and caps", ForceFieldTests.Acquisition),
+	("force field consumes hits, depletes and recharges at exact boundaries", ForceFieldTests.HitsAndRecharge),
+	("force field invalid tuning is rejected", ForceFieldTests.InvalidTuning),
+	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
+	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
+	("sentry debug grants retain host authority, carry limits and menu refresh", SentryTests.DebugGrant),
 	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),
 	("stat submission sends only new kill and completion progress", StatSubmissionTests.Deltas),
 	("stat submission rejects invalid host totals", StatSubmissionTests.Invalid),
 	("stat submission upgrades revival and single-run level checkpoints without replay", StatSubmissionTests.RevivalsAndLevels),
 	("stat submission rejects invalid revival totals and levels", StatSubmissionTests.InvalidProgress),
+	("stat submission credits each boss victory participant but only one global session", StatSubmissionTests.BossVictories),
+	("stat submission upgrades global boss checkpoints without replay", StatSubmissionTests.GlobalBossReplay),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
+	("teammate indicators and objective arrows handle projections clamped to the edge", TeammateIndicatorTests.ClampedProjection),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
 	("teammate indicators handle behind-camera and camera-plane targets", TeammateIndicatorTests.BehindCamera),
@@ -23,6 +32,8 @@ var tests = new (string Name, Action Run)[]
 	("modifier rarity-first draws preserve exact probabilities", ModifierCatalogTests.Rarities),
 	("empty modifier buckets renormalize, including rerolls", ModifierCatalogTests.EmptyBuckets),
 	("modifier effects apply through the catalog", ModifierCatalogTests.Effects),
+	("every upgrade card shows a stat change", ModifierStatPreviewTests.EveryUpgradeShowsAChange),
+	("upgrade card numbers match gameplay", ModifierStatPreviewTests.ValuesMatchGameplay),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
 	("bonus bullets widen the fan up to a limit", ShotModifierTests.BulletFan),
@@ -85,6 +96,7 @@ var tests = new (string Name, Action Run)[]
 	("loot catalog preserves prototype visuals", LootCatalogTests.Visuals),
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("repeated sounds are limited per sound", SoundTests.Throttle),
+	("repeated sounds are limited per source", SoundTests.ThrottleSources),
 	("enemy aggro switches only after the cooldown", EnemyAggroTests.Cooldown),
 	("enemy aggro handles unavailable targets", EnemyAggroTests.Unavailable),
 	("boss marker prefers the current scheduled boss", BossMarkerTests.CurrentBoss),
@@ -116,6 +128,7 @@ var tests = new (string Name, Action Run)[]
 	("player prefabs use directional locomotion", EnemyPrefabTests.PlayerLocomotion),
 	("player model faces its aim and preserves movement directions", PlayerModelFacing),
 	("player movement blends smoothly across directions and idle", PlayerMovementBlending),
+	("player shuffles their feet while turning in place", PlayerTurnInPlace),
 	("XP orbs merge only within fixed short reach without overflow", ExperienceOrbTests.Reach),
 	("XP orbs share eight value-based colors and capped size growth", ExperienceOrbTests.Appearance),
 	("XP orb presentation rejects invalid values", ExperienceOrbTests.Invalid),
@@ -126,6 +139,11 @@ var tests = new (string Name, Action Run)[]
 	("shock damage falls linearly to a ten percent floor", ShockTests.Falloff),
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
+	("plasma rare offers unlock capped additive progression", PlasmaTests.Progression),
+	("plasma mixed rolls preserve selection and failure semantics", PlasmaTests.Rolls),
+	("plasma impact integration preserves crits and nonplasma effects", PlasmaTests.Impacts),
+	("plasma instability consumes three independent live charges", PlasmaTests.Charges),
+	("plasma instability rejects other effects and invalid lifetimes", PlasmaTests.InvalidCharges),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
 	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
 	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
@@ -140,7 +158,8 @@ var tests = new (string Name, Action Run)[]
 	("event catalog metadata, callbacks and exact rarity probabilities", EventCatalogTests.Catalog),
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
-	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("weather thick fog uses independent slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("weather and gameplay schedules overlap, filter categories and resume independently", EventCatalogTests.WeatherSchedules),
 	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
@@ -296,6 +315,41 @@ static void PlayerBodyFacing()
 	Check(MathF.Abs(strafe.y) > 0.99f, "Sideways movement must use a strafe animation.");
 }
 
+static void PlayerTurnInPlace()
+{
+	const float delta = 1f / 60f;
+	Check(PlayerMovementBlend.TurnInPlaceTarget(0f) == Vector2.Zero, "A still player must stand idle.");
+	Check(PlayerMovementBlend.TurnInPlaceTarget(20f) == Vector2.Zero, "Tiny aim adjustments must not move the feet.");
+
+	foreach (var direction in new[] { 1f, -1f })
+	{
+		var turnSpeed = 0f;
+		for (var i = 0; i < 60; i++)
+		{
+			turnSpeed = PlayerMovementBlend.SmoothTurnSpeed(
+				current: turnSpeed,
+				yawChange: direction * 180f * delta,
+				delta: delta
+			);
+		}
+
+		var shuffle = PlayerMovementBlend.TurnInPlaceTarget(turnSpeed);
+		Check(shuffle.x == 0f && shuffle.y * direction > 0.4f, "Turning must step the feet toward the turn.");
+		Check(MathF.Abs(shuffle.y) < 1f, "A shuffle must stay smaller than a full strafe.");
+
+		for (var i = 0; i < 60; i++)
+		{
+			turnSpeed = PlayerMovementBlend.SmoothTurnSpeed(
+				current: turnSpeed,
+				yawChange: 0f,
+				delta: delta
+			);
+		}
+
+		Check(PlayerMovementBlend.TurnInPlaceTarget(turnSpeed) == Vector2.Zero, "The feet must settle after the turn ends.");
+	}
+}
+
 static void PlayerMovementBlending()
 {
 	var forwardVelocity = new Vector3(
@@ -414,8 +468,8 @@ static void Catalog()
 {
 	Check(ModifierCatalog.All.Select(modifier => modifier.Id).SequenceEqual(Enum.GetValues<GameModifier>()), "Missing or duplicate modifier.");
 	var implementedTypes = DamageEffectCatalog.All.Select(effect => effect.Type);
-	var expectedTypes = new[] { GameDamageType.Fire, GameDamageType.Electricity, GameDamageType.Explosive };
-	Check(implementedTypes.SequenceEqual(expectedTypes), "Fire, electricity and explosion must be implemented.");
+	var expectedTypes = new[] { GameDamageType.Fire, GameDamageType.Electricity, GameDamageType.Explosive, GameDamageType.Plasma };
+	Check(implementedTypes.SequenceEqual(expectedTypes), "Fire, electricity, explosion and plasma must be implemented.");
 	var picks = new Dictionary<GameModifier, int>();
 	int Stacks(GameModifier modifier) => picks.GetValueOrDefault(modifier);
 	Check(ModifierCatalog.Get(GameModifier.FireRounds).IsAvailable(Stacks), "Fire unlock must be available.");

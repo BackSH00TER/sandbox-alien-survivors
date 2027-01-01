@@ -102,80 +102,19 @@ public sealed class GameSupplyCrate : GameEntity
 		}
 
 		// OnStart is deferred while paused, but newly spawned crates should already be visible.
-		var bodySize = new Vector3(
-			x: 40f,
-			y: 40f,
-			z: 44f
-		);
-		var bodyColor = new Color(
-			r: 0.55f,
-			g: 0.32f,
-			b: 0.12f
-		);
-		var bandColor = new Color(
-			r: 0.23f,
-			g: 0.25f,
-			b: 0.27f
-		);
-		if (Kind == GameCrateKind.Weapon)
-		{
-			bodyColor = new Color(
-				r: 0.16f,
-				g: 0.36f,
-				b: 0.51f
-			);
-			bandColor = new Color(
-				r: 1f,
-				g: 0.78f,
-				b: 0.34f
-			);
-		}
-
-		AddPart(
-			name: "Crate Body",
-			position: Vector3.Zero,
-			size: bodySize,
-			color: bodyColor
-		);
-		var bandSize = new Vector3(
-			x: 42f,
-			y: 4f,
-			z: 46f
-		);
-		AddPart(
-			name: "Left Band",
-			position: Vector3.Left * 13f,
-			size: bandSize,
-			color: bandColor
-		);
-		AddPart(
-			name: "Right Band",
-			position: Vector3.Right * 13f,
-			size: bandSize,
-			color: bandColor
-		);
-
-		_visualCreated = true;
-	}
-
-	private void AddPart(
-		string name,
-		Vector3 position,
-		Vector3 size,
-		Color color
-	)
-	{
-		var part = new GameObject(
+		var visual = new GameObject(
 			parent: GameObject,
 			enabled: true,
-			name: name
+			name: "Crate Visual"
 		);
-		part.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-		part.LocalPosition = position;
-		part.LocalScale = size / 50f;
-		var renderer = part.AddComponent<ModelRenderer>();
-		renderer.Model = Model.Load("models/dev/box.vmdl");
-		renderer.Tint = color;
+		visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		var modelPath = Kind == GameCrateKind.Weapon
+			? "models/loot/mod_crate_weapon.vmdl"
+			: "models/loot/mod_crate_supply.vmdl";
+		var renderer = visual.AddComponent<ModelRenderer>();
+		renderer.Model = Model.Load(modelPath);
+
+		_visualCreated = true;
 	}
 
 	private LootDefinition RollLoot()
