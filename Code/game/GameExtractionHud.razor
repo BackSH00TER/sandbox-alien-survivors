@@ -1,0 +1,104 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@if (_extraction.IsValid())
+	{
+		<div class="extraction-status">
+			<div class="extraction-heading">EXTRACTION — @_extraction.Phase</div>
+			<div>@ObjectiveText</div>
+			<div>Followers: @_extraction.RescuedFollowers following · @_extraction.ExtractedSurvivors extracted / @_extraction.TotalSurvivors found</div>
+			@if (_extraction.Phase == ExtractionPhase.Boarding)
+			{
+				<div>@_extraction.BoardedPlayers / @_extraction.Players.Count players aboard · @_extraction.BoardedFollowers followers auto-boarded in zone</div>
+			}
+			@if (_extraction.CanInteract(_player))
+			{
+				<div class="extraction-use">
+					<GameButtonGlyph Action="Use" />
+					@InteractionText
+				</div>
+			}
+		</div>
+		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase <= ExtractionPhase.Ready)"
+							 TargetPosition="@(_extraction.RelayPosition + Vector3.Up * 100f)"
+							 OriginPosition="@(_player.IsValid() ? _player.WorldPosition : Vector3.Zero)"
+							 Label="RELAY"
+							 MarkerColor="#62ddff" />
+		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase >= ExtractionPhase.Ready)"
+							 TargetPosition="@(_extraction.LandingPosition + Vector3.Up * 120f)"
+							 OriginPosition="@(_player.IsValid() ? _player.WorldPosition : Vector3.Zero)"
+							 Label="@PickupLabel"
+							 MarkerColor="#62ffb0" />
+	}
+</root>
+
+@code
+{
+	private GameExtraction _extraction;
+	private GamePlayer _player;
+	private int _version;
+
+	private string ObjectiveText => _extraction.Phase switch
+	{
+		ExtractionPhase.Rescue => _extraction.RescueEventStarted ? "Find the survivor marker and rescue with Use." : "Locating a rescue site…",
+		ExtractionPhase.Relay => $"Hold Use at the relay to repair it ({_extraction.RelayProgress * 100f:0}%). Keep firing!",
+		ExtractionPhase.Ready => "Relay online. Press Use at the relay to deliberately call pickup.",
+		ExtractionPhase.Inbound => $"Pickup ETA {_extraction.SecondsRemaining:0}s — incoming swarm! Move to the marked zone.",
+		ExtractionPhase.Boarding => $"DEPARTURE IN {_extraction.SecondsRemaining:0}s — enter the zone and press Use to board.",
+		_ => $"Result: {_extraction.Outcome}"
+	};
+
+	private string PickupLabel => _extraction.Phase switch
+	{
+		ExtractionPhase.Inbound => $"PICKUP ETA {_extraction.SecondsRemaining:0}s",
+		ExtractionPhase.Boarding => $"BOARD / DEPARTS {_extraction.SecondsRemaining:0}s",
+		_ => "PICKUP ZONE"
+	};
+
+	private string InteractionText => _extraction.Phase switch
+	{
+		ExtractionPhase.Relay => "HOLD TO REPAIR RELAY",
+		ExtractionPhase.Ready => "CALL PICKUP — STARTS SWARM",
+		_ => _extraction.IsBoarded(_player) ? "LEAVE PICKUP (or walk out before departure)" : "BOARD PICKUP"
+	};
+
+	public override void Tick()
+	{
+		base.Tick();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			_extraction = null;
+			return;
+		}
+
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		_extraction = manager.IsValid() && manager.Mode == GameMode.Extraction ? manager.Extraction : null;
+		_player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => !player.IsProxy);
+		if (_extraction.IsValid())
+		{
+			var canInteract = _extraction.CanInteract(_player);
+			var isBoarded = _extraction.IsBoarded(_player);
+			var playerPosition = _player.IsValid() ? _player.WorldPosition : Vector3.Zero;
+			_version = System.HashCode.Combine(
+				value1: _extraction.Phase,
+				value2: (int)_extraction.SecondsRemaining,
+				value3: (int)(_extraction.RelayProgress * 100f),
+				value4: (_extraction.RescuedFollowers, _extraction.TotalSurvivors, _extraction.ExtractedSurvivors),
+				value5: (_extraction.BoardedPlayers, _extraction.BoardedFollowers),
+				value6: canInteract,
+				value7: (isBoarded, playerPosition),
+				value8: (_extraction.Outcome, _extraction.ObjectivesPlaced, _extraction.RescueEventStarted,
+					_extraction.RelayPosition, _extraction.LandingPosition, _extraction.Players.Count)
+			);
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(_extraction, _version);
+	}
+}

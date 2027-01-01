@@ -12,7 +12,8 @@ public enum LootKind
 	RerollDice = 5,
 	BaseballBat = 6,
 	FragGrenade = 7,
-	StickyGrenade = 8
+	StickyGrenade = 8,
+	SentryKit = 9
 }
 
 public enum LootEffect
@@ -22,7 +23,8 @@ public enum LootEffect
 	ReviveFlare,
 	Armor,
 	RerollDice,
-	Grenade
+	Grenade,
+	SentryKit
 }
 
 public interface ILootCollector
@@ -42,6 +44,8 @@ public interface ILootCollector
 	bool FireReviveFlare();
 	int GrenadeCount(GrenadeKind kind);
 	bool AddGrenades(GrenadeKind kind, int amount);
+	bool HasSentryKit { get; }
+	bool AddSentryKit();
 }
 
 public enum LootWeaponSlot
@@ -93,7 +97,6 @@ public static class GameLootCatalog
 		new RarityBucket(id: GameRarity.Legendary, chance: 0.05f)
 	});
 
-	// Rebuilt when code reloads. Carrying the callbacks over can attach them to the wrong items, such as dice giving armor.
 	[field: Sandbox.SkipHotload]
 	public static IReadOnlyList<LootDefinition> All { get; } = Array.AsReadOnly(new[]
 	{
@@ -253,6 +256,44 @@ public static class GameLootCatalog
 			),
 			GetHeld = collector => collector.GrenadeCount(GrenadeKind.Sticky),
 			VisualParts = GrenadeParts(GrenadeKind.Sticky)
+		},
+		new LootDefinition
+		{
+			Id = LootKind.SentryKit,
+			Name = "Sentry Kit",
+			Effect = LootEffect.SentryKit,
+			Amount = 1,
+			CanBeMagnetAttracted = true,
+			Rarity = GameRarity.Rare,
+			CanCollect = (collector, amount) => !collector.IsRoundOver && !collector.HasSentryKit,
+			Collect = (collector, amount) => collector.AddSentryKit(),
+			PopupLabel = "Sentry",
+			PopupColor = Color.Cyan,
+			GetHeld = collector => collector.HasSentryKit ? 1f : 0f,
+			VisualParts = new[]
+			{
+				new LootVisualPart
+				{
+					Name = "Sentry Base",
+					Size = new Vector3(
+						x: 28f,
+						y: 28f,
+						z: 8f
+					),
+					Tint = Color.Gray
+				},
+				new LootVisualPart
+				{
+					Name = "Sentry Head",
+					Position = Vector3.Up * 12f,
+					Size = new Vector3(
+						x: 24f,
+						y: 16f,
+						z: 16f
+					),
+					Tint = Color.Cyan
+				}
+			}
 		}
 	});
 

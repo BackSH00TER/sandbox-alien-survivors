@@ -132,6 +132,12 @@ internal static class GrenadeTests
 		public float ArmorPickupMultiplier => 1f;
 		public bool IsRoundOver { get; set; }
 		public bool HasDeadTeammate => false;
+		public bool HasSentryKit => false;
+
+		public bool AddSentryKit()
+		{
+			return false;
+		}
 
 		public bool RestoreHealth(float amount)
 		{

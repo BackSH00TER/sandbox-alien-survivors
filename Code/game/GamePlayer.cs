@@ -1,6 +1,6 @@
 using Sandbox;
 
-public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
+public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient, IGameArmedPawn
 {
 	[Property, RequireComponent]
 	public PlayerController Controller
@@ -193,8 +193,23 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	float ILootCollector.HealthPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.HealthPickupBonus, ModifierStacks);
 	float ILootCollector.ArmorPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.ArmorPickupBonus, ModifierStacks);
+	bool ILootCollector.HasSentryKit => GetComponent<GameSentryDeployment>()?.HasKit == true;
+
+	bool ILootCollector.AddSentryKit()
+	{
+		if (!Networking.IsHost)
+		{
+			Log.Error("Sentry kits must be granted on the host.");
+			return false;
+		}
+
+		var deployment = GameObject.GetOrAddComponent<GameSentryDeployment>();
+		return deployment.AddKit();
+	}
 
 	public bool IsDead => Health <= 0f;
+	public override bool CanBeTargetedByEnemies => !IsDead;
+	public override float EnemyTargetRadius => Controller.BodyRadius;
 
 	bool ILootCollector.HasDeadTeammate => Scene.GetAllComponents<GamePlayer>().Any(player => player.IsDead);
 
@@ -208,7 +223,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		get
 		{
-			return Stats.IsValid() && Stats.IsRoundOver;
+			return (Stats.IsValid() && Stats.IsRoundOver)
+				|| (RoundManager.IsValid() && RoundManager.State == GameState.Ended);
 		}
 	}
 	// Dead, god mode and the post-revive grace period all block damage.
@@ -284,6 +300,10 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		if (!AddCollisionTag(playerRigidbody, PlayerCollisionTag))
 		{
 			Log.Error("Game player requires physics shapes to assign its collision tag.");
+		}
+		if (Networking.IsHost)
+		{
+			GameObject.GetOrAddComponent<GameSentryDeployment>();
 		}
 
 		var heldWeapon = GameObject.GetOrAddComponent<GamePlayerHeldWeaponModel>();
@@ -407,12 +427,36 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			return;
 		}
 
-		if (Input.Pressed("Use"))
+		var deployment = GetComponent<GameSentryDeployment>();
+		if (deployment.IsValid())
 		{
-			var pickup = GameLootPickup.FindNearestWeapon(this);
-			if (pickup.IsValid())
+			deployment.UpdateInput();
+		}
+		if (deployment?.IsPlacing != true)
+		{
+			var extraction = RoundManager.IsValid() ? RoundManager.Extraction : null;
+			var extractionInteraction = extraction.IsValid() && extraction.CanInteract(this);
+			var usePressed = Input.Pressed("Use");
+			var survivor = usePressed ? GameSurvivor.FindNearestRescue(this) : null;
+			if (survivor.IsValid())
 			{
-				PickupWeapon(pickup);
+				RescueSurvivor(survivor);
+			}
+			else if (extractionInteraction && Input.Down("Use"))
+			{
+				if (usePressed || Time.Now >= _nextExtractionUse)
+				{
+					_nextExtractionUse = Time.Now + 0.15f;
+					UseExtractionObjective(expectedPhase: extraction.Phase, pressed: usePressed);
+				}
+			}
+			else if (usePressed)
+			{
+				var pickup = GameLootPickup.FindNearestWeapon(this);
+				if (pickup.IsValid())
+				{
+					PickupWeapon(pickup);
+				}
 			}
 		}
 
@@ -440,6 +484,21 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		UpdateAim(camera);
 		UpdateAttack();
 		UpdateGrenades();
+	}
+
+	private float _nextExtractionUse;
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	private void UseExtractionObjective(ExtractionPhase expectedPhase, bool pressed)
+	{
+		var extraction = RoundManager.IsValid() ? RoundManager.Extraction : null;
+		// A delayed repair press must never become an unintended pickup call or boarding toggle.
+		if (!extraction.IsValid() || extraction.Phase != expectedPhase)
+		{
+			return;
+		}
+
+		extraction.Interact(player: this, pressed: pressed);
 	}
 
 	private void UpdateAim(CameraComponent camera)
@@ -551,7 +610,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	private void UpdateAttack()
 	{
-		if (EquippedWeapon == null)
+		if (EquippedWeapon == null || GetComponent<GameSentryDeployment>()?.IsPlacing == true)
 		{
 			_attackWeapon = null;
 			_pendingSwing = null;
@@ -915,6 +974,18 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		{
 			Controller.Body.Velocity = Vector3.Zero;
 		}
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void RescueSurvivor(GameSurvivor survivor)
+	{
+		if (!survivor.IsValid() || survivor.Scene != Scene)
+		{
+			Log.Warning("Rejected a missing survivor rescue.");
+			return;
+		}
+
+		survivor.TryRescue(this);
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]

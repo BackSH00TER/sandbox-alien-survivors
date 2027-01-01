@@ -15,6 +15,7 @@
 	}
 
 	<GameTimeline />
+	<GameExtractionHud />
 	<div class="title">@MatchStatus@(LocalPlayer?.IsStunned == true ? " STUNNED" : "")</div>
 	<GameDebugPanel />
 
@@ -33,8 +34,10 @@
 		</div>
 
 		<GamePickupPrompt />
+		<GameSentryControls />
 		<GameBossMarker />
 		<GameWeaponCrateMarkers />
+		<GameSurvivorMarkers />
 		<GameTargetHealthbars />
 		<GameTeammateIndicators />
 

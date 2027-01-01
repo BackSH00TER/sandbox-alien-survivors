@@ -178,7 +178,7 @@ public sealed class GameExplosionEffect : Component
 		var blastTrace = Scene.Trace.IgnoreGameObjectHierarchy(GameObject);
 		foreach (var target in targets)
 		{
-			if (target is GameEnemy or GamePlayer)
+			if (target is GameEnemy or GamePlayer or GameSurvivor || target.CanBeTargetedByEnemies)
 			{
 				blastTrace = blastTrace.IgnoreGameObjectHierarchy(target.GameObject);
 			}
@@ -237,7 +237,12 @@ public sealed class GameExplosionEffect : Component
 			return true;
 		}
 
-		return IsPlayerBlast ? target is GameSupplyCrate or GameDropship : target is GamePlayer;
+		if (_attacker is GameSurvivor)
+		{
+			return false;
+		}
+
+		return IsPlayerBlast ? target is GameSupplyCrate or GameDropship : target.CanBeTargetedByEnemies;
 	}
 
 	protected override void OnDisabled()

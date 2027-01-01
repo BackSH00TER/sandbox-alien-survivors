@@ -71,6 +71,58 @@ public sealed class GameWeaponProjectile : Component
 		);
 	}
 
+	public static void SpawnCompanion(
+		GameSurvivor shooter,
+		GameWeaponDefinition weapon,
+		Vector3 position,
+		Vector3 direction
+	)
+	{
+		if (!Networking.IsHost || !shooter.IsValid() || !shooter.IsRecruited || shooter.IsDead)
+		{
+			Log.Error("Companion shots require a living recruited survivor on the host.");
+			return;
+		}
+
+		SpawnAlly(
+			shooter: shooter,
+			position: position,
+			direction: direction,
+			damage: weapon.Damage,
+			speed: weapon.ProjectileSpeed,
+			radius: weapon.ProjectileRadius,
+			range: weapon.Range
+		);
+	}
+
+	public static void SpawnAlly(
+		GameEntity shooter,
+		Vector3 position,
+		Vector3 direction,
+		float damage,
+		float speed,
+		float radius,
+		float range
+	)
+	{
+		if (!Networking.IsHost || !shooter.IsValid() || !shooter.Active || shooter.Health <= 0f)
+		{
+			Log.Error("Allied shots require a valid, active, living shooter on the host.");
+			return;
+		}
+
+		Spawn(
+			shooter: shooter,
+			position: position,
+			direction: direction,
+			damage: damage,
+			speed: speed,
+			radius: radius,
+			range: range,
+			convergeDistance: 0f
+		);
+	}
+
 	private static void Spawn(
 		GameEntity shooter,
 		Vector3 position,
@@ -226,7 +278,7 @@ public sealed class GameWeaponProjectile : Component
 
 			var target = trace.GameObject.IsValid() ? trace.GameObject.GetComponentInParent<GameEntity>() : null;
 			var canDamage = target.IsValid() && target.CanTakeDamage && target.Health > 0f
-				&& (IsEnemyProjectile ? target is GamePlayer : target is GameEnemy or GameSupplyCrate or GameDropship);
+				&& CanDamageTarget(target);
 			DrawTravel(
 				start: start,
 				end: trace.EndPosition,
@@ -297,9 +349,25 @@ public sealed class GameWeaponProjectile : Component
 		{
 			// Enemy movement bodies are far slimmer than their models, so player shots also test the enemy hitboxes.
 			trace = trace.WithoutTags(GameEntity.PlayerCollisionTag).UseHitboxes();
+			trace = trace.WithoutTags(GameEntity.SurvivorCollisionTag);
 		}
 
 		return trace;
+	}
+
+	private bool CanDamageTarget(GameEntity target)
+	{
+		if (IsEnemyProjectile)
+		{
+			return target.CanBeTargetedByEnemies;
+		}
+
+		if (Shooter is not GamePlayer)
+		{
+			return target is GameEnemy;
+		}
+
+		return target is GameEnemy or GameSupplyCrate or GameDropship;
 	}
 
 	private void ApplyHit(GameEntity target)

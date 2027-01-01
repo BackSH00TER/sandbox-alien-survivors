@@ -8,12 +8,24 @@
 	{
 		<div class="board">
 			<div class="board-header">
-				<div class="result @(_round.IsWon ? "won" : "lost")">@(_round.IsWon ? "Victory" : "Overrun")</div>
+				<div class="result @(_round.IsWon ? "won" : "lost")">@ResultTitle</div>
 				<div class="duration">
 					<div class="icon">schedule</div>
 					<div>@ScoreboardRound.FormatTime(_round.Duration)</div>
 				</div>
 			</div>
+
+			@if (ExtractionResult.IsValid())
+			{
+				<div class="extraction-recap">
+					<div>Players extracted: @ExtractionResult.ExtractedPlayers / @ExtractionResult.Players.Count · Followers extracted: @ExtractionResult.ExtractedSurvivors / @ExtractionResult.TotalSurvivors</div>
+					<div>Followers dead / left behind: @(ExtractionResult.TotalSurvivors - ExtractionResult.ExtractedSurvivors)</div>
+					@foreach (var seat in ExtractionResult.Players)
+					{
+						<div class="@(seat.Extracted ? "local" : "caption")">@seat.Name — @(seat.Extracted ? "EXTRACTED" : "LEFT BEHIND")</div>
+					}
+				</div>
+			}
 
 			<ScoreboardRecap Round="@_round" />
 
@@ -40,6 +52,15 @@
 {
 	private readonly ControllerFocus _focus = new();
 	private ScoreboardRound _round;
+	private GameExtraction ExtractionResult => !ScoreboardPreview.IsActive ? FindGameManager()?.Extraction : null;
+	private string ResultTitle => ExtractionResult.IsValid()
+		? ExtractionResult.Outcome switch
+		{
+			ExtractionOutcome.Complete => "Extraction complete",
+			ExtractionOutcome.Partial => "Partial extraction",
+			_ => "Extraction failed"
+		}
+		: (_round.IsWon ? "Victory" : "Overrun");
 
 	private static GameManager FindGameManager() => Game.ActiveScene.GetAllComponents<GameManager>().FirstOrDefault();
 
@@ -74,6 +95,18 @@
 		var stats = Game.ActiveScene.GetAllComponents<GamePlayerStats>().ToList();
 		var hash = new System.HashCode();
 		hash.Add(manager?.RoundMoments.Count);
+		var extraction = ExtractionResult;
+		hash.Add(extraction?.Outcome);
+		hash.Add(extraction?.ExtractedSurvivors);
+		hash.Add(extraction?.TotalSurvivors);
+		if (extraction.IsValid())
+		{
+			foreach (var seat in extraction.Players)
+			{
+				hash.Add(seat);
+			}
+		}
+
 		foreach (var player in stats)
 		{
 			hash.Add(player);
@@ -97,7 +130,9 @@
 			players: stats.Select(player => player.ToScoreboardPlayer()),
 			moments: moments,
 			duration: stats.Select(player => player.HistoryDuration).DefaultIfEmpty(0f).Max(),
-			isWon: moments.Any(moment => moment.Label == GameManager.BossDefeatedMoment),
+			isWon: extraction.IsValid()
+				? extraction.Outcome is ExtractionOutcome.Complete or ExtractionOutcome.Partial
+				: moments.Any(moment => moment.Label == GameManager.BossDefeatedMoment),
 			version: version
 		);
 	}

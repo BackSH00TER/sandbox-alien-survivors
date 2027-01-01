@@ -4,6 +4,13 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
+	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
+	("extraction relay holds progress without suppressing combat", ExtractionTests.Relay),
+	("extraction boarding requires physical ground-level zone presence", ExtractionTests.Zone),
+	("extraction departure distinguishes complete partial and failed", ExtractionTests.Results),
+	("extraction inbound swarm ramps without changing survival", ExtractionTests.Swarm),
+	("extraction omits survival match boss from its schedule", ExtractionTests.Schedule),
 	("teammate indicators hide for onscreen targets", TeammateIndicatorTests.OnScreen),
 	("teammate indicators clamp cardinal edges and arrows", TeammateIndicatorTests.Edges),
 	("teammate indicators preserve direction across aspect ratios", TeammateIndicatorTests.AspectRatios),
@@ -138,6 +145,8 @@ var tests = new (string Name, Action Run)[]
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
+	("rescue survivors use shared opening and recurring Rare events", EventCatalogTests.RescueSurvivors),
+	("survivor formation preserves distinct slots through player movement", SurvivorTests.Formation),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),
 	("event slots redistribute empty rarity weights", EventCatalogTests.EmptyRarities),
 	("fixed events guarantee one boss at five minutes without random draws", EventCatalogTests.FixedEvents),

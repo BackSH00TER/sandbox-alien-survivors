@@ -3,6 +3,7 @@ using Sandbox;
 /// <summary>Host-owned round state carried by a network-spawned child of the round manager.</summary>
 public sealed class GameRoundState : Component
 {
+	[Sync(SyncFlags.FromHost)] public GameMode Mode { get; set; } = GameMode.Survival;
 	[Sync(SyncFlags.FromHost)] public GameState State { get; set; } = GameState.InProgress;
 	[Sync(SyncFlags.FromHost)] public TimeSince RoundClock { get; set; }
 	[Sync(SyncFlags.FromHost)] public float RoundEndedAt { get; set; }

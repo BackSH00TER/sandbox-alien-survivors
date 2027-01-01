@@ -68,6 +68,10 @@ public sealed class GameEnemySpawner : Component
 		var rampProgress = (elapsedSeconds / SpawnRampDuration).Clamp(0f, 1f);
 		var currentSpawnInterval = SpawnInterval
 			+ (MinimumSpawnInterval - SpawnInterval) * rampProgress;
+		if (gameManager.IsValid() && gameManager.Extraction.IsValid())
+		{
+			currentSpawnInterval *= gameManager.Extraction.SpawnIntervalMultiplier;
+		}
 
 		_spawnTimer += Time.Delta;
 		if (_spawnTimer < currentSpawnInterval)
@@ -100,6 +104,27 @@ public sealed class GameEnemySpawner : Component
 		}
 
 		return boss;
+	}
+
+	/// <summary>Uses the existing regular enemy and attacks; never creates or registers a match-ending boss.</summary>
+	public GameEnemy SpawnMiniboss()
+	{
+		if (!Networking.IsHost)
+		{
+			return null;
+		}
+
+		var enemy = SpawnEnemy(isBoss: false);
+		if (enemy.IsValid())
+		{
+			enemy.IsMiniboss = true;
+			enemy.MaxHealth *= 6f;
+			enemy.RestoreHealth(enemy.MaxHealth);
+			enemy.WorldScale *= 1.4f;
+			enemy.GameObject.Network.SetOrphanedMode(NetworkOrphaned.Host);
+		}
+
+		return enemy;
 	}
 
 	private GameEnemy SpawnEnemy(bool isBoss)

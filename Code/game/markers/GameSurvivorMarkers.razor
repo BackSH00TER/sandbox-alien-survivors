@@ -1,0 +1,68 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root style="position: absolute; width: 100%; height: 100%; pointer-events: none;">
+	@foreach (var target in _targets)
+	{
+		<GameObjectiveMarker Visible="@(true)"
+							 TargetPosition="@target"
+							 OriginPosition="@(_originPosition)"
+							 Label="Rescue survivor"
+							 MarkerColor="#4de38a" />
+	}
+</root>
+
+@code
+{
+	private readonly List<Vector3> _targets = new();
+	private Vector3 _originPosition;
+	private GamePlayer _player;
+	private float _nextSearch;
+
+	public override void Tick()
+	{
+		base.Tick();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			_targets.Clear();
+			return;
+		}
+
+		if (Time.Now >= _nextSearch)
+		{
+			_nextSearch = Time.Now + 0.25f;
+			_player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => !player.IsProxy);
+			_targets.Clear();
+			foreach (var survivor in scene.GetAllComponents<GameSurvivor>())
+			{
+				if (survivor.Active && !survivor.IsRecruited && !survivor.IsDead)
+				{
+					_targets.Add(survivor.WorldPosition);
+				}
+			}
+		}
+
+		if (!_player.IsValid() || _player.IsDead || _player.IsRoundOver)
+		{
+			_targets.Clear();
+			return;
+		}
+
+		_originPosition = _player.WorldPosition;
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		hash.Add(_originPosition);
+		foreach (var target in _targets)
+		{
+			hash.Add(target);
+		}
+
+		return hash.ToHashCode();
+	}
+}

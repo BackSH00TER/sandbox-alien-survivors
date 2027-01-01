@@ -67,6 +67,17 @@ GameScoreboard
 		margin-bottom: 24px;
 	}
 
+	.extraction-recap
+	{
+		flex-direction: column;
+		flex-shrink: 0;
+		gap: 5px;
+		padding-bottom: 15px;
+		max-height: 180px;
+		overflow: scroll;
+		pointer-events: all;
+	}
+
 	.result
 	{
 		font-size: 44px;
