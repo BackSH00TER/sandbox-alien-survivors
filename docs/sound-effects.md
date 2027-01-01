@@ -57,12 +57,18 @@ were. This recording proves
 delivery audio, **not** this PR's new crate-hit/flare/modifier/gun effects or
 remote-client playback. Subjective listening is still not claimed.
 
-Separately, the delivery owner is auditioning a user-requested local, uncommitted
-refinement: `crate_fall.sound` -> original five-second `crate_fall.wav` airy
-whoosh, volume 0.1 / pitch 1, synthesized with independent seed 174. It is not
-the source merged in PR112 or a change in this PR. Its reported one-handle
-flight, culling tests and new recording are separate evidence, not main proof.
-Landing, hit/break hooks and aircraft behavior are unchanged.
+Separately, the user-approved refinement is published in open, unmerged
+[PR113](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/113), head
+`9558b8c0d9438e766700a9d10f228a2b2dcfe317`: `crate_fall.sound` -> original
+five-second `crate_fall.wav` airy whoosh, volume 0.1 / pitch 1, synthesized with
+independent seed 174. Normal descent uses one handle rather than short grenade
+repetitions. It is not the source merged in PR112 or a change in this PR.
+The owner reports build zero errors / 20 warnings, managed ten / native seven
+groups passed, culling/cleanup verified, and approved native audio attached with
+a static backdrop; browser H264 playback, full AAC decoding and published/local
+hash match verified. These are PR113 owner receipts, not independently repeated
+here or main proof. Remote/late-join remains unverified. Landing, hit/break hooks
+and aircraft behavior are unchanged.
 
 Weather provenance is pinned to PR99 head
 `fb5b8f51214980feb5474da6051a32afd752ce2b` (open, not main).
