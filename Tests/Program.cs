@@ -4,6 +4,10 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("daynight cycle wraps shared elapsed time and supports accelerated duration", DayNightCycleTests.Wrap),
+	("daynight cycle interpolates smoothly through dusk night dawn and wrap", DayNightCycleTests.Transitions),
+	("daynight cycle rejects invalid clock and tuning inputs", DayNightCycleTests.Invalid),
+	("daynight cycle scene and shared round lifecycle wiring", DayNightCycleTests.LifecycleWiring),
 	("force field acquisition uses real rare choices and caps", ForceFieldTests.Acquisition),
 	("force field consumes hits, depletes and recharges at exact boundaries", ForceFieldTests.HitsAndRecharge),
 	("force field invalid tuning is rejected", ForceFieldTests.InvalidTuning),

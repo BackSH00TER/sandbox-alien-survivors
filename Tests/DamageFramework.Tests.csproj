@@ -23,6 +23,8 @@
     <None Include="..\Code\game\GameCrateSpawner.cs" Link="CrateSpawning\GameCrateSpawner.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game_scene_data\navmesh\baked.navdata" Link="EnemyPrefabs\game_scene_data\navmesh\baked.navdata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
+    <Compile Include="..\Code\game\DayNightCycle.cs" Link="DayNightCycle.cs" />
+    <None Include="..\Code\game\GameDayNightCycle.cs" Link="DayNightSources\GameDayNightCycle.cs" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\PlasmaInstability.cs" Link="PlasmaInstability.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
