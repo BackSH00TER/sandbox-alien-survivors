@@ -4,6 +4,9 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("force field acquisition uses real rare choices and caps", ForceFieldTests.Acquisition),
+	("force field consumes hits, depletes and recharges at exact boundaries", ForceFieldTests.HitsAndRecharge),
+	("force field invalid tuning is rejected", ForceFieldTests.InvalidTuning),
 	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
 	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
 	("sentry debug grants retain host authority, carry limits and menu refresh", SentryTests.DebugGrant),

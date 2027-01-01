@@ -143,6 +143,11 @@ public abstract class GameEntity : Component
 			return;
 		}
 
+		if (!bypassArmor && TryAbsorbIncomingHit())
+		{
+			return;
+		}
+
 		float healthDamage = amount;
 		if (Armor > 0 && !bypassArmor)
 		{
@@ -193,6 +198,12 @@ public abstract class GameEntity : Component
 			ClearDamageEffects();
 			OnHealthDepleted();
 		}
+	}
+
+	/// <summary>Host-only interception of a validated, damage-eligible hit before armor.</summary>
+	protected virtual bool TryAbsorbIncomingHit()
+	{
+		return false;
 	}
 
 	/// <summary>Called on the host when damage gets through armor and removes health.</summary>

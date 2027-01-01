@@ -38,7 +38,8 @@ public enum GameModifier
 	PlasmaApplicationChance = 32,
 	PlasmaDamage = 33,
 	PlasmaRuptureDamage = 34,
-	PlasmaChargeDuration = 35
+	PlasmaChargeDuration = 35,
+	ForceField = 40
 }
 
 public enum ModifierCategory
@@ -467,6 +468,15 @@ public static class ModifierCatalog
 			Amount = 1f,
 			MaxPicks = 3,
 			Prerequisites = Array.AsReadOnly(new[] { GameModifier.PlasmaRounds })
+		},
+		new ModifierDefinition
+		{
+			Id = GameModifier.ForceField,
+			Icon = "shield",
+			Name = "Alien Force Field",
+			Description = "Absorb 3 incoming hits before armor or health. When depleted, recharge fully after 8 sec.",
+			Rarity = GameRarity.Rare,
+			MaxPicks = 1
 		}
 	});
 

@@ -6,7 +6,9 @@ public readonly record struct ModifierStatSources(
 	float MaxHealth,
 	float? WeaponDamage,
 	float? WeaponFireRate,
-	float MinimumAttackInterval
+	float MinimumAttackInterval,
+	int ForceFieldCapacity = 3,
+	float ForceFieldRechargeSeconds = 8f
 );
 
 /// <summary>The stat an upgrade improves, with its value now and after picking it.</summary>
@@ -123,6 +125,15 @@ public readonly record struct ModifierStatPreview(
 				: "Off"),
 			GameModifier.CritChance => new("Crit chance", Percent(GameShotModifiers.CritChance(stacks))),
 			GameModifier.CritDamage => new("Crit damage", Percent(GameShotModifiers.CritDamage(stacks))),
+			GameModifier.PlasmaRounds or GameModifier.PlasmaApplicationChance => new("Plasma chance", Percent(plasma?.ApplicationChance ?? 0f)),
+			GameModifier.PlasmaDamage => new("Plasma impact", Number(plasma?.InstantDamage ?? 0f)),
+			GameModifier.PlasmaRuptureDamage => new("Plasma rupture", Number(plasma?.RuptureDamage ?? 0f)),
+			GameModifier.PlasmaChargeDuration => new("Charge time", Seconds(plasma?.ChargeDuration ?? 0f)),
+			GameModifier.ForceField => new(
+				Label: "Shield hits",
+				Value: stacks(modifier) > 0 ? Number(sources.ForceFieldCapacity) : "0",
+				Detail: $"{Seconds(sources.ForceFieldRechargeSeconds)} recharge"
+			),
 			_ => throw new ArgumentOutOfRangeException(nameof(modifier), "Every upgrade needs a stat preview.")
 		};
 	}

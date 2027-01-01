@@ -22,6 +22,15 @@
 	{
 		<GameModifierInventory />
 		<GameGrenadeHud Player=@LocalPlayer />
+		@if (LocalPlayer.HasForceField && !LocalPlayer.IsDead && !LocalPlayer.IsRoundOver)
+		{
+			<div class="force-field">
+				<span>ALIEN FORCE FIELD</span>
+				<span>@(LocalPlayer.ForceFieldHits > 0
+					? $"{LocalPlayer.ForceFieldHits} / {LocalPlayer.ForceFieldCapacity} HITS"
+					: $"RECHARGING {LocalPlayer.ForceFieldRechargeRemaining:0.0}s")</span>
+			</div>
+		}
 
 		<div class="experience">
 			<div class="level">
@@ -151,7 +160,8 @@
 			value2: player,
 			value3: player?.Level,
 			value4: ExperiencePercent,
-			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard),
+			value5: (player?.IsStunned, player?.IsDead, ShowScoreboard, player?.HasForceField,
+				player?.ForceFieldHits, player?.ForceFieldCapacity, player?.ForceFieldRechargeRemaining),
 			value6: System.HashCode.Combine(
 				value1: player?.EffectiveAttackInterval,
 				value2: player?.EffectiveAttackRange,

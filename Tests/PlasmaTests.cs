@@ -13,7 +13,7 @@ internal static class PlasmaTests
 		var rupture = ModifierCatalog.Get(GameModifier.PlasmaRuptureDamage);
 		var duration = ModifierCatalog.Get(GameModifier.PlasmaChargeDuration);
 		var initialOffer = ModifierCatalog.RollOffer(recipient.ModifierStacks, () => 1f);
-		Check(initialOffer[0] == unlock.Id, "Plasma must be reachable through the existing rare offer bucket.");
+		Check(initialOffer.Contains(unlock.Id), "Plasma must be reachable through the existing rare offer bucket alongside the shield.");
 		Check(!chance.IsAvailable(recipient.ModifierStacks) && !damage.IsAvailable(recipient.ModifierStacks),
 			"Plasma tuning upgrades require the alien-tech unlock.");
 		Reject(() => chance.ApplyTo(recipient));

@@ -137,6 +137,45 @@ internal static class ModifierStatPreviewTests
 			before: "100%",
 			after: "150%"
 		);
+		var tunedShield = ModifierStatPreview.Create(
+			modifier: GameModifier.ForceField,
+			stacks: _ => 0,
+			sources: Sources with { ForceFieldCapacity = 5, ForceFieldRechargeSeconds = 12f }
+		);
+		Shows(
+			preview: tunedShield,
+			before: "0",
+			after: "5"
+		);
+		Check(tunedShield.Detail == "12s recharge", "Shield cards must show the player's actual tuning.");
+		var plasmaUnlock = Preview(GameModifier.PlasmaRounds, none);
+		Shows(
+			preview: plasmaUnlock,
+			before: "0%",
+			after: "25%"
+		);
+		var plasmaOwned = new Dictionary<GameModifier, int>
+		{
+			[GameModifier.PlasmaRounds] = 1
+		};
+		var plasmaImpact = Preview(GameModifier.PlasmaDamage, plasmaOwned);
+		Shows(
+			preview: plasmaImpact,
+			before: "15",
+			after: "20"
+		);
+		var plasmaRupture = Preview(GameModifier.PlasmaRuptureDamage, plasmaOwned);
+		Shows(
+			preview: plasmaRupture,
+			before: "30",
+			after: "40"
+		);
+		var plasmaDuration = Preview(GameModifier.PlasmaChargeDuration, plasmaOwned);
+		Shows(
+			preview: plasmaDuration,
+			before: "3s",
+			after: "4s"
+		);
 	}
 
 	private static ModifierStatPreview Preview(GameModifier modifier, IReadOnlyDictionary<GameModifier, int> picks)

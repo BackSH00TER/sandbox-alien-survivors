@@ -17,6 +17,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	[Property, Group("Spectate"), Range(100f, 3000f)] public float UavSpeed { get; set; } = 900f;
 	[Property, Group("Spectate"), Description("Camera offset from the UAV. Higher and steeper than the alive camera.")] public Vector3 UavCameraOffset { get; set; } = new Vector3(-350f, 0f, 800f);
 	[Property, Group("Armor"), Range(1, 1000), Description("Most armor a player can build up from pickups. At the cap, armor stays on the ground for teammates.")] public int MaxArmor { get; set; } = 50;
+	[Property, Group("Force Field"), Range(1, 10), Sync(SyncFlags.FromHost)] public int ForceFieldCapacity { get; set; } = 3;
+	[Property, Group("Force Field"), Range(0.1f, 60f), Sync(SyncFlags.FromHost)] public float ForceFieldRechargeSeconds { get; set; } = 8f;
+	[Sync(SyncFlags.FromHost)] public int ForceFieldHits { get; private set; }
+	[Sync(SyncFlags.FromHost)] public float ForceFieldRechargeRemaining { get; private set; }
+	public bool HasForceField => ModifierStacks(GameModifier.ForceField) > 0;
+	public bool ForceFieldVisible => Active && !IsDead && !IsRoundOver && HasForceField && ForceFieldHits > 0;
 	[Property, Group("Revive"), Range(0.05f, 1f), Description("Fraction of max health a revived player comes back with.")] public float ReviveHealthFraction { get; set; } = 0.5f;
 	[Property, Group("Revive"), Range(0f, 10f), Description("Seconds a revived player cannot take damage.")] public float ReviveInvulnerableSeconds { get; set; } = 3f;
 	[Property, Group("Weapon"), Description("Weapon equipped on spawn. If unassigned, uses weapons/pistol.weapon.")]
@@ -192,7 +198,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		MaxHealth: MaxHealth,
 		WeaponDamage: EquippedWeapon?.Damage,
 		WeaponFireRate: EquippedWeapon?.FireRate,
-		MinimumAttackInterval: MinimumAttackInterval
+		MinimumAttackInterval: MinimumAttackInterval,
+		ForceFieldCapacity: ForceFieldCapacity,
+		ForceFieldRechargeSeconds: ForceFieldRechargeSeconds
 	);
 	public float EffectiveAttackRange => EquippedWeapon?.Range ?? 0f;
 	public float CritChance => GameShotModifiers.CritChance(ModifierStacks);
@@ -317,6 +325,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		heldWeapon.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
 		var uavVisual = GameObject.GetOrAddComponent<GameUavVisual>();
 		uavVisual.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		var forceFieldVisual = GameObject.GetOrAddComponent<GameForceFieldVisual>();
+		forceFieldVisual.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
 		Controller.UseCameraControls = false;
 		Controller.UseLookControls = false;
 		Controller.UseInputControls = false;
@@ -360,6 +370,10 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			ModifierOptions = ModifierOptions.ToList(),
 			AttackSpeedStacks = AttackSpeedStacks,
 			VitalityStacks = VitalityStacks,
+			ForceFieldHits = ForceFieldHits,
+			ForceFieldRechargeRemaining = ForceFieldRechargeRemaining,
+			ForceFieldCapacity = ForceFieldCapacity,
+			ForceFieldRechargeSeconds = ForceFieldRechargeSeconds,
 			EffectModifierStacks = EffectModifierStacks.ToDictionary(pair => pair.Key, pair => pair.Value)
 		};
 	}
@@ -400,6 +414,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 			armor: record.Armor
 		);
 		BloodOffset = record.BloodOffset;
+		ForceFieldCapacity = record.ForceFieldCapacity;
+		ForceFieldRechargeSeconds = record.ForceFieldRechargeSeconds;
+		SetForceFieldState(new ForceFieldState(record.ForceFieldHits, record.ForceFieldRechargeRemaining));
 		if (IsDead)
 		{
 			DeathTime = Time.Now;
@@ -413,6 +430,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	{
 		base.OnUpdate();
 		UpdateDeadState();
+		UpdateForceField();
 		if (IsProxy)
 		{
 			return;
@@ -928,6 +946,57 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	protected override void OnHealthDepleted()
 	{
 		DeathTime = Time.Now;
+		ClearForceField();
+	}
+
+	private void SetForceFieldState(ForceFieldState state)
+	{
+		ForceFieldHits = state.Hits;
+		ForceFieldRechargeRemaining = state.RechargeRemaining;
+	}
+
+	private void ClearForceField()
+	{
+		SetForceFieldState(new ForceFieldState(0, HasForceField ? ForceFieldRechargeSeconds : 0f));
+	}
+
+	private void UpdateForceField()
+	{
+		if (!Networking.IsHost)
+		{
+			return;
+		}
+
+		if (!HasForceField || IsDead || IsRoundOver)
+		{
+			ClearForceField();
+			return;
+		}
+
+		var state = new ForceFieldState(ForceFieldHits, ForceFieldRechargeRemaining);
+		var next = state.Advance(
+			elapsed: Time.Delta,
+			capacity: ForceFieldCapacity,
+			rechargeSeconds: ForceFieldRechargeSeconds
+		);
+		SetForceFieldState(next);
+	}
+
+	protected override bool TryAbsorbIncomingHit()
+	{
+		if (!Active || IsRoundOver || !HasForceField)
+		{
+			return false;
+		}
+
+		var state = new ForceFieldState(ForceFieldHits, ForceFieldRechargeRemaining);
+		if (!state.TryAbsorb(rechargeSeconds: ForceFieldRechargeSeconds, next: out var next))
+		{
+			return false;
+		}
+
+		SetForceFieldState(next);
+		return true;
 	}
 
 	/// <summary>Host only. Revives a dead player at the given ground position with partial health and a short grace period.</summary>
@@ -1232,6 +1301,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 				break;
 			default:
 				EffectModifierStacks[modifier] = ModifierStacks(modifier) + 1;
+				if (modifier == GameModifier.ForceField)
+				{
+					var charged = ForceFieldState.Charged(ForceFieldCapacity);
+					SetForceFieldState(charged);
+				}
 				break;
 		}
 	}
