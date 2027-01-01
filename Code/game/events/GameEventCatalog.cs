@@ -10,7 +10,10 @@ public enum GameEventKind
 	WeaponAirdrop = 2,
 	Boss = 3,
 	ThickFog = 4,
-	RescueSurvivor = 5
+	Rain = 5,
+	Wind = 6,
+	Snow = 7,
+	RescueSurvivor = 8
 }
 
 public enum GameEventCategory
@@ -97,6 +100,36 @@ public static class GameEventCatalog
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Thick fog rolled in",
 			TryStart = world => world.TryStartEvent(GameEventKind.ThickFog)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Rain,
+			IsWeather = true,
+			Label = "Rain",
+			Icon = "rainy",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Rain rolled in",
+			TryStart = world => world.TryStartEvent(GameEventKind.Rain)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Wind,
+			IsWeather = true,
+			Label = "Wind",
+			Icon = "air",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Wind picked up",
+			TryStart = world => world.TryStartEvent(GameEventKind.Wind)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Snow,
+			IsWeather = true,
+			Label = "Snow",
+			Icon = "ac_unit",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Snow began falling",
+			TryStart = world => world.TryStartEvent(GameEventKind.Snow)
 		},
 		new GameEventDefinition
 		{
