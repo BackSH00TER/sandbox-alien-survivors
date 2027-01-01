@@ -4,6 +4,10 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("daynight cycle wraps shared elapsed time and supports accelerated duration", DayNightCycleTests.Wrap),
+	("daynight cycle interpolates smoothly through dusk night dawn and wrap", DayNightCycleTests.Transitions),
+	("daynight cycle rejects invalid clock and tuning inputs", DayNightCycleTests.Invalid),
+	("daynight cycle scene and shared round lifecycle wiring", DayNightCycleTests.LifecycleWiring),
 	("force field acquisition uses real rare choices and caps", ForceFieldTests.Acquisition),
 	("force field consumes hits, depletes and recharges at exact boundaries", ForceFieldTests.HitsAndRecharge),
 	("force field invalid tuning is rejected", ForceFieldTests.InvalidTuning),
@@ -93,6 +97,9 @@ var tests = new (string Name, Action Run)[]
 	("crate coverage bounds per-frame work and total density", CrateSpawnCoverageTests.BoundedWorkAndDensity),
 	("crate coverage distributes initial and replacement cell passes", CrateSpawnCoverageTests.DistributedCells),
 	("crate coverage uses shared navigation and requires complete paths", CrateSpawnCoverageTests.NavigationContract),
+	("crate delivery descends steadily and clamps at ground", CrateSpawnCoverageTests.Descent),
+	("crate delivery retains shortened roof clearance and remote clock offsets", CrateSpawnCoverageTests.ShortDelivery),
+	("crate delivery rejects nonfinite timing and invalid speeds", CrateSpawnCoverageTests.InvalidDelivery),
 	("loot catalog preserves prototype visuals", LootCatalogTests.Visuals),
 	("invalid loot rolls and kinds are rejected", LootCatalogTests.Invalid),
 	("repeated sounds are limited per sound", SoundTests.Throttle),
@@ -164,6 +171,9 @@ var tests = new (string Name, Action Run)[]
 	("weather and gameplay schedules overlap, filter categories and resume independently", EventCatalogTests.WeatherSchedules),
 	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
+	("ambient weather varies, accumulates snow and clears at expiry", WeatherTests.Envelope),
+	("ambient weather late-join state, host lifecycle and local cleanup are wired", WeatherTests.Replication),
+	("ambient weather snow exposure follows sloped roofs and excludes sheltered ground", WeatherTests.SnowExposure),
 	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("event slots own timing, rarity weights and independent cadences", EventCatalogTests.Slots),

@@ -16,7 +16,8 @@ public sealed class GameWeaponAirdrop : Component
 	[Sync(SyncFlags.FromHost)] private GameWeaponDefinition Shotgun { get; set; }
 
 	private GameObject _aircraft;
-	private GameObject _cargo;
+	[Sync(SyncFlags.FromHost)] private GameSupplyCrate Cargo { get; set; }
+	[Sync(SyncFlags.FromHost)] private bool CargoReleased { get; set; }
 	private float _landingRetryAt;
 
 	public static GameWeaponAirdrop Spawn(
@@ -53,16 +54,10 @@ public sealed class GameWeaponAirdrop : Component
 	protected override void OnStart()
 	{
 		_aircraft = CreateVisual("Delivery Aircraft");
-		_cargo = CreateVisual("Falling Weapon Crate");
 		var aircraftColor = new Color(
 			r: 0.38f,
 			g: 0.47f,
 			b: 0.55f
-		);
-		var cargoColor = new Color(
-			r: 0.16f,
-			g: 0.36f,
-			b: 0.51f
 		);
 		var bodySize = new Vector3(
 			x: 180f,
@@ -108,34 +103,6 @@ public sealed class GameWeaponAirdrop : Component
 			size: tailWingSize,
 			color: aircraftColor
 		);
-		var cargoSize = new Vector3(
-			x: 40f,
-			y: 40f,
-			z: 44f
-		);
-		AddBox(
-			parent: _cargo,
-			position: Vector3.Zero,
-			size: cargoSize,
-			color: cargoColor
-		);
-		var bandSize = new Vector3(
-			x: 42f,
-			y: 8f,
-			z: 46f
-		);
-		var bandColor = new Color(
-			r: 1f,
-			g: 0.78f,
-			b: 0.34f
-		);
-		AddBox(
-			parent: _cargo,
-			position: Vector3.Zero,
-			size: bandSize,
-			color: bandColor
-		);
-		_cargo.Enabled = false;
 	}
 
 	private GameObject CreateVisual(string name)
@@ -174,7 +141,6 @@ public sealed class GameWeaponAirdrop : Component
 		if (manager.IsValid() && manager.State != GameState.InProgress)
 		{
 			_aircraft.Enabled = false;
-			_cargo.Enabled = false;
 			if (Networking.IsHost)
 			{
 				GameObject.Destroy();
@@ -186,31 +152,36 @@ public sealed class GameWeaponAirdrop : Component
 		_aircraft.Enabled = age < DepartureSeconds;
 		_aircraft.WorldPosition = DropPosition + Vector3.Up * FlightHeight + FlightDirection * ((age - ReleaseSeconds) * 500f);
 		_aircraft.WorldRotation = Rotation.LookAt(FlightDirection);
-		_cargo.Enabled = age >= ReleaseSeconds && !CrateLanded;
-		var fallProgress = ((age - ReleaseSeconds) / (LandingSeconds - ReleaseSeconds)).Clamp(0f, 1f);
-		_cargo.WorldPosition = DropPosition + Vector3.Up * (22f + FlightHeight * (1f - fallProgress * fallProgress));
 
 		if (!Networking.IsHost)
 		{
 			return;
 		}
 
-		if (!CrateLanded && age >= LandingSeconds && Time.Now >= _landingRetryAt)
+		if (!CargoReleased && age >= ReleaseSeconds && Time.Now >= _landingRetryAt)
 		{
 			_landingRetryAt = Time.Now + 1f;
 			var crate = GameSupplyCrate.Spawn(
 				groundPosition: DropPosition,
 				rifle: Rifle,
 				shotgun: Shotgun,
-				kind: GameCrateKind.Weapon
+				kind: GameCrateKind.Weapon,
+				deliveryHeight: FlightHeight,
+				descentSpeed: FlightHeight / (LandingSeconds - ReleaseSeconds)
 			);
 			if (crate.IsValid())
 			{
-				CrateLanded = true;
-				if (manager.IsValid())
-				{
-					manager.RecordRoundMoment("Weapon crate landed");
-				}
+				Cargo = crate;
+				CargoReleased = true;
+			}
+		}
+
+		if (!CrateLanded && CargoReleased && (!Cargo.IsValid() || Cargo.IsLanded))
+		{
+			CrateLanded = true;
+			if (manager.IsValid())
+			{
+				manager.RecordRoundMoment("Weapon crate landed");
 			}
 		}
 

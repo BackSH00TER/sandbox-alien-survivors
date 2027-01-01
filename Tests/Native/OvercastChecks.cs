@@ -7,7 +7,12 @@ var scene = Game.ActiveScene;
 var manager = scene.GetAllComponents<GameManager>().Single();
 manager.ShouldEndWhenAllDead = false;
 var overcast = manager.GetOrAddComponent<GameOvercast>();
-var sun = scene.GetAllComponents<DirectionalLight>().Single();
+var cycle = manager.GetComponent<GameDayNightCycle>();
+if (cycle.IsValid())
+{
+	cycle.Enabled = false;
+}
+var sun = cycle.IsValid() ? cycle.Sun : scene.GetAllComponents<DirectionalLight>().Single();
 var originalColor = sun.LightColor;
 var originalIntensity = sun.Intensity;
 var originalRotation = sun.WorldRotation;
@@ -55,6 +60,9 @@ Check(shadows.Effect == LightModulator.ModulationEffect.CloudShadows
 	"Moving cloud shader phase must use the replicated age rather than a peer's camera clock.");
 Check(!overcast.TryStart() && !manager.TryStartEvent(GameEventKind.ThickFog),
 	"Direct and scheduled starts must reject overlapping weather.");
+var ambientWeather = manager.GetComponent<GameWeather>();
+Check(!ambientWeather.TryStart(GameEventKind.Rain) && !manager.TryStartEvent(GameEventKind.Rain),
+	"Direct rain starts and the production dispatcher must also reject active overcast.");
 Check(sun.LightColor == originalColor && sun.Intensity == originalIntensity && sun.WorldRotation == originalRotation,
 	"Weather must never overwrite native baseline lighting.");
 passed.Add("production dispatch creates real native shadow state; age controls phase and strength; fog overlap rejected");

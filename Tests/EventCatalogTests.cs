@@ -15,6 +15,9 @@ internal static class EventCatalogTests
 			Check(!string.IsNullOrWhiteSpace(definition.Label) && !string.IsNullOrWhiteSpace(definition.Icon),
 				"Every event needs timeline metadata.");
 			Check(Enum.IsDefined(definition.Rarity), "Every event needs a known rarity.");
+			var weather = definition.Id is GameEventKind.ThickFog or GameEventKind.Rain or GameEventKind.Wind
+				or GameEventKind.Snow or GameEventKind.Overcast;
+			Check(definition.IsWeather == weather, "Only fog, rain, wind, snow and overcast may be classified as weather for independent scheduling.");
 		}
 
 		var catalogFields = typeof(GameEventCatalog).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
@@ -40,21 +43,55 @@ internal static class EventCatalogTests
 		}
 
 		var counts = expectedIds.ToDictionary(kind => kind, _ => 0);
+		var weatherCounts = expectedIds.ToDictionary(kind => kind, _ => 0);
 		for (var rarity = 0; rarity < 200; rarity++)
 		{
-			for (var item = 0; item < 100; item++)
+			for (var item = 0; item < 120; item++)
 			{
-				var definition = Roll(rarityRoll: (rarity + 0.5f) / 200f, itemRoll: (item + 0.5f) / 100f);
+				var definition = Roll(rarityRoll: (rarity + 0.5f) / 200f, itemRoll: (item + 0.5f) / 120f);
 				counts[definition.Id]++;
+				var weatherDefinition = Roll(
+					rarityRoll: (rarity + 0.5f) / 200f,
+					itemRoll: (item + 0.5f) / 120f,
+					category: GameEventCategory.Weather
+				);
+				weatherCounts[weatherDefinition.Id]++;
 			}
 		}
-		Check(counts[GameEventKind.None] == 11500 && counts[GameEventKind.ThickFog] == 0,
+		foreach (var kind in new[] { GameEventKind.None, GameEventKind.ThickFog, GameEventKind.Rain, GameEventKind.Wind, GameEventKind.Snow, GameEventKind.Overcast })
+		{
+			Check(weatherCounts[kind] == 4000, "Quiet, fog, rain, wind, snow and overcast must share the independent Common weather pool equally.");
+		}
+		Check(weatherCounts[GameEventKind.Dropship] == 0 && weatherCounts[GameEventKind.WeaponAirdrop] == 0,
+			"Weather opportunities must never consume gameplay deliveries.");
+		var gameplayWeatherCounts = counts.Where(item => GameEventCatalog.Get(item.Key).IsWeather);
+		var gameplaySelectedWeather = gameplayWeatherCounts.Any(item => item.Value != 0);
+		Check(counts[GameEventKind.None] == 13800 && !gameplaySelectedWeather,
 			"Gameplay Common must stay quiet without consuming an opportunity on weather.");
-		Check(counts[GameEventKind.Dropship] == 2500 && counts[GameEventKind.WeaponAirdrop] == 6000,
+		Check(counts[GameEventKind.Dropship] == 3000 && counts[GameEventKind.WeaponAirdrop] == 7200,
 			"Weapon airdrops must have a 30% chance without increasing the 12.5% enemy dropship chance.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.49999f).Id == GameEventKind.None, "The first half of Common stays quiet.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.None, "The second half of gameplay Common also stays quiet.");
 		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.None, "Gameplay Common never selects weather.");
+		var weatherBoundaries = new[]
+		{
+			(Roll: 0.16665f, Kind: GameEventKind.None),
+			(Roll: 1f / 6f, Kind: GameEventKind.ThickFog),
+			(Roll: 2f / 6f, Kind: GameEventKind.Rain),
+			(Roll: 3f / 6f, Kind: GameEventKind.Wind),
+			(Roll: 4f / 6f, Kind: GameEventKind.Snow),
+			(Roll: 5f / 6f, Kind: GameEventKind.Overcast),
+			(Roll: 1f, Kind: GameEventKind.Overcast)
+		};
+		foreach (var boundary in weatherBoundaries)
+		{
+			var selected = Roll(
+				rarityRoll: 0f,
+				itemRoll: boundary.Roll,
+				category: GameEventCategory.Weather
+			);
+			Check(selected.Id == boundary.Kind, "The independent weather pool must preserve all six item boundaries and the upper endpoint.");
+		}
 		Check(Roll(rarityRoll: 0.57499f, itemRoll: 0f).Id == GameEventKind.None, "Common ends below 57.5%.");
 		Check(Roll(rarityRoll: 0.575f, itemRoll: 0f).Id == GameEventKind.WeaponAirdrop, "57.5% starts the weapon airdrop interval.");
 		Check(Roll(rarityRoll: 0.87499f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "Uncommon selects weapon airdrops throughout its 30% interval.");
@@ -94,13 +131,13 @@ internal static class EventCatalogTests
 		foreach (var timeRoll in new[] { 0f, 0.5f, 1f })
 		{
 			var schedule = new GameEventSchedule(category: GameEventCategory.Weather);
-			var openingRolls = new Queue<float>(new[] { 0f, 0.5f, timeRoll });
+			var openingRolls = new Queue<float>(new[] { 0f, 0.25f, timeRoll });
 			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
 			Check(opening.Count == 1 && opening[0].Kind == GameEventKind.ThickFog
 				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the weather opening draw.");
 			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
 				"Fog must consume exactly rarity, item and delay rolls with its own opening timing.");
-			var recurringRolls = new Queue<float>(new[] { 0.57499f, 0.5f, timeRoll });
+			var recurringRolls = new Queue<float>(new[] { 0.57499f, 0.25f, timeRoll });
 			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.ThickFog
 				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
@@ -153,10 +190,16 @@ internal static class EventCatalogTests
 		var samples = new[]
 		{
 			(0f, GameEventKind.None),
-			(0.33332f, GameEventKind.None),
-			(0.33334f, GameEventKind.ThickFog),
-			(0.66665f, GameEventKind.ThickFog),
-			(0.66667f, GameEventKind.Overcast),
+			(0.16665f, GameEventKind.None),
+			(0.16667f, GameEventKind.ThickFog),
+			(0.33332f, GameEventKind.ThickFog),
+			(0.33334f, GameEventKind.Rain),
+			(0.49999f, GameEventKind.Rain),
+			(0.5f, GameEventKind.Wind),
+			(0.66665f, GameEventKind.Wind),
+			(0.66667f, GameEventKind.Snow),
+			(0.83332f, GameEventKind.Snow),
+			(0.83334f, GameEventKind.Overcast),
 			(1f, GameEventKind.Overcast)
 		};
 		foreach (var (itemRoll, expected) in samples)
@@ -167,7 +210,7 @@ internal static class EventCatalogTests
 				random: () => rolls.Dequeue(),
 				category: GameEventCategory.Weather
 			);
-			Check(selected.Id == expected && rolls.Count == 0, "Weather Common must divide equally between quiet, fog and overcast.");
+			Check(selected.Id == expected && rolls.Count == 0, "Weather Common must divide equally between quiet and all five weather kinds.");
 			var gameplay = Roll(rarityRoll: 0f, itemRoll: itemRoll);
 			Check(gameplay.Id == GameEventKind.None, "Overcast must never dilute gameplay event probabilities.");
 		}
@@ -776,12 +819,17 @@ internal static class EventCatalogTests
 	private static GameEventDefinition Roll(
 		float rarityRoll,
 		float itemRoll,
-		IReadOnlyList<RarityBucket> rarities = null
+		IReadOnlyList<RarityBucket> rarities = null,
+		GameEventCategory category = GameEventCategory.Gameplay
 	)
 	{
 		var rolls = new Queue<float>(new[] { rarityRoll, itemRoll });
 		var buckets = rarities ?? GameEventSchedule.DefaultSlots[0].Rarities;
-		var definition = GameEventCatalog.Roll(rarities: buckets, random: () => rolls.Dequeue());
+		var definition = GameEventCatalog.Roll(
+			rarities: buckets,
+			random: () => rolls.Dequeue(),
+			category: category
+		);
 		Check(rolls.Count == 0, "Each catalog draw must consume exactly two independent rolls.");
 		return definition;
 	}
@@ -820,7 +868,8 @@ internal static class EventCatalogTests
 
 		public bool TryStartEvent(GameEventKind kind)
 		{
-			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog or GameEventKind.Overcast,
+			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog
+				or GameEventKind.Rain or GameEventKind.Wind or GameEventKind.Snow or GameEventKind.Overcast,
 				"Only executable event kinds may reach the world dispatcher.");
 			LastKind = kind;
 			Attempts++;
