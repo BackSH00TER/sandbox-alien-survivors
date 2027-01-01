@@ -89,7 +89,8 @@ bucket so increasing their chance does not also increase enemy dropships.
 
 The host runs another `GameEventSchedule(category: GameEventCategory.Weather)`
 using `DefaultWeatherSlots`. It has its own 90-180 second cadence and Common
-pool: quiet or thick fog, equally likely. `None` is the only shared outcome;
+pool: quiet, thick fog, rain, wind and snow, equally likely at 20% each.
+`None` is the only shared outcome;
 weather cannot select gameplay events and gameplay cannot select weather.
 Adding Common weather divides only the weather pool, not gameplay probabilities.
 Both schedules publish to the existing replicated timeline and record successful
@@ -195,6 +196,89 @@ It checks an on-time scheduled delivery while weather retries, natural delivery
 expiry, reciprocal weather expiry, direct starts, pre-separation hotload, and
 round-end cleanup using production components. This is not a multiplayer
 transport or late-join test.
+
+### Ambient rain, wind and snow
+
+[GameWeather](../Code/game/events/GameWeather.cs) registers rain, wind and snow through
+the existing scheduler/action registry, without manager branches or physics
+changes. The host spawns one always-transmitted
+[GameWeatherState](../Code/game/events/GameWeatherState.cs) child containing kind,
+active state and event age. At most one weather event may be active, including
+native thick fog; weather rejects overlap in either direction. Rain, wind and
+snow last 90 seconds; thick fog retains its existing 60-second lifecycle.
+
+Catalog definitions expose `IsWeather` (true only for fog, rain, wind and snow).
+Rain/wind/snow actions implement `IGameWeatherAction.IsWeatherActive` by reading
+the controller's active child, matching kind and unexpired clock. The manager's
+independent weather schedule and shared capacity guard consume this interface;
+rain, wind and snow do not change gameplay timing or add event-specific manager branches.
+
+[GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
+10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
+Each peer builds at most 256 rain streaks and 16 wind wisps using native
+`LineRenderer`s, plus at most 32 ground-traced, non-colliding puddle overlays for rain.
+Puddles grow over the first 40 seconds and dry over the final 15 seconds.
+At full wetness their width and height range from 128 to 256 world units.
+The 64-unit base footprint is multiplied by the growth scale in world units.
+Local native plane renderers and an alpha-masked shader keep the wet patches
+bounded and reversible without changing the receiving map materials or baking impacts.
+The bounded presentation region follows the camera's ground focus, refreshing
+puddle traces only when that focus moves more than 650 units.
+Their procedural alpha mask renders dark, shallow cosmetic wet patches;
+these are cosmetic overlays, not simulated water or changes to the map materials.
+No player, alien or crate is moved, damaged or retuned.
+
+Rain also adds a reversible wet sheen across exposed ground, roads, paths,
+driveways and rooftops using [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs)
+and the [wet shader](../Assets/shaders/weather_wet.shader). The same accumulated
+wetness clock controls the sheen and puddles: buildup takes 40 seconds and drying
+occupies the final 15 seconds. A translucent, low-roughness PBR pass darkens the
+ground slightly while leaving its original textures visible and adding light/
+environment highlights. This is not planar reflection or simulated water.
+Sheltered lower surfaces and vertical walls are excluded using the same bounded
+sky-exposure map as snow. Original materials are not modified; cleanup restores
+the dry map by removing the local overlays.
+
+For the staged single-host wetness regression, rename only an initialized,
+isolated runtime scene to `Trello165 Weather Surfaces` and execute
+[WeatherSurfaceChecks](../Tests/Native/WeatherSurfaceChecks.cs) with `run_csharp`.
+It checks partial/full/drying wetness, preserved puddles, no added collision,
+rain expiry, snow restart, round-end cleanup and unchanged original materials.
+Stop play afterward without saving. Inspect matching dry/wet camera captures
+separately; reflective highlights vary with the actual light and viewing angle.
+
+Audio uses a local `SoundStream` with synthesized filtered noise (rain hiss or
+wind rush), whose volume follows the same event-age strength. It requires no
+third-party recordings. Visuals are local, unsaved and bounded; they are removed
+and the audio stream closed on expiry, round end, component disable or removal.
+Late joins derive current strength, puddle size and snow coverage from the replicated clock.
+
+Snow adds at most 192 slow, drifting flakes and a quieter wind sound.
+[GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs) adds a reversible
+[snow shader](../Assets/shaders/weather_snow.shader) pass to this map's ground,
+roads, paths, driveways, manholes and house models without replacing their materials.
+World-space granular patches grow over 60 seconds and melt over the final 20 seconds.
+Only upward-facing surfaces at the sky-exposed rendered height receive coating;
+vertical walls, undersides and sheltered lower surfaces are excluded. A 64-by-64
+height texture covers a 2,048-unit region around camera focus, built from the
+actual static model triangles (not simplified physics boxes), with at most 1,024
+triangles rasterized per frame and refreshed only after substantial camera movement.
+Exposure is approximate at 32-unit resolution, so edges and small overhangs are
+not exact. Other maps must explicitly add their static model paths to the selection.
+The coating uses local, non-colliding copies of the selected static model meshes
+with a depth-tested translucent shader; original materials and renderer passes
+are never modified. Snow does not create raised geometry, drifts, footprints,
+slippery surfaces or collision changes. Cleanup removes the overlays and releases
+the exposure texture.
+
+Run the test executable with `--filter weather`, `--filter event` and
+`--filter fog` separately (the runner accepts one name substring).
+These tests cover event distribution, presentation envelopes and source lifecycle/
+replication contracts, not actual multiplayer transport. In-game verification
+must check rain motion, visible puddles, wind wisps/audio, snow on exposed ground
+and roofs, sheltered-surface exclusion, late join, expiry and
+round/controller teardown. Report missing visual or multiplayer validation
+explicitly rather than treating a successful build as rendered evidence.
 
 Record lifecycle moments, such as landing or destruction, through
 `GameManager.RecordRoundMoment` on the host when they happen. Stop event activity
