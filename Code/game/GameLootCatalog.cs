@@ -274,30 +274,7 @@ public static class GameLootCatalog
 			PopupLabel = "Sentry",
 			PopupColor = Color.Cyan,
 			GetHeld = collector => collector.HasSentryKit ? 1f : 0f,
-			VisualParts = new[]
-			{
-				new LootVisualPart
-				{
-					Name = "Sentry Base",
-					Size = new Vector3(
-						x: 28f,
-						y: 28f,
-						z: 8f
-					),
-					Tint = Color.Gray
-				},
-				new LootVisualPart
-				{
-					Name = "Sentry Head",
-					Position = Vector3.Up * 12f,
-					Size = new Vector3(
-						x: 24f,
-						y: 16f,
-						z: 16f
-					),
-					Tint = Color.Cyan
-				}
-			}
+			VisualParts = ModelParts(name: "Sentry Kit", modelPath: "models/loot/mod_pickup_sentry_kit.vmdl")
 		},
 		new LootDefinition
 		{

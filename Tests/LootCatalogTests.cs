@@ -341,7 +341,7 @@ internal static class LootCatalogTests
 			}
 		}
 
-		foreach (var kind in new[] { LootKind.Health, LootKind.Armor, LootKind.Flare, LootKind.RerollDice })
+		foreach (var kind in new[] { LootKind.Health, LootKind.Armor, LootKind.Flare, LootKind.RerollDice, LootKind.SentryKit })
 		{
 			var parts = GameLootCatalog.Get(kind).VisualParts;
 			Check(
