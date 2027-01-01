@@ -28,6 +28,10 @@ public sealed class GameReviveFlare : Component
 	private PointLight _light;
 	private LineRenderer _beam;
 	private float _flickerSeed;
+	private SoundHandle _sizzle;
+	private float _sizzleVolume;
+	private bool _sizzleFailed;
+	private GameManager _manager;
 
 	/// <summary>Host only. Fires a flare straight up from the given ground position.</summary>
 	public static GameReviveFlare Spawn(Vector3 groundPosition)
@@ -50,6 +54,7 @@ public sealed class GameReviveFlare : Component
 			return null;
 		}
 
+		GameSounds.Broadcast(path: GameSounds.FlareLaunch, position: obj.WorldPosition);
 		return flare;
 	}
 
@@ -58,6 +63,7 @@ public sealed class GameReviveFlare : Component
 
 	protected override void OnStart()
 	{
+		_manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
 		_flickerSeed = Game.Random.Float(0f, 100f);
 		var visual = new GameObject(GameObject, true, "Flare Visual");
 		visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
@@ -93,6 +99,7 @@ public sealed class GameReviveFlare : Component
 
 	protected override void OnUpdate()
 	{
+		UpdateSizzle();
 		var brightness = Brightness;
 		var flicker = Flicker();
 		var visible = Remaining > BlinkSeconds || (int)(Time.Now * 6f) % 2 == 0;
@@ -118,6 +125,53 @@ public sealed class GameReviveFlare : Component
 			_beam.VectorPoints[1] = WorldPosition;
 			_beam.Color = FlareColor.WithAlpha(0.35f * brightness);
 		}
+	}
+
+	private void UpdateSizzle()
+	{
+		if (Remaining <= 0f || (_manager.IsValid() && _manager.State != GameState.InProgress))
+		{
+			StopSizzle();
+			return;
+		}
+
+		if (_sizzleFailed)
+		{
+			return;
+		}
+
+		// Finite clips restart only after finishing; each peer owns at most one voice per flare.
+		if (_sizzle == null || _sizzle.Finished)
+		{
+			_sizzle = Sound.Play(GameSounds.FlareSizzle, WorldPosition);
+			if (_sizzle == null)
+			{
+				_sizzleFailed = true;
+				Log.Error($"Could not play flare sizzle: {GameSounds.FlareSizzle}");
+				return;
+			}
+
+			_sizzleVolume = _sizzle.Volume;
+		}
+
+		_sizzle.Position = WorldPosition;
+		_sizzle.Volume = _sizzleVolume * Brightness;
+	}
+
+	private void StopSizzle()
+	{
+		_sizzle?.Stop();
+		_sizzle = null;
+	}
+
+	protected override void OnDisabled()
+	{
+		StopSizzle();
+	}
+
+	protected override void OnDestroy()
+	{
+		StopSizzle();
 	}
 
 	protected override void OnFixedUpdate()

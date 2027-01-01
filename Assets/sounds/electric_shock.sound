@@ -1,0 +1,20 @@
+{
+  "UI": false,
+  "Volume": "0.22",
+  "Pitch": "0.95 1.05",
+  "Decibels": 70,
+  "SelectionMode": "Random",
+  "Sounds": [
+    "sounds/electric_shock.vsnd"
+  ],
+  "OcclusionEnabled": false,
+  "ReverbEnabled": false,
+  "AirAbsorption": false,
+  "Doppler": false,
+  "DistanceAttenuation": true,
+  "Distance": 5000,
+  "FalloffMode": "Physical",
+  "MinDistance": 1400,
+  "__references": [],
+  "__version": 2
+}

@@ -9,7 +9,7 @@
   "ProjectileRadius": 2,
   "Recoil": 1.4,
   "HoldType": "Shotgun",
-  "FireSound": "sounds/weapon_shotgun.sound",
+  "FireSound": "sounds/shotgun_report.sound",
   "WorldModel": {
     "Id": "82575ee4-6aa4-4c41-b2eb-33796185ee7b",
     "Path": "models/weapons/mod_weapon_shotgun.vmdl"

@@ -276,6 +276,10 @@ public abstract class GameEntity : Component
 		if (_damageEffects.Count(settings.Type, Time.Now) == 0)
 		{
 			_nextSpreadTimes[settings.Type] = Time.Now + 1f;
+			if (settings.Type == GameDamageType.Fire)
+			{
+				GameSounds.Broadcast(path: GameSounds.FireIgnite, position: WorldPosition);
+			}
 		}
 
 		_damageEffects.Apply(settings, attacker, Time.Now);
@@ -394,6 +398,7 @@ public abstract class GameEntity : Component
 	[Rpc.Broadcast(NetFlags.HostOnly)]
 	private void ShowShockArc(Vector3 start, Vector3 end)
 	{
+		GameSounds.Play(path: GameSounds.ElectricShock, position: end);
 		ShockVisual.Spawn(
 			scene: Scene,
 			start: start,

@@ -129,6 +129,14 @@ public sealed class GameSupplyCrate : GameEntity
 		return GameLootCatalog.Roll(flareChance: flareChance, random: () => Game.Random.Float());
 	}
 
+	protected override void OnHealthDamaged(Vector3 hitDirection, bool isKill)
+	{
+		if (!isKill)
+		{
+			GameSounds.Broadcast(path: GameSounds.CrateHit, position: WorldPosition);
+		}
+	}
+
 	protected override void OnHealthDepleted()
 	{
 		if (_opened)

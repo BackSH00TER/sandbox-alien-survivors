@@ -1,5 +1,13 @@
 # Crate map coverage
 
+## Crate audio
+
+Surviving health-damaging attacks play a quiet spatial wooden impact; lethal
+attacks play only the existing break sound. Host-authoritative damage emits one
+broadcast, with the existing effect repeat limit. Weapon-crate descent and
+landing audio belong to the separate parachuting-crate work, not this change.
+See [sound coverage and source/licensing audit](sound-effects.md).
+
 ## Replaced weapon pickups
 
 Picking up a different weapon with **Use** equips it and leaves exactly one

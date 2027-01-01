@@ -1,0 +1,95 @@
+# Sound coverage and resources
+
+Audit baseline: main `925363b5060e295f31969ee94767f18f04ef038d`.
+“Inspected” means source wiring and actual local WAV files were checked, **not**
+heard in a native game or confirmed over the network. Paths below are relative
+to `Assets`; `.sound` events reference compiled `.vsnd` resources derived from
+the matching local `.wav`, not missing downloadable recordings.
+
+## Inventory
+
+| Scenario | Baseline / change | Event -> actual source | Playback evidence |
+| --- | --- | --- | --- |
+| Weapon airdrop approach/descent/landing | Missing at baseline; separate Trello174 work exclusively owns falling/landing audio. No duplicate added here. | Pending `CrateFall` / `CrateLand`: `sounds/crate_fall.sound`, `crate_land.sound`, reusing original grenade assets; owner must verify suitability and lifecycle | Pending, not main coverage or a native audio pass |
+| Supply/weapon crate nonlethal attack | Missing; now a short wooden impact. Lethal hits play break only. | `sounds/crate_hit.sound` -> `crate_hit.wav` (new original) | Native production supply-crate damage verified one impact / lethal break only; remote untested |
+| Crate break | Already covered; preserved | `sounds/crate_break.sound` -> `crate_break.wav` (original synthesis) | Host-only broadcast inspected; prior PR94 two-player trace reported delivery |
+| Pistol | Already covered; preserved | `sounds/weapon_pistol.sound` -> `gunshot.wav` (legacy recording) | Per-attacker broadcast inspected; prior PR94 multiplayer trace, not listening |
+| Rifle / shotgun | Both reused `gunshot.wav`; rifle differed only in volume, shotgun in pitch/volume. Now distinct short rifle crack and long low shotgun report; old recordings/events remain unchanged. | `sounds/rifle_report.sound`, `shotgun_report.sound` -> respective new original WAVs | Existing per-attacker attack path preserved; new mix not yet heard natively |
+| Bat | Already covered; preserved | `sounds/weapon_bat.sound` -> `weapon_bat.wav` (original synthesis) | Prior PR94 two-player trace reported all swings |
+| Fire modifier | Missing; now ignition only when the first live burn stack starts, not every tick/stack | `sounds/fire_ignite.sound` -> `fire_ignite.wav` (new original) | Host-only broadcast inspected |
+| Electric modifier | Missing; now a brief buzz at the shock arc endpoint; global 50ms effect throttle limits chains/hordes | `sounds/electric_shock.sound` -> `electric_shock.wav` (new original) | Existing host-only arc broadcast inspected |
+| Plasma modifier | Already covered on three-charge rupture; preserved. Ordinary charge impacts deliberately retain weapon/enemy hit sounds. | `sounds/plasma_rupture.sound` -> `plasma_rupture.wav` (original synthesis) | Host-only rupture broadcast inspected |
+| Statistical modifiers (damage, rate, spread, range etc.) | No separate proc exists; preserve weapon rhythm rather than stack redundant sounds. Ice/poison are not implemented. | Equipped weapon sound | Inspected only |
+| Enemy hits / kills | Already covered; directional hits and all killing health damage use existing blood RPC. Nonlethal damage-over-time stays quiet. | `sounds/enemy_hit.sound` -> `enemy_hit.wav`; `enemy_death.sound` -> `enemy_death.wav` (legacy slime recording) | Existing RPC is unreliable; loss remains possible. Prior PR94 two-player trace, not listening |
+| Explosive enemies / grenades / sentry destruction | Already covered at actual detonation, not each warning frame. Preserve intentional fuse silence. | `sounds/explosion.sound` -> `explosion.wav` | Synced `HasExploded` plus peer `_blastHeard` latch inspected; PR94 reported seven replicated blasts |
+| Dropship destruction | Already covered; preserved | `sounds/explosion.sound` -> `explosion.wav` | One guarded host broadcast inspected; no new multiplayer proof |
+| Weather | Missing on audited main; active PR99/Trello165 exclusively owns rain/wind/snow ambience. Do not import or duplicate its loops. Fog may intentionally be silent. | PR99 `GameWeatherState`: original runtime filtered-noise `SoundStream`, not `.sound` files; nonspatial rain 0.3 / wind 0.2 / snow 0.07, stopped/closed on cleanup | Pending work inspected remotely; prior wind active/nonzero-volume check, no listening |
+| Flaregun launch | Missing; now launch puff after successful host network spawn | `sounds/flare_launch.sound` -> `flare_launch.wav` (new original) | Host-only broadcast inspected |
+| Flare sizzling | Missing; now quiet spatial hiss follows flare and dims with its light | `sounds/flare_sizzle.sound` -> `flare_sizzle.wav` (new original, two seconds) | Native one-voice, disable/re-enable, destroy, expiry and injected round-state guard verified; actual remote/claim/round-reset playtests not performed. Not a seamless authored loop. |
+| Player hurt / death / revive | Already covered; preserved. Landed enemy punch intentionally substitutes punch impact for hurt. | `sounds/player_hurt.sound`, `player_death.sound`, `player_revive.sound` -> matching WAVs; `enemy_punch.sound` -> `enemy_punch.wav` (legacy punch recording) | Mixed host broadcast/synced-death paths inspected; PR94 trace covered hurt/revive |
+| Loot / XP / level / round results | Already covered; preserved | `sounds/loot_pickup.sound`, `xp_pickup.sound`, `level_up.sound`, `round_won.sound`, `round_lost.sound` -> matching original WAVs | Loot/results host broadcast; XP/level owner-local. Inspected; PR94 traced loot |
+| Upgrade / reroll / lobby-ready buttons | Already covered; preserved | `sounds/ui_click.sound` -> `ui_click.wav` (original synthesis) | Local UI playback inspected. Other menu buttons remain optional, not blanket-added. |
+| Sentry firing / dropship approach | Remaining meaningful gaps; do not pretend these have weapon audio merely because their bullets use common gameplay helpers. | Recommend a separate low-volume original mechanical burst / finite engine approach, using the same generator | Not implemented or natively tested |
+
+## Source, licensing and setup
+
+- New audio is original deterministic procedural synthesis in
+  [the repository generator](../Tools/generate_sounds.py), with an independent
+  seed that does not change existing generated sounds. No third-party download,
+  account, purchase, attribution requirement or external service was introduced.
+  Regenerate only these additions:
+
+  ```powershell
+  python Tools\generate_sounds.py --only crate_hit flare_launch flare_sizzle fire_ignite electric_shock rifle_report shotgun_report
+  ```
+
+- [Merged PR73](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/73)
+  identifies legacy recordings as `dev_guy-semi-automatic-riflepistol-shot-389472`,
+  `universfield-classic-punch-impact-352711` and
+  `universfield-slime-impact-352473`, and explicitly leaves their licenses
+  unchecked. Local files exist, but verified source URLs, license text and
+  attribution permissions do not. **Do not treat their presence as license
+  approval or download replacements from guessed library links.** Before release,
+  recover their original source pages/license evidence or approve replacing them
+  with original synthesis. This change preserves those files.
+- The installed engine content catalog includes
+  `weapons/m4a1/sounds/m4a1_shoot.sound` and
+  `weapons/crowbar/sounds/crowbar.hit.sound`, but engine-file presence alone
+  does not prove project mounting, packaging rights or resolution on another PC.
+  No such dependency was added. Original checked-in WAVs are the reproducible
+  choice for current gaps; natural recordings would require a verified source
+  URL/license/attribution before import.
+
+## Playback constraints and validation
+
+World additions use the existing 1400-unit minimum / 5000-unit maximum physical
+attenuation for the overhead camera, modest event volumes, no reverb/occlusion
+cost and mono 44.1kHz PCM. Effect one-shots retain the shared 50ms throttle.
+Gunshots retain PR94's 25ms **per-attacker** throttle and existing broadcast;
+there is no extra sound on bullet spawn or each shotgun pellet.
+Flare sizzle bypasses the one-shot throttle only for its single owned voice,
+never broadcasts frame-by-frame, and retains authored volume while dimming.
+No new long-lived static audio cache or weather audio framework is introduced.
+
+Focused managed checks:
+
+```powershell
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox installation>" -- --filter sound
+```
+
+These verify throttling, trigger/cleanup source contracts and actual distinct
+spatial source files; source-contract checks are **not** engine playback tests.
+
+Actual isolated s&box checks passed with
+[the native fixture](../Tests/Native/SoundCoverageChecks.cs) in a playing `game`
+scene: all seven new event/source resources resolved; production crate damage
+played one impact and lethal break only; flare update did not layer voices,
+disable/re-enable resumed correctly, destroy and expiry stopped the sound, and
+an isolated injected manager verified the round-state guard. These inspect
+native sound handles, not recorded output or subjective listening.
+
+Native listening, channel-budget/culling behavior, remote client delivery,
+actual UAV claim/round-reset playtests and a genuine audio recording remain
+separate acceptance checks. Available editor tools exposed no audio recorder;
+the available ffmpeg build exposed no system-audio capture device. No silent
+GIF or synthesized audition was presented as a gameplay recording.
