@@ -26,9 +26,10 @@ Existing weapon-crate HUD arrows still appear when the crate is ready to break.
 Debug spawns use normal delivery; direct callers can explicitly supply
 `deliveryHeight: 0f` for an already-grounded crate. No lobby delivery is added.
 
-The quiet falling cue repeats the project's short grenade-throw sample
-sequentially without overlapping handles; it is not a gapless sample loop. One lowered
-grenade-bounce thud marks landing on each peer that witnessed descent.
+The quiet falling cue uses an original five-second soft air sample at reduced
+volume, covering a normal descent without restarting. Unusually long custom
+deliveries replay it without overlapping handles. One lowered grenade-bounce
+thud marks landing on each peer that witnessed descent.
 Already-grounded late joins do not replay either cue. Landing, disabling,
 deletion and round end stop the falling sound and remove the non-networked
 parachute. Round restart recreates deliveries through the existing scene reset.
@@ -195,7 +196,7 @@ For native delivery checks, create an empty editor scene named
 `Tests\Native\CrateDeliveryChecks.cs` through `run_csharp`. It uses the real
 production crate/aircraft spawn APIs, rendered approved models, static floor/roof
 colliders, normal damage and loot, and the real round-end state. It checks
-airborne readiness, landing, repeated non-overlapping falling sound handles,
+airborne readiness, landing, one sustained falling sound handle during normal descent,
 one landing-thud handle, geometry/audio cleanup, aircraft cargo uniqueness,
 already-grounded audio suppression and fresh deliveries after cleanup.
 Its test objects are removed in `finally`.

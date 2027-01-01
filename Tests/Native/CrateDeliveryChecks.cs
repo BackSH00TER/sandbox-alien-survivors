@@ -61,7 +61,7 @@ try
 	floorCollider.Static = true;
 	await Settle();
 
-	var crate = Spawn(origin);
+	var crate = Spawn(origin, height: 300f);
 	await Settle();
 	var renderer = crate.GetComponentsInChildren<ModelRenderer>().Single(model => model.GameObject.Name == "Crate Visual");
 	Check(renderer.Model.ResourcePath == "models/loot/mod_crate_supply.vmdl", "The authored supply model must be preserved.");
@@ -78,12 +78,16 @@ try
 	Check(falling != null && falling.IsPlaying, "A real falling sound handle must be playing.");
 	await Settle(milliseconds: 400);
 	Check(renderer.WorldPosition.z < visualPosition.z && renderer.WorldPosition.z >= crate.WorldPosition.z, "The rendered crate must actually descend without crossing the ground.");
-	var repeatedFalling = fallingField.GetValue(crate) as SoundHandle;
-	Check(repeatedFalling != null && !ReferenceEquals(falling, repeatedFalling) && !falling.IsPlaying, "The short falling sound must repeat after its first sample, without overlapping handles.");
+	var sustainedFalling = fallingField.GetValue(crate) as SoundHandle;
+	var sameFallingHandle = ReferenceEquals(falling, sustainedFalling);
+	Check(sameFallingHandle && falling.IsPlaying, "The subtle falling sound must sustain rather than restart every short whoosh.");
 	var landingDeadline = RealTime.Now + 6f;
 	while (!crate.IsLanded)
 	{
 		Check(RealTime.Now < landingDeadline, "The host must finish delivery within its expected flight duration.");
+		var currentFalling = fallingField.GetValue(crate) as SoundHandle;
+		var stillSameFalling = ReferenceEquals(falling, currentFalling);
+		Check(stillSameFalling, "Normal delivery must keep one sustained falling handle for the complete descent.");
 		await Settle(milliseconds: 20);
 	}
 	Check(crate.IsLanded && crate.CanTakeDamage && crate.GetComponent<BoxCollider>().Enabled, "The host must enable damage/collision on landing.");
@@ -94,7 +98,7 @@ try
 	Check(landingSound?.IsPlaying == true, "The host-confirmed landing must play a real thud.");
 	await Settle(milliseconds: 250);
 	Check(ReferenceEquals(landingSound, landingField.GetValue(crate)), "Subsequent grounded updates cannot replay the thud.");
-	passed.Add("host landing enables crate; canopy and falling loop stop; no duplicate thud");
+	passed.Add("host landing enables crate; canopy and falling sound stop; no duplicate thud");
 
 	crate.TakeDamage(amount: 100f);
 	await Settle();
@@ -134,7 +138,7 @@ try
 	var cancelledSound = fallingField.GetValue(cancelled) as SoundHandle;
 	cancelled.Enabled = false;
 	await Settle();
-	Check(cancelledSound?.IsPlaying != true && !cancelled.GetComponentsInChildren<ModelRenderer>().Any(), "Disabling must remove local geometry and stop the loop.");
+	Check(cancelledSound?.IsPlaying != true && !cancelled.GetComponentsInChildren<ModelRenderer>().Any(), "Disabling must remove local geometry and stop the falling sound.");
 	cancelled.Enabled = true;
 	await Settle();
 	Check(cancelled.GetComponentsInChildren<ModelRenderer>().Any(), "Re-enabling must rebuild current delivery geometry.");
