@@ -105,14 +105,11 @@ Miniboss models are separate work: they are temporary in
 
 ## Suggested order
 
-1. Agree on the final look. The toon shading and outline experiment on the local
-   `explore/visual-style` branch would change materials on most models, so decide
-   on it before painting new ones.
-2. Crates and pickups: seen constantly and simple to make.
-3. Guns, then trees.
-4. Sentry, UAV, dropship and airdrop plane.
-5. Boss and enemy colors.
-6. Neighborhood polish and technical cleanup.
+1. Crates and pickups: seen constantly and simple to make.
+2. Guns, then trees.
+3. Sentry, UAV, dropship and airdrop plane.
+4. Boss and enemy colors.
+5. Neighborhood polish and technical cleanup.
 
 For each upgrade, keep the collision size, attachment points (such as `muzzle`) and
 animation names the same, and compare before and after from the gameplay camera.
