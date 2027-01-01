@@ -4,6 +4,7 @@ using Sandbox;
 public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 {
 	public const float RescueRange = 96f;
+	public const string RescuedMoment = "Survivor rescued";
 	private const float ThinkInterval = 0.25f;
 	private const float RejoinGraceSeconds = 15f;
 	[Property, RequireComponent] public PlayerController Controller { get; set; }
@@ -14,8 +15,10 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 	[Sync(SyncFlags.FromHost)] public int FormationSlot { get; private set; }
 	[Sync(SyncFlags.FromHost)] private bool WaitingForLeader { get; set; }
 	[Sync(SyncFlags.FromHost)] private TimeSince SinceLeaderMissing { get; set; }
+	[Sync(SyncFlags.FromHost)] private bool WasRescued { get; set; }
 	public bool IsRecruited => LeaderSteamId != 0;
 	public bool IsDead => Health <= 0f;
+	public bool IsDowned => !IsRecruited && !IsDead;
 	public override bool CanTakeDamage => IsRecruited && CanDie && !IsDead;
 	public override bool CanBeTargetedByEnemies => CanTakeDamage;
 	public override float EnemyTargetRadius => Controller.BodyRadius;
@@ -184,7 +187,12 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 		LeaderSteamId = steamId;
 		WaitingForLeader = false;
 		_nextThink = 0f;
-		RoundManager.RecordRoundMoment("Survivor rescued");
+		player.InvalidateHealthPickupSurvivors();
+		if (!WasRescued)
+		{
+			WasRescued = true;
+			RoundManager.RecordRoundMoment(label: RescuedMoment, icon: "person");
+		}
 		GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
 		return true;
 	}
@@ -391,7 +399,7 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 	{
 		if (RoundManager.IsValid() && RoundManager.State == GameState.InProgress)
 		{
-			RoundManager.RecordRoundMoment("Companion lost");
+			RoundManager.RecordRoundMoment(label: "Survivor lost", icon: "person_off");
 		}
 
 		GameObject.Destroy();

@@ -40,6 +40,12 @@ public interface ILootCollector
 	bool IsRoundOver { get; }
 	bool HasDeadTeammate { get; }
 	bool RestoreHealth(float amount);
+	bool CanReceiveHealthPickup => Health < MaxHealth;
+	float HealthPickupTotal => Health;
+	bool RestoreHealthFromPickup(float amount)
+	{
+		return RestoreHealth(amount);
+	}
 	bool AddArmor(int amount);
 	bool AddRerollDice(int amount);
 	bool FireReviveFlare();
@@ -112,11 +118,11 @@ public static class GameLootCatalog
 			Amount = 50,
 			CanBeMagnetAttracted = true,
 			Rarity = GameRarity.Common,
-			CanCollect = (collector, amount) => collector.Health < collector.MaxHealth,
+			CanCollect = (collector, amount) => collector.CanReceiveHealthPickup,
 			Collect = (collector, amount) =>
 			{
 				var healing = amount * collector.HealthPickupMultiplier;
-				return collector.RestoreHealth(healing);
+				return collector.RestoreHealthFromPickup(healing);
 			},
 			PopupLabel = "Health",
 			PopupColor = new Color(
@@ -124,7 +130,7 @@ public static class GameLootCatalog
 				g: 0.45f,
 				b: 0.5f
 			),
-			GetHeld = collector => collector.Health,
+			GetHeld = collector => collector.HealthPickupTotal,
 			VisualParts = ModelParts(name: "Medkit", modelPath: "models/loot/mod_pickup_health.vmdl")
 		},
 		new LootDefinition

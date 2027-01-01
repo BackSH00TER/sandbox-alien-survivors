@@ -241,6 +241,10 @@ round state, distance, sight line, life state, and unclaimed survivor. The first
 valid claim wins; repeated or competing requests cannot recruit it again.
 The companion itself is the reward, with no rescue XP, item drop, or player
 modifier grant. Death and teardown never grant a reward.
+Unclaimed survivors are visibly downed using the authored human model's resting
+death pose, with their weapon hidden. This is a protected rescue state, not a
+zero-health death: helping them up restores normal locomotion and weapon visuals
+without changing their configured starting health.
 
 Configure an optional `GameRescueSurvivorEvent` component on the manager object:
 `CanDie` defaults to **true**, and `SurvivorHealth` defaults to **100**. The
@@ -260,6 +264,15 @@ by sentries. Their typed firing guard still requires recruitment, but shared
 allied shooting does not require mortality, so immortal companions keep firing.
 Shared target selection explicitly uses horizontal weapon range for survivors;
 sentry range remains three-dimensional.
+Mortal recruited survivors display green **SURVIVOR** health bars using their
+actual health and maximum health; protected or invulnerable survivors do not.
+Health pickups heal the collecting player and each living survivor recruited to
+that player's Steam ID, applying the collector's pickup multiplier and each
+recipient's own health cap. A full-health player can collect a medkit for injured
+survivors, but other players' survivors, unclaimed survivors and dead survivors
+are excluded. Passive player regeneration is unchanged. Pickup text includes
+health restored to survivors, and recipient discovery is cached at 4 Hz and
+invalidated immediately on recruitment.
 
 Each survivor independently receives a uniformly random stock pistol, rifle,
 or shotgun at spawn and retains it. Stock weapon cadence, damage, fan, projectile,
@@ -290,6 +303,9 @@ all active survivors and scene changes remove their network objects and local
 visuals/navigation. Disabling the component stops its navigation and wish
 velocity. Client joins read the current weapon, health, mortality, and leader
 state rather than replaying a rescue broadcast.
+The recap labels the total **Survivors rescued**, with a person icon for rescue
+moments and a person-off icon for losses. Each survivor records its first rescue
+only, so rescuing it again after a leader is lost does not inflate the total.
 
 Automated managed tests cover shared scheduling/Rare boundaries, repeated rescue
 opportunities, formation geometry, and projectile source contracts. They do not

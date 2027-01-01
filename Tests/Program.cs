@@ -74,6 +74,7 @@ var tests = new (string Name, Action Run)[]
 	("loot catalog is rebuilt when code reloads", LootCatalogTests.RebuiltOnReload),
 	("pickup text shows what was really gained", LootCatalogTests.PopupTexts),
 	("pickup bonuses use scaled amounts and armor capacity", LootCatalogTests.Bonuses),
+	("health pickups also heal survivors when the player is full", LootCatalogTests.SharedHealth),
 	("invalid modifier draws and IDs are rejected", ModifierCatalogTests.Invalid),
 	("vacuum range scales, caps and uses common rarity", Vacuum),
 	("rerolls change the set without unlocking unavailable modifiers", Rerolls),

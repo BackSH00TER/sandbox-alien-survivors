@@ -109,7 +109,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 			return false;
 		}
 
-		if (_pawn.IsDead)
+		if (_pawn.IsDead || _entity is GameSurvivor { IsDowned: true })
 		{
 			_model.Enabled = false;
 			return false;

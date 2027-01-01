@@ -70,6 +70,25 @@ public sealed class CharacterLocomotion : Component
 			return;
 		}
 
+		if (_armedEntity is GameSurvivor { IsDowned: true })
+		{
+			ReleasePlayerGraph();
+			_renderer = null;
+			renderer.UseAnimGraph = false;
+			if (!renderer.Sequence.SequenceNames.Contains("death"))
+			{
+				Log.Error("Downed survivors require the authored death pose.");
+				Enabled = false;
+				return;
+			}
+
+			renderer.Sequence.Name = "death";
+			renderer.Sequence.Looping = false;
+			renderer.Sequence.PlaybackRate = 0f;
+			renderer.Sequence.TimeNormalized = 1f;
+			return;
+		}
+
 		if (_renderer != renderer)
 		{
 			ReleasePlayerGraph();

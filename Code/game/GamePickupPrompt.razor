@@ -83,7 +83,7 @@
 			position = survivor.WorldPosition + Vector3.Up * 80f;
 			_actionLabel = "RESCUE SURVIVOR";
 			_weaponName = survivor.EquippedWeapon.DisplayName;
-			_detail = survivor.CanDie ? "Follows and fights. Can be killed." : "Follows and fights. Invulnerable.";
+			_detail = survivor.CanDie ? "Help them up. Fights with you. Can be killed." : "Help them up. Fights with you. Invulnerable.";
 		}
 		else if (_target is GameLootPickup pickup)
 		{
