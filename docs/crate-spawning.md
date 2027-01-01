@@ -1,5 +1,35 @@
 # Crate map coverage
 
+## Replaced weapon pickups
+
+Picking up a different weapon with **Use** equips it and leaves exactly one
+real pickup of the previous valid weapon at the grounded pickup location.
+Teammates can collect it immediately through the same interaction. This also
+includes the starting pistol; an unarmed player creates no drop. Identical
+weapon resources are left unclaimed and do not show an interaction prompt.
+Invalid, inactive, out-of-range and already-claimed pickups do not replace
+equipment or generate drops.
+
+The replacing player must leave the dropped weapon's 72-unit interaction
+range once before collecting it themselves. There is no inventory or weapon
+switching system. Weapon resources transfer unchanged; modifiers remain with
+each player, as before. Custom weapon overrides retain their resource and
+authored world model; weapons without an authored model use catalog prototype
+geometry. Replacement-only fallback loot is excluded from crate rolls, so
+crate probabilities are unchanged.
+
+Only the host creates/claims drops. A failed drop spawn aborts the replacement
+without consuming the new pickup. Drops retain ordinary network spawning,
+45-second expiry, blinking and scene/round cleanup. Dropped weapon identity
+and self-repickup protection are host-synced.
+
+For native regression checks, create an empty editor scene named
+`Trello166 Weapon Replacement`, start play as host, then run
+`Tests\Native\WeaponReplacementChecks.cs` with `run_csharp`. It uses real
+player prefabs, production equip/spawn methods and native ground traces, and
+cleans up its test objects. Two local prefabs are not proof of remote-client
+replication, late join or host migration.
+
 ## Deployable sentry kits
 
 Supply crates can now drop a **Rare Sentry Kit** through the existing catalog,
