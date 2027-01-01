@@ -25,7 +25,7 @@ internal static class LootCatalogTests
 			{
 				Check(item.CanCollect != null && item.Collect != null, "Consumables must define eligibility and collection callbacks.");
 			}
-			if (item.Id != LootKind.Flare)
+			if (item.Id is not LootKind.Flare and not LootKind.DroppedWeapon)
 			{
 				Check(item.Rarity.HasValue && GameLootCatalog.Rarities.Any(rarity => rarity.Id == item.Rarity),
 					"Ordinary drops need a configured rarity bucket.");
@@ -317,6 +317,7 @@ internal static class LootCatalogTests
 		}
 
 		Check(condition: counts[LootKind.Rifle] == 300 && counts[LootKind.Shotgun] == 300 && counts[LootKind.BaseballBat] == 300, message: "Weapon crate drops must choose weapons equally.");
+		Check(condition: counts[LootKind.DroppedWeapon] == 0, message: "Replacement-only weapons must never enter weapon crate rolls.");
 		var first = GameLootCatalog.RollWeapon(random: () => 0f);
 		var boundary = GameLootCatalog.RollWeapon(random: () => 0.5f);
 		var last = GameLootCatalog.RollWeapon(random: () => 1f);
