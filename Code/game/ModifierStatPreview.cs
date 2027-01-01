@@ -72,6 +72,11 @@ public readonly record struct ModifierStatPreview(
 			unlock: GameModifier.ShockRounds,
 			stacks: stacks
 		);
+		var plasma = ResolveEffect(
+			type: GameDamageType.Plasma,
+			unlock: GameModifier.PlasmaRounds,
+			stacks: stacks
+		);
 		var bonus = ModifierCatalog.Bonus(modifier, stacks);
 		return modifier switch
 		{
@@ -91,6 +96,11 @@ public readonly record struct ModifierStatPreview(
 			GameModifier.ShockDamage => new("Shock damage", Number(shock?.InstantDamage ?? 0f)),
 			GameModifier.ShockChainChance => new("Chain chance", Percent(shock?.ChainChance ?? 0f)),
 			GameModifier.ShockChains => new("Chain targets", Number(shock?.MaxChains ?? 0)),
+			GameModifier.PlasmaRounds => new("Plasma chance", Percent(plasma?.ApplicationChance ?? 0f)),
+			GameModifier.PlasmaApplicationChance => new("Plasma chance", Percent(plasma?.ApplicationChance ?? 0f)),
+			GameModifier.PlasmaDamage => new("Plasma damage", Number(plasma?.InstantDamage ?? 0f)),
+			GameModifier.PlasmaRuptureDamage => new("Rupture damage", Number(plasma?.RuptureDamage ?? 0f)),
+			GameModifier.PlasmaChargeDuration => new("Charge time", Seconds(plasma?.ChargeDuration ?? 0f)),
 			GameModifier.AttackDamage => new("Damage", sources.WeaponDamage.HasValue
 				? Number(sources.WeaponDamage.Value * (1f + bonus))
 				: Percent(1f + bonus)),
