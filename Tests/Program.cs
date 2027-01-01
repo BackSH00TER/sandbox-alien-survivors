@@ -167,6 +167,8 @@ var tests = new (string Name, Action Run)[]
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
 	("weather thick fog uses independent slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("weather overcast classification, acquisition and dispatch preserve gameplay", EventCatalogTests.Overcast),
+	("weather overcast cloud contrast, seams and late-join fade restoration", FogTests.Overcast),
 	("weather and gameplay schedules overlap, filter categories and resume independently", EventCatalogTests.WeatherSchedules),
 	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),

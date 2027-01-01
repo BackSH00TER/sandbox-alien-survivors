@@ -43,7 +43,8 @@ internal static class WeatherTests
 		var actions = ReadSource("GameEventActions.cs");
 		Check(controller.Contains("!Networking.IsHost") && controller.Contains("manager.State != GameState.InProgress")
 			&& controller.Contains("state.WeatherActive && state.WeatherClock < GameWeatherEnvelope.DurationSeconds")
-			&& controller.Contains("fog.WeatherClock < GameFog.DurationSeconds") && controller.Contains("if (IsWeatherActive || fogActive)"),
+			&& controller.Contains("GameEventActions.Create(GameObject)")
+			&& controller.Contains("actions.Values.OfType<IGameWeatherAction>().Any(action => action.IsWeatherActive)"),
 			"Only a live-round host may start weather, and weather kinds must not overlap.");
 		var initialized = controller.IndexOf("state.Kind = kind;", StringComparison.Ordinal);
 		var spawned = controller.IndexOf("stateObject.NetworkSpawn(options)", StringComparison.Ordinal);

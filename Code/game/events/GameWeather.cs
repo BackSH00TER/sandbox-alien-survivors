@@ -31,9 +31,9 @@ public sealed class GameWeather : Component
 		}
 
 		var state = GetComponentInChildren<GameWeatherState>(includeDisabled: true);
-		var fog = GetComponentInChildren<GameFogState>(includeDisabled: true);
-		var fogActive = fog.IsValid() && fog.WeatherActive && fog.WeatherClock < GameFog.DurationSeconds;
-		if (IsWeatherActive || fogActive)
+		var actions = GameEventActions.Create(GameObject);
+		var weatherActive = actions.Values.OfType<IGameWeatherAction>().Any(action => action.IsWeatherActive);
+		if (weatherActive)
 		{
 			if (!_overlapLogged)
 			{
