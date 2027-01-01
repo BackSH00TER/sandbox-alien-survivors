@@ -16,6 +16,8 @@ public sealed class GameRoundState : Component
 
 	/// <summary>When each random event slot rolls next, so a new host resumes the schedule instead of rerolling it.</summary>
 	[Sync(SyncFlags.FromHost)] public NetList<float> SlotRollSeconds { get; private set; } = new();
+	/// <summary>Independent weather roll deadlines, retained across host changes and late joins.</summary>
+	[Sync(SyncFlags.FromHost)] public NetList<float> WeatherSlotRollSeconds { get; private set; } = new();
 	[Sync(SyncFlags.FromHost)] public GameEnemy Boss { get; set; }
 	[Sync(SyncFlags.FromHost)] public bool BossSpawned { get; set; }
 

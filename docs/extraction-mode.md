@@ -8,7 +8,9 @@ Survival retains its scheduled final boss and boss-kill victory. Extraction has
 no final boss event, and killing a boss cannot end an extraction round.
 This first playable uses its authored rescue/relay/pickup sequence instead of
 Survival's random world-event slots, so extra random rescue tasks cannot appear
-while the team is trying to evacuate. Regular enemies and supply crates remain.
+while the team is trying to evacuate. Independent weather opportunities continue
+in both modes, without consuming gameplay slots or adding rescue tasks. Regular
+enemies and supply crates remain.
 
 Extraction shares the current combat upgrades, force field, weapon replacement,
 and model-backed sentries with Survival. The pause menu blocks local objective

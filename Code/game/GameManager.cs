@@ -30,8 +30,10 @@ public sealed class GameManager : Component, IGameEventWorld
 	private GameRoundState _round;
 	private bool _isChangingScene;
 	private GameEventSchedule _eventSchedule;
+	private GameEventSchedule _weatherSchedule;
 	private IReadOnlyDictionary<GameEventKind, IGameEventAction> _eventActions;
 	private readonly Dictionary<int, float> _nextEventAttempts = new();
+	private bool _weatherBusyLogged;
 
 	public GameRoundState Round
 	{
@@ -104,10 +106,12 @@ public sealed class GameManager : Component, IGameEventWorld
 	private void PrepareHost()
 	{
 		_eventSchedule = GameModeRules.CreateSchedule(Mode);
+		_weatherSchedule = new GameEventSchedule(category: GameEventCategory.Weather);
 		_eventActions = GameEventActions.Create(GameObject);
 		if (Round.IsValid())
 		{
 			_eventSchedule.Resume(slotRollSeconds: Round.SlotRollSeconds);
+			ResumeWeatherSchedule();
 		}
 		else
 		{
@@ -163,6 +167,12 @@ public sealed class GameManager : Component, IGameEventWorld
 		{
 			PrepareHost();
 		}
+		else if (_weatherSchedule == null)
+		{
+			// A running pre-separation round retains its gameplay schedule on hotload.
+			_weatherSchedule = new GameEventSchedule(category: GameEventCategory.Weather);
+			ResumeWeatherSchedule();
+		}
 
 		if (ShouldEndWhenAllDead && AreAllPlayersDead())
 		{
@@ -181,24 +191,38 @@ public sealed class GameManager : Component, IGameEventWorld
 
 	private void ScheduleEvents()
 	{
-		if (Mode == GameMode.Extraction)
+		if (Mode != GameMode.Extraction)
 		{
-			return;
+			ScheduleEvents(schedule: _eventSchedule, rollSeconds: Round.SlotRollSeconds);
 		}
 
-		var previousRoll = _eventSchedule.NextRollSeconds;
-		var newlyScheduled = _eventSchedule.Advance(elapsedSeconds: ElapsedSeconds, random: () => Game.Random.Float());
+		ScheduleEvents(schedule: _weatherSchedule, rollSeconds: Round.WeatherSlotRollSeconds);
+	}
+
+	private void ResumeWeatherSchedule()
+	{
+		// Old rounds have no weather slot snapshot. Begin now, without replaying missed weather.
+		var rolls = Round.WeatherSlotRollSeconds.Count == 0
+			? new[] { ElapsedSeconds }
+			: Round.WeatherSlotRollSeconds.ToArray();
+		_weatherSchedule.Resume(slotRollSeconds: rolls);
+	}
+
+	private void ScheduleEvents(GameEventSchedule schedule, NetList<float> rollSeconds)
+	{
+		var previousRoll = schedule.NextRollSeconds;
+		var newlyScheduled = schedule.Advance(elapsedSeconds: ElapsedSeconds, random: () => Game.Random.Float());
 		foreach (var scheduled in newlyScheduled)
 		{
 			Round.ScheduledEvents.Add(scheduled);
 		}
 
-		if (_eventSchedule.NextRollSeconds != previousRoll || Round.SlotRollSeconds.Count == 0)
+		if (schedule.NextRollSeconds != previousRoll || rollSeconds.Count == 0)
 		{
-			Round.SlotRollSeconds.Clear();
-			foreach (var rollSeconds in _eventSchedule.SlotRollSeconds)
+			rollSeconds.Clear();
+			foreach (var seconds in schedule.SlotRollSeconds)
 			{
-				Round.SlotRollSeconds.Add(rollSeconds);
+				rollSeconds.Add(seconds);
 			}
 		}
 	}
@@ -214,8 +238,10 @@ public sealed class GameManager : Component, IGameEventWorld
 				continue;
 			}
 
-			// Failed random starts must not retry into a fixed event's reserved window.
-			if (!scheduled.IsFixed && _eventSchedule.IsReserved(ElapsedSeconds))
+			var definition = GameEventCatalog.Get(scheduled.Kind);
+			var schedule = definition.IsWeather ? _weatherSchedule : _eventSchedule;
+			// Reservations only gate starts in their own category.
+			if (!scheduled.IsFixed && schedule.IsReserved(ElapsedSeconds))
 			{
 				continue;
 			}
@@ -225,7 +251,6 @@ public sealed class GameManager : Component, IGameEventWorld
 				continue;
 			}
 
-			var definition = GameEventCatalog.Get(scheduled.Kind);
 			if (!definition.TryStart(this))
 			{
 				_nextEventAttempts[i] = ElapsedSeconds + 1f;
@@ -261,7 +286,31 @@ public sealed class GameManager : Component, IGameEventWorld
 			return false;
 		}
 
-		return action.TryStart();
+		var definition = GameEventCatalog.Get(kind);
+		if (definition.IsWeather)
+		{
+			if (action is not IGameWeatherAction)
+			{
+				Log.Error($"Weather event '{kind}' must expose its active state through IGameWeatherAction.");
+				return false;
+			}
+			if (_eventActions.Values.OfType<IGameWeatherAction>().Any(weather => weather.IsWeatherActive))
+			{
+				if (!_weatherBusyLogged)
+				{
+					Log.Warning("Weather is already active; pending weather will retry without blocking gameplay events.");
+					_weatherBusyLogged = true;
+				}
+				return false;
+			}
+		}
+
+		var started = action.TryStart();
+		if (started && definition.IsWeather)
+		{
+			_weatherBusyLogged = false;
+		}
+		return started;
 	}
 
 	public void BossDefeated(GameEnemy enemy)

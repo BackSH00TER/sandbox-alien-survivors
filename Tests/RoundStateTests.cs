@@ -25,7 +25,7 @@ internal static class RoundStateTests
 		var managerSource = ReadSource(fileName: "GameManager.cs");
 		var stateSource = ReadSource(fileName: "GameRoundState.cs");
 		Check(!managerSource.Contains("[Sync("), "Sync properties on the snapshot-only manager never reach clients.");
-		foreach (var property in new[] { "RoundId", "BossDefeated", "CompletionPlayers", "GlobalBossKillReporterSteamId", "State", "RoundClock", "RoundEndedAt", "RoundMoments", "ScheduledEvents", "SlotRollSeconds", "Boss", "BossSpawned" })
+		foreach (var property in new[] { "Mode", "RoundId", "BossDefeated", "CompletionPlayers", "GlobalBossKillReporterSteamId", "State", "RoundClock", "RoundEndedAt", "RoundMoments", "ScheduledEvents", "SlotRollSeconds", "WeatherSlotRollSeconds", "Boss", "BossSpawned" })
 		{
 			var isSynced = stateSource.Split('\n').Any(line => line.Contains("[Sync(SyncFlags.FromHost)]") && line.Contains($" {property} {{"));
 			Check(isSynced, $"Round state must replicate {property} to clients.");
@@ -36,6 +36,14 @@ internal static class RoundStateTests
 		Check(managerSource.Contains("roundObject.NetworkMode = NetworkMode.Object") && managerSource.Contains("AlwaysTransmit = true"),
 			"Round state must be a network object that is sent regardless of visibility.");
 		Check(clockStarted >= 0 && spawned > clockStarted, "The round clock must be set before clients receive the state.");
+
+		var scheduleStart = managerSource.IndexOf("private void ScheduleEvents()", StringComparison.Ordinal);
+		var scheduleEnd = managerSource.IndexOf("private void ResumeWeatherSchedule()", StringComparison.Ordinal);
+		var scheduling = managerSource[scheduleStart..scheduleEnd];
+		Check(scheduling.Contains("if (Mode != GameMode.Extraction)", StringComparison.Ordinal)
+			&& !scheduling.Contains("return;", StringComparison.Ordinal)
+			&& scheduling.Contains("ScheduleEvents(schedule: _weatherSchedule, rollSeconds: Round.WeatherSlotRollSeconds);", StringComparison.Ordinal),
+			"Extraction must suppress random gameplay arrivals without suppressing independent weather.");
 	}
 
 	/// <summary>Fails when synced player state is added without deciding whether a rejoining player keeps it.</summary>
