@@ -44,6 +44,29 @@ class Model:
         self.map_grain(part, size, center)
         self.add(part, color, center)
 
+    def prism(self, color, center, outline, axis, depth, bevel=0.6):
+        """Extrudes a 2D outline along x, y or z. Outlines are (y, z), (x, z) and (x, y) points respectively."""
+        part = bmesh.new()
+        ends = []
+        for side in (-depth / 2, depth / 2):
+            corners = []
+            for first, second in outline:
+                position = [first, second]
+                position.insert("xyz".index(axis), side)
+                corners.append(part.verts.new(position))
+            ends.append(corners)
+        caps = [part.faces.new(corners) for corners in ends]
+        for index in range(len(outline)):
+            following = (index + 1) % len(outline)
+            part.faces.new((ends[0][index], ends[0][following], ends[1][following], ends[1][index]))
+        bmesh.ops.recalc_face_normals(part, faces=part.faces[:])
+        if bevel:
+            rims = list({edge for cap in caps for edge in cap.edges})
+            bmesh.ops.bevel(
+                part, geom=rims, offset=bevel, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True
+            )
+        self.add(part, color, center)
+
     @staticmethod
     def map_grain(part, size, center):
         """Runs the wood grain along the longest side, shifted by position so neighbouring pieces differ."""
@@ -60,6 +83,8 @@ class Model:
 
     def add(self, part, color, center):
         """Moves a finished part into place and merges it into the model."""
+        if "UVMap" not in part.loops.layers.uv:
+            part.loops.layers.uv.new("UVMap")
         bmesh.ops.translate(part, vec=center, verts=part.verts[:])
         index = self.material_index(color)
         for face in part.faces:
@@ -73,7 +98,8 @@ class Model:
     def export(self):
         mesh = bpy.data.meshes.new(self.name)
         for color in self.colors:
-            mesh.materials.append(bpy.data.materials.new(color))
+            # Reuse materials between models: Blender renames duplicates, which would break the .vmdl remaps.
+            mesh.materials.append(bpy.data.materials.get(color) or bpy.data.materials.new(color))
         bmesh.ops.recalc_face_normals(self.mesh, faces=self.mesh.faces[:])
         self.mesh.to_mesh(mesh)
         self.mesh.free()
@@ -153,10 +179,124 @@ def supply_crate():
     crate.export()
 
 
+def circle(radius, sides):
+    """A polygon resting on a flat side."""
+    angles = [(index + 0.5) / sides * math.tau for index in range(sides)]
+    return [(radius * math.cos(angle), radius * math.sin(angle)) for angle in angles]
+
+
+def weapon_crate():
+    """An army green ammo crate: overhanging lid, heavy base, steel corners, and a large yellow bullet on every side."""
+    crate = Model("crate_weapon")
+    crate.box("army_green_dark", center=(0, 0, 0), size=(35, 34, 40), bevel=0.5)
+
+    for side in (-1, 1):
+        for height in (-9.8, 0, 9.8):
+            crate.box("army_green", center=(side * 17, 0, height), size=(4, 38, 9.4), bevel=0.4)
+            crate.box("army_green", center=(0, side * 17, height), size=(38, 4, 9.4), bevel=0.4)
+
+    # Wide boards along the top and bottom make the crate read as a lidded box instead of a framed one.
+    for offset in (-13.6, 0, 13.6):
+        crate.box("army_green_light", center=(0, offset, 18.6), size=(41, 13.2, 7.6), bevel=0.6)
+        crate.box("army_green_light", center=(0, offset, -19), size=(40, 13, 7), bevel=0.6)
+    for first in (-1, 1):
+        for second in (-1, 1):
+            crate.box("metal_dark", center=(first * 17.5, second * 16.9, 18.6), size=(7, 7.2, 8.8), bevel=0.7)
+
+    casing = [(-4.5, -12), (4.5, -12), (4.5, 2), (-4.5, 2)]
+    tip = [(-4.5, 3.5), (4.5, 3.5), (4.5, 6), (2.6, 10.2), (0, 12), (-2.6, 10.2), (-4.5, 6)]
+    for shape in (casing, tip):
+        # The top bullet points away from the gameplay camera, so it stands upright on screen.
+        lid = [(second, first) for first, second in shape]
+        crate.prism("yellow", center=(0, 0, 22.2), outline=lid, axis="z", depth=1.8, bevel=0.4)
+        small = [(first * 0.95, second * 0.95) for first, second in shape]
+        for side in (-1, 1):
+            crate.prism("yellow", center=(side * 19.6, 0, 0), outline=small, axis="x", depth=1.8, bevel=0.4)
+            crate.prism("yellow", center=(0, side * 19.2, 0), outline=small, axis="y", depth=1.8, bevel=0.4)
+    crate.export()
+
+
+def health():
+    """A red medkit with a white cross on the lid and a dark carrying handle."""
+    kit = Model("pickup_health")
+    kit.box("red", center=(-1, 0, -2.6), size=(16, 24, 6.8), bevel=1)
+    kit.box("red", center=(-1, 0, 3.6), size=(16, 24, 6), bevel=1)
+    kit.box("metal_dark", center=(-1, 0, 0.7), size=(15.2, 23.2, 2), bevel=0.3)
+    kit.box("white", center=(-1, 0, 6.8), size=(12.5, 4.8, 2.4), bevel=0.4)
+    kit.box("white", center=(-1, 0, 6.8), size=(4.8, 14, 2.4), bevel=0.4)
+    for side in (-1, 1):
+        kit.box("metal_dark", center=(7.4, side * 4.5, 0.7), size=(3.2, 2.2, 2.4), bevel=0.4)
+    kit.box("metal_dark", center=(8, 0, 0.7), size=(2, 11.2, 2.4), bevel=0.4)
+    kit.export()
+
+
+def armor():
+    """A dark vest with bright blue plates and a white chevron on the chest and back."""
+    vest = Model("pickup_armor")
+    body = [
+        (-8, -20), (8, -20), (9, -8), (11, -2), (11, 3), (8.5, 6), (9, 13), (4, 13), (3, 8), (-3, 8), (-4, 13), (-9, 13),
+        (-8.5, 6), (-11, 3), (-11, -2), (-9, -8),
+    ]
+    chest = [(-8.3, -6), (8.3, -6), (9, -1), (9, 2.5), (6.5, 5.5), (-6.5, 5.5), (-9, 2.5), (-9, -1)]
+    chevron = [(-5.5, 3.2), (0, -1), (5.5, 3.2), (5.5, 0), (0, -4.4), (-5.5, 0)]
+    vest.prism("navy", center=(1, 0, 0), outline=body, axis="x", depth=6.6, bevel=0.8)
+    for side in (-1, 1):
+        vest.prism("cyan", center=(1 + side * 3.5, 0, 0), outline=chest, axis="x", depth=2, bevel=0.6)
+        vest.prism("white", center=(1 + side * 4.3, 0, 0), outline=chevron, axis="x", depth=1.4, bevel=0.3)
+        vest.box("cyan", center=(1 + side * 3.5, 0, -13), size=(2, 13.5, 9), bevel=0.6)
+        vest.box("cyan", center=(1, side * 6.4, 12), size=(8, 5, 2.4), bevel=0.6)
+    vest.export()
+
+
+def flare():
+    """An orange flare gun with a wide dark barrel and a bright flare in its muzzle."""
+    gun = Model("pickup_flare")
+    frame = [
+        (-10, 0), (-7.5, 4), (8, 4), (8, -4), (0, -4), (-3.2, -13), (-9.4, -13), (-7.4, -4), (-9, -2),
+    ]
+    guard = [(-1.6, -3.6), (5.2, -3.6), (5.2, -8), (3.8, -9.4), (-3, -9.4), (-2.6, -8), (3.2, -8), (3.8, -7.4), (3.8, -4.6), (-1.6, -4.6)]
+    gun.prism("orange", center=(0, 0, 0), outline=frame, axis="y", depth=6.6, bevel=0.7)
+    gun.prism("metal_dark", center=(0, 0, 0), outline=guard, axis="y", depth=2.6, bevel=0.2)
+    gun.prism("metal_dark", center=(12.5, 0, 0), outline=circle(4, 8), axis="x", depth=11, bevel=0.5)
+    gun.prism("orange", center=(17.6, 0, 0), outline=circle(4.33, 8), axis="x", depth=3.2, bevel=0.5)
+    gun.prism("yellow", center=(18.9, 0, 0), outline=circle(2.9, 8), axis="x", depth=2.2, bevel=0.4)
+    gun.box("metal_dark", center=(-7.2, 0, 3.2), size=(3.6, 2.6, 2.6), bevel=0.4)
+    gun.export()
+
+
+def reroll_die():
+    """A cream die with dark pips and one large red pip. Opposite faces add to seven."""
+    die = Model("pickup_reroll_die")
+    die.box("cream", center=(0, 0, 0), size=(23.5, 23.5, 23.5), bevel=1.8)
+    faces = [("z", 1, 1), ("z", -1, 6), ("x", 1, 2), ("x", -1, 5), ("y", 1, 3), ("y", -1, 4)]
+    for axis, side, value in faces:
+        pips = []
+        if value % 2 == 1:
+            pips.append((0, 0))
+        if value >= 2:
+            pips.extend([(-1, -1), (1, 1)])
+        if value >= 4:
+            pips.extend([(-1, 1), (1, -1)])
+        if value == 6:
+            pips.extend([(-1, 0), (1, 0)])
+        for first, second in pips:
+            center = [first * 5.8, second * 5.8]
+            center.insert("xyz".index(axis), side * 11.75)
+            color = "red" if value == 1 else "navy"
+            radius = 4.6 if value == 1 else 2.6
+            die.prism(color, center=center, outline=circle(radius, 8), axis=axis, depth=2, bevel=0.4)
+    die.export()
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     wood_grain()
     supply_crate()
+    weapon_crate()
+    health()
+    armor()
+    flare()
+    reroll_die()
 
 
 main()

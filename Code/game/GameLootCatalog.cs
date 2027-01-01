@@ -64,6 +64,8 @@ public sealed class LootVisualPart
 	public Vector3 Size { get; init; }
 	public Color Tint { get; init; }
 	public bool ScaleToModelWidth { get; init; }
+	/// <summary>The model is already made at its in-game size, so Size is ignored.</summary>
+	public bool UsesModelSize { get; init; }
 }
 
 public sealed class LootDefinition
@@ -123,7 +125,7 @@ public static class GameLootCatalog
 				b: 0.5f
 			),
 			GetHeld = collector => collector.Health,
-			VisualParts = HealthParts()
+			VisualParts = ModelParts(name: "Medkit", modelPath: "models/loot/mod_pickup_health.vmdl")
 		},
 		new LootDefinition
 		{
@@ -161,7 +163,7 @@ public static class GameLootCatalog
 				g: 0.55f,
 				b: 0.3f
 			),
-			VisualParts = FlareParts()
+			VisualParts = ModelParts(name: "Flare Gun", modelPath: "models/loot/mod_pickup_flare.vmdl")
 		},
 		new LootDefinition
 		{
@@ -190,7 +192,7 @@ public static class GameLootCatalog
 				b: 1f
 			),
 			GetHeld = collector => collector.Armor,
-			VisualParts = ArmorParts()
+			VisualParts = ModelParts(name: "Armor Vest", modelPath: "models/loot/mod_pickup_armor.vmdl")
 		},
 		new LootDefinition
 		{
@@ -209,7 +211,7 @@ public static class GameLootCatalog
 				b: 1f
 			),
 			GetHeld = collector => collector.RerollDice,
-			VisualParts = DiceParts()
+			VisualParts = ModelParts(name: "Die", modelPath: "models/loot/mod_pickup_reroll_die.vmdl")
 		},
 		new LootDefinition
 		{
@@ -461,45 +463,16 @@ public static class GameLootCatalog
 		return roll;
 	}
 
-	private static IReadOnlyList<LootVisualPart> HealthParts()
+	private static IReadOnlyList<LootVisualPart> ModelParts(string name, string modelPath)
 	{
 		return Array.AsReadOnly(new[]
 		{
 			new LootVisualPart
 			{
-				Name = "Medkit",
-				Size = new Vector3(
-					x: 18f,
-					y: 24f,
-					z: 12f
-				),
-				Tint = new Color(
-					r: 0.9f,
-					g: 0.15f,
-					b: 0.2f
-				)
-			},
-			new LootVisualPart
-			{
-				Name = "Cross Vertical",
-				Position = Vector3.Up * 7f,
-				Size = new Vector3(
-					x: 5f,
-					y: 16f,
-					z: 2f
-				),
-				Tint = Color.White
-			},
-			new LootVisualPart
-			{
-				Name = "Cross Horizontal",
-				Position = Vector3.Up * 7f,
-				Size = new Vector3(
-					x: 13f,
-					y: 5f,
-					z: 2f
-				),
-				Tint = Color.White
+				Name = name,
+				ModelPath = modelPath,
+				Tint = Color.White,
+				UsesModelSize = true
 			}
 		});
 	}
@@ -601,159 +574,6 @@ public static class GameLootCatalog
 		});
 	}
 
-	private static IReadOnlyList<LootVisualPart> ArmorParts()
-	{
-		var tint = new Color(
-			r: 0.2f,
-			g: 0.75f,
-			b: 1f
-		);
-		return Array.AsReadOnly(new[]
-		{
-			new LootVisualPart
-			{
-				Name = "Armor Plate",
-				Size = new Vector3(
-					x: 8f,
-					y: 22f,
-					z: 26f
-				),
-				Tint = tint
-			},
-			new LootVisualPart
-			{
-				Name = "Armor Base",
-				Position = Vector3.Down * 16f,
-				Size = new Vector3(
-					x: 8f,
-					y: 14f,
-					z: 8f
-				),
-				Tint = tint
-			},
-			new LootVisualPart
-			{
-				Name = "Armor Stripe",
-				Position = Vector3.Forward * 5f,
-				Size = new Vector3(
-					x: 2f,
-					y: 4f,
-					z: 20f
-				),
-				Tint = Color.White
-			}
-		});
-	}
-
-	private static IReadOnlyList<LootVisualPart> FlareParts()
-	{
-		var tint = new Color(
-			r: 1f,
-			g: 0.25f,
-			b: 0.15f
-		);
-		return Array.AsReadOnly(new[]
-		{
-			new LootVisualPart
-			{
-				Name = "Flare Body",
-				Size = new Vector3(
-					x: 20f,
-					y: 7f,
-					z: 8f
-				),
-				Tint = tint
-			},
-			new LootVisualPart
-			{
-				Name = "Flare Barrel",
-				Position = Vector3.Forward * 14f,
-				Size = new Vector3(
-					x: 12f,
-					y: 8f,
-					z: 8f
-				),
-				Tint = new Color(
-					r: 0.2f,
-					g: 0.23f,
-					b: 0.26f
-				)
-			},
-			new LootVisualPart
-			{
-				Name = "Flare Grip",
-				Position = Vector3.Backward * 6f + Vector3.Down * 8f,
-				Size = new Vector3(
-					x: 5f,
-					y: 5f,
-					z: 10f
-				),
-				Tint = tint
-			}
-		});
-	}
-
-	private static IReadOnlyList<LootVisualPart> DiceParts()
-	{
-		var parts = new List<LootVisualPart>
-		{
-			new LootVisualPart
-			{
-				Name = "Die",
-				Size = Vector3.One * 22f,
-				Tint = new Color(
-					r: 0.95f,
-					g: 0.9f,
-					b: 0.75f
-				)
-			}
-		};
-		// Opposite faces add to seven. Raised dark pips remain readable as the pickup rotates.
-		AddDiceFace(
-			parts: parts,
-			normal: Vector3.Up,
-			horizontal: Vector3.Forward,
-			vertical: Vector3.Left,
-			value: 1
-		);
-		AddDiceFace(
-			parts: parts,
-			normal: Vector3.Down,
-			horizontal: Vector3.Forward,
-			vertical: Vector3.Left,
-			value: 6
-		);
-		AddDiceFace(
-			parts: parts,
-			normal: Vector3.Forward,
-			horizontal: Vector3.Left,
-			vertical: Vector3.Up,
-			value: 2
-		);
-		AddDiceFace(
-			parts: parts,
-			normal: Vector3.Backward,
-			horizontal: Vector3.Left,
-			vertical: Vector3.Up,
-			value: 5
-		);
-		AddDiceFace(
-			parts: parts,
-			normal: Vector3.Left,
-			horizontal: Vector3.Forward,
-			vertical: Vector3.Up,
-			value: 3
-		);
-		AddDiceFace(
-			parts: parts,
-			normal: Vector3.Right,
-			horizontal: Vector3.Forward,
-			vertical: Vector3.Up,
-			value: 4
-		);
-		return parts.AsReadOnly();
-	}
-
 	private static IReadOnlyList<LootVisualPart> GrenadeParts(GrenadeKind kind)
 	{
 		return Array.AsReadOnly(new[]
@@ -767,52 +587,5 @@ public static class GameLootCatalog
 				ScaleToModelWidth = true
 			}
 		});
-	}
-
-	private static void AddDiceFace(
-		List<LootVisualPart> parts,
-		Vector3 normal,
-		Vector3 horizontal,
-		Vector3 vertical,
-		int value
-	)
-	{
-		var positions = new List<Vector2>();
-		if (value % 2 == 1)
-		{
-			positions.Add(Vector2.Zero);
-		}
-		if (value >= 2)
-		{
-			positions.Add(new Vector2(-1f, -1f));
-			positions.Add(new Vector2(1f, 1f));
-		}
-		if (value >= 4)
-		{
-			positions.Add(new Vector2(-1f, 1f));
-			positions.Add(new Vector2(1f, -1f));
-		}
-		if (value == 6)
-		{
-			positions.Add(new Vector2(-1f, 0f));
-			positions.Add(new Vector2(1f, 0f));
-		}
-		foreach (var position in positions)
-		{
-			var pip = new LootVisualPart
-			{
-				Name = "Die Pip",
-				ModelPath = "models/dev/sphere.vmdl",
-				Position = normal * 11f + horizontal * (position.x * 5.5f) + vertical * (position.y * 5.5f),
-				Size = Vector3.One * 3.5f,
-				Tint = new Color(
-					r: 0.08f,
-					g: 0.06f,
-					b: 0.12f
-				),
-				ScaleToModelWidth = true
-			};
-			parts.Add(pip);
-		}
 	}
 }
