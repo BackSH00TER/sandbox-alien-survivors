@@ -48,13 +48,13 @@ internal static class EventCatalogTests
 				counts[definition.Id]++;
 			}
 		}
-		Check(counts[GameEventKind.None] == 5750 && counts[GameEventKind.ThickFog] == 5750,
-			"Quiet and thick fog must share the 57.5% common weight equally.");
+		Check(counts[GameEventKind.None] == 11500 && counts[GameEventKind.ThickFog] == 0,
+			"Gameplay Common must stay quiet without consuming an opportunity on weather.");
 		Check(counts[GameEventKind.Dropship] == 2500 && counts[GameEventKind.WeaponAirdrop] == 6000,
 			"Weapon airdrops must have a 30% chance without increasing the 12.5% enemy dropship chance.");
 		Check(Roll(rarityRoll: 0f, itemRoll: 0.49999f).Id == GameEventKind.None, "The first half of Common stays quiet.");
-		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.ThickFog, "The second half of Common selects fog.");
-		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.ThickFog, "Fog supports the upper Common item endpoint.");
+		Check(Roll(rarityRoll: 0f, itemRoll: 0.5f).Id == GameEventKind.None, "The second half of gameplay Common also stays quiet.");
+		Check(Roll(rarityRoll: 0.57499f, itemRoll: 1f).Id == GameEventKind.None, "Gameplay Common never selects weather.");
 		Check(Roll(rarityRoll: 0.57499f, itemRoll: 0f).Id == GameEventKind.None, "Common ends below 57.5%.");
 		Check(Roll(rarityRoll: 0.575f, itemRoll: 0f).Id == GameEventKind.WeaponAirdrop, "57.5% starts the weapon airdrop interval.");
 		Check(Roll(rarityRoll: 0.87499f, itemRoll: 1f).Id == GameEventKind.WeaponAirdrop, "Uncommon selects weapon airdrops throughout its 30% interval.");
@@ -86,24 +86,25 @@ internal static class EventCatalogTests
 	{
 		var definition = GameEventCatalog.Get(GameEventKind.ThickFog);
 		Check((int)GameEventKind.ThickFog == 4 && definition.Rarity == GameRarity.Common && definition.RandomEligible,
-			"Thick fog must append a stable ID and enter the Common random pool.");
+			"Thick fog must retain its stable ID and Common rarity.");
+		Check(definition.IsWeather, "Fog must use the independent weather pool.");
 		Check(definition.Label == "Thick fog" && definition.Icon == "foggy"
 			&& definition.ArrivalMoment == "Thick fog rolled in", "Weather needs its own timeline and arrival metadata.");
 
 		foreach (var timeRoll in new[] { 0f, 0.5f, 1f })
 		{
-			var schedule = RandomSchedule();
+			var schedule = new GameEventSchedule(category: GameEventCategory.Weather);
 			var openingRolls = new Queue<float>(new[] { 0f, 0.5f, timeRoll });
 			var opening = schedule.Advance(elapsedSeconds: 0f, random: () => openingRolls.Dequeue());
 			Check(opening.Count == 1 && opening[0].Kind == GameEventKind.ThickFog
-				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the shared opening draw.");
+				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the weather opening draw.");
 			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
-				"Fog must consume exactly rarity, item and delay rolls with shared opening timing.");
+				"Fog must consume exactly rarity, item and delay rolls with its own opening timing.");
 			var recurringRolls = new Queue<float>(new[] { 0.57499f, 1f, timeRoll });
 			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.ThickFog
 				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
-				"Fog must use the recurring slot's Common draw and exact delay endpoints.");
+				"Fog must use the weather slot's Common draw and exact delay endpoints.");
 			var repeated = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: UnexpectedRoll);
 			Check(repeated.Count == 0,
 				"Consumed weather slots must never reroll.");
@@ -309,7 +310,7 @@ internal static class EventCatalogTests
 			var expectedGap = 90f + 90f * timeRoll;
 			Check(gap >= 90f && gap <= 180f && Math.Abs(gap - expectedGap) < 0.02f,
 				"Every opportunity, including quiet, must independently sample a delay within 90-180 seconds.");
-			Check(rolls.Count == 0 && events.Count == (i % 4 == 0 ? 0 : 1),
+			Check(rolls.Count == 0 && events.Count == (i % 4 < 2 ? 0 : 1),
 				"All event kinds and quiet must consume exactly rarity, item and delay rolls.");
 			Check(events.All(item => item.Seconds == schedule.NextRollSeconds && !item.IsFixed && !item.Occurred),
 				"Non-quiet outcomes must use the same timestamp as the next opportunity.");
@@ -369,6 +370,71 @@ internal static class EventCatalogTests
 		var events = rareSlot.Advance(elapsedSeconds: 0f, random: () => 0f);
 		Check(events.Count == 1 && events[0].Kind == GameEventKind.Dropship,
 			"The scheduler must use the same empty-bucket redistribution as catalog draws.");
+	}
+
+	internal static void WeatherSchedules()
+	{
+		var gameplay = new GameEventSchedule();
+		var weather = new GameEventSchedule(category: GameEventCategory.Weather);
+		var gameplayOpeningRolls = new Queue<float>(new[] { 1f, 0f, 0f });
+		var weatherOpeningRolls = new Queue<float>(new[] { 0f, 1f, 0f });
+		var gameplayOpening = gameplay.Advance(elapsedSeconds: 0f, random: () => gameplayOpeningRolls.Dequeue());
+		var weatherOpening = weather.Advance(elapsedSeconds: 0f, random: () => weatherOpeningRolls.Dequeue());
+		var firstWeather = weatherOpening.Single();
+		Check(gameplayOpening.Any(item => item.Kind == GameEventKind.Dropship && item.Seconds == 90f)
+			&& firstWeather.Kind == GameEventKind.ThickFog && firstWeather.Seconds == 90f,
+			"Weather and gameplay must both occupy the same first arrival time without displacing either slot.");
+
+		for (var elapsed = 90f; elapsed <= 450f; elapsed += 90f)
+		{
+			var weatherRolls = new Queue<float>(new[] { 0f, 1f, 0f });
+			var weatherEvents = weather.Advance(elapsedSeconds: elapsed, random: () => weatherRolls.Dequeue());
+			Check(weatherEvents.Count == 1 && weatherEvents[0].Kind == GameEventKind.ThickFog
+				&& weatherEvents[0].Seconds == elapsed + 90f,
+				"Every weather opportunity must stay independent, including inside the gameplay boss reservation.");
+			Check(gameplay.NextRollSeconds == elapsed,
+				"Advancing weather must not consume or move the gameplay deadline.");
+			var gameplayRolls = new Queue<float>(new[] { 1f, 0f, 0f });
+			var gameplayEvents = gameplay.Advance(elapsedSeconds: elapsed, random: () => gameplayRolls.Dequeue());
+			var reserved = gameplay.IsReserved(elapsed + 90f);
+			Check(gameplayEvents.Count == (reserved ? 0 : 1)
+				&& gameplayEvents.All(item => item.Kind == GameEventKind.Dropship && item.Seconds == elapsed + 90f),
+				"Gameplay must keep its original timing and reservation behavior alongside weather.");
+		}
+		Check(gameplay.IsReserved(300f) && !weather.IsReserved(300f),
+			"Boss cooldown reservations must never suppress weather.");
+
+		var resumedWeather = new GameEventSchedule(category: GameEventCategory.Weather);
+		resumedWeather.Resume(slotRollSeconds: weather.SlotRollSeconds);
+		var due = weather.NextRollSeconds;
+		Check(resumedWeather.Advance(elapsedSeconds: due - 0.01f, random: UnexpectedRoll).Count == 0,
+			"A new host must not replay consumed weather opportunities.");
+		var expected = weather.Advance(elapsedSeconds: due, random: () => 1f);
+		var actual = resumedWeather.Advance(elapsedSeconds: due, random: () => 1f);
+		Check(expected.SequenceEqual(actual) && weather.NextRollSeconds == resumedWeather.NextRollSeconds,
+			"Weather must resume independently at the replicated deadline.");
+		var freshWeather = new GameEventSchedule(category: GameEventCategory.Weather);
+		Check(freshWeather.NextRollSeconds == 0f && gameplay.NextRollSeconds == due,
+			"A new round must receive fresh weather state without changing the existing gameplay schedule.");
+
+		var allRarities = Enum.GetValues<GameRarity>().Select(rarity => new RarityBucket(id: rarity, chance: 1f)).ToArray();
+		foreach (var category in Enum.GetValues<GameEventCategory>())
+		{
+			foreach (var roll in new[] { 0f, 0.25f, 0.5f, 0.75f, 1f })
+			{
+				var selected = GameEventCatalog.Roll(
+					rarities: allRarities,
+					random: () => roll,
+					category: category
+				);
+				Check(selected.Id == GameEventKind.None || selected.IsWeather == (category == GameEventCategory.Weather),
+					"Neither category may select an executable event from the other category, even with every rarity enabled.");
+			}
+		}
+		Throws<ArgumentException>(() => new GameEventSchedule(
+			fixedEvents: new[] { new GameFixedEvent { Kind = GameEventKind.ThickFog } }
+		));
+		Throws<ArgumentOutOfRangeException>(() => new GameEventSchedule(category: (GameEventCategory)99));
 	}
 
 	internal static void Resume()

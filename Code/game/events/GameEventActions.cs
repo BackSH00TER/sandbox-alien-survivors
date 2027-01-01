@@ -6,6 +6,11 @@ public interface IGameEventAction
 	bool TryStart();
 }
 
+public interface IGameWeatherAction : IGameEventAction
+{
+	bool IsWeatherActive { get; }
+}
+
 /// <summary>Runtime action registration, separate from scheduling and the round manager.</summary>
 public static class GameEventActions
 {
