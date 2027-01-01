@@ -207,7 +207,7 @@ public sealed class GameSupplyCrate : GameEntity
 		if (!IsLanded)
 		{
 			_observedDescent = true;
-			// The short existing whoosh repeats without overlapping handles.
+			// Only unusually long deliveries need to replay the sustained sample.
 			if (_fallingSound == null || !_fallingSound.IsPlaying)
 			{
 				_fallingSound = Sound.Play(GameSounds.CrateFall, _visual.WorldPosition);
