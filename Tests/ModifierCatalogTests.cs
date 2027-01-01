@@ -25,8 +25,9 @@ internal static class ModifierCatalogTests
 				&& !string.IsNullOrWhiteSpace(definition.Description), "Every modifier needs presentation metadata.");
 			var rarity = ModifierCatalog.GetRarity(definition.Rarity);
 			Check(rarity.Chance > 0f, "Every current modifier must belong to an enabled rarity.");
-			Check(definition.Rarity == (definition.Id == GameModifier.ExtraOption ? GameRarity.Rare : GameRarity.Common),
-				"Only More Choices should be rare.");
+			var expectedRarity = definition.Id == GameModifier.ExtraOption || definition.EffectType == GameDamageType.Plasma
+				? GameRarity.Rare : GameRarity.Common;
+			Check(definition.Rarity == expectedRarity, "More Choices and alien plasma upgrades must be rare; existing upgrades stay common.");
 			if (definition.EffectType.HasValue)
 			{
 				Check(definition.InventoryClass == "damage-effect", "Damage upgrades must retain their inventory class.");
@@ -53,6 +54,7 @@ internal static class ModifierCatalogTests
 		var ids = Enum.GetValues<GameModifier>();
 		var counts = ids.ToDictionary(id => id, _ => 0);
 		var commonCount = ModifierCatalog.All.Count(definition => definition.Rarity == GameRarity.Common && definition.IsAvailable(_ => 0));
+		var rareCount = ModifierCatalog.All.Count(definition => definition.Rarity == GameRarity.Rare && definition.IsAvailable(_ => 0));
 		var itemResolution = commonCount * 100;
 		for (int rarity = 0; rarity < 100; rarity++)
 		{
@@ -72,7 +74,7 @@ internal static class ModifierCatalogTests
 			int expected = 0;
 			if (definition.IsAvailable(_ => 0))
 			{
-				expected = definition.Rarity == GameRarity.Rare ? itemResolution * 10 : 9000;
+				expected = definition.Rarity == GameRarity.Rare ? itemResolution * 10 / rareCount : 9000;
 			}
 			Check(counts[definition.Id] == expected, $"Unexpected exact first-card probability for {definition.Id}.");
 		}
@@ -100,7 +102,8 @@ internal static class ModifierCatalogTests
 			rarityRoll: 0.9f,
 			itemRoll: 1f
 		);
-		Check(unlockedRare == GameModifier.ExtraOption, "Unlocking more common upgrades must not dilute rare probability.");
+		var unlockedRarity = ModifierCatalog.Get(unlockedRare).Rarity;
+		Check(unlockedRarity == GameRarity.Rare, "Unlocking more common upgrades must not dilute rare probability.");
 
 		var random = new Random(101);
 		const int trials = 20000;
@@ -108,7 +111,7 @@ internal static class ModifierCatalogTests
 		for (int trial = 0; trial < trials; trial++)
 		{
 			var offer = ModifierCatalog.RollOffer(_ => 0, () => (float)random.NextDouble());
-			if (offer.Contains(GameModifier.ExtraOption))
+			if (offer.Any(id => ModifierCatalog.Get(id).Rarity == GameRarity.Rare))
 			{
 				rareOffers++;
 			}
@@ -131,6 +134,8 @@ internal static class ModifierCatalogTests
 					or GameModifier.ShockChainChance or GameModifier.ShockChains => ModifierCategory.Lightning,
 				GameModifier.CritChance or GameModifier.CritDamage => ModifierCategory.Critical,
 				GameModifier.AttackDamage or GameModifier.AttackSpeed => ModifierCategory.Base,
+				GameModifier.PlasmaRounds or GameModifier.PlasmaApplicationChance or GameModifier.PlasmaDamage
+					or GameModifier.PlasmaRuptureDamage or GameModifier.PlasmaChargeDuration => ModifierCategory.Plasma,
 				_ => ModifierCategory.Other
 			};
 			Check(definition.Category == expected, $"Unexpected category for {definition.Id}.");
@@ -148,8 +153,10 @@ internal static class ModifierCatalogTests
 	internal static void EmptyBuckets()
 	{
 		var rareFirst = ModifierCatalog.RollOffer(_ => 0, () => 1f);
-		Check(rareFirst[0] == GameModifier.ExtraOption && rareFirst.Distinct().Count() == 3,
-			"Removing the sole rare card must renormalize subsequent draws to common.");
+		var thirdRarity = ModifierCatalog.Get(rareFirst[2]).Rarity;
+		Check(rareFirst[0] == GameModifier.PlasmaRounds && rareFirst[1] == GameModifier.ExtraOption
+			&& thirdRarity == GameRarity.Common && rareFirst.Distinct().Count() == 3,
+			"Removing both eligible rare cards must renormalize subsequent draws to common.");
 
 		int CappedRare(GameModifier id)
 		{

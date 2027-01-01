@@ -11,12 +11,14 @@ internal static class ShotModifierTests
 		{
 			return picks.GetValueOrDefault(id);
 		}
-		foreach (var definition in ModifierCatalog.All.Where(definition => definition.Id >= GameModifier.AttackDamage))
+		var combatModifiers = ModifierCatalog.All.Where(definition => definition.Id >= GameModifier.AttackDamage
+			&& definition.Id <= GameModifier.CritDamage);
+		foreach (var definition in combatModifiers)
 		{
-			Check(definition.Rarity == GameRarity.Common, "Every new modifier must be Common.");
+			Check(definition.Rarity == GameRarity.Common, "Existing combat modifiers must remain Common.");
 			Check(definition.IsAvailable(Stacks) == (definition.Prerequisites.Count == 0), "Prerequisites must gate offers.");
 		}
-		foreach (var definition in ModifierCatalog.All.Where(definition => definition.Id >= GameModifier.AttackDamage))
+		foreach (var definition in combatModifiers)
 		{
 			picks[definition.Id] = 1;
 		}
