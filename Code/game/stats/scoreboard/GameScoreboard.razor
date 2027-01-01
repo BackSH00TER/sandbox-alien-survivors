@@ -18,8 +18,8 @@
 			@if (ExtractionResult.IsValid())
 			{
 				<div class="extraction-recap">
-					<div>Players extracted: @ExtractionResult.ExtractedPlayers / @ExtractionResult.Players.Count · Followers extracted: @ExtractionResult.ExtractedSurvivors / @ExtractionResult.TotalSurvivors</div>
-					<div>Followers dead / left behind: @(ExtractionResult.TotalSurvivors - ExtractionResult.ExtractedSurvivors)</div>
+					<div>Players extracted: @ExtractionResult.ExtractedPlayers / @ExtractionResult.Players.Count · Survivors extracted: @ExtractionResult.ExtractedSurvivors / @ExtractionResult.TotalSurvivors</div>
+					<div>Survivors dead / left behind: @(ExtractionResult.TotalSurvivors - ExtractionResult.ExtractedSurvivors)</div>
 					@foreach (var seat in ExtractionResult.Players)
 					{
 						<div class="@(seat.Extracted ? "local" : "caption")">@seat.Name — @(seat.Extracted ? "EXTRACTED" : "LEFT BEHIND")</div>

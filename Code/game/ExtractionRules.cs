@@ -24,6 +24,14 @@ public enum ExtractionOutcome
 	Complete
 }
 
+public enum ExtractionObjectiveState
+{
+	Upcoming,
+	Current,
+	Complete,
+	Failed
+}
+
 public readonly record struct ExtractionPlayerSeat(
 	ulong SteamId,
 	string Name,
@@ -44,6 +52,40 @@ public static class GameModeRules
 /// <summary>Shared, engine-independent rules used by the authoritative extraction controller.</summary>
 public static class ExtractionRules
 {
+	public static ExtractionObjectiveState ObjectiveState(
+		ExtractionPhase objective,
+		ExtractionPhase phase,
+		ExtractionPhase departurePhase,
+		ExtractionOutcome outcome
+	)
+	{
+		if (objective < ExtractionPhase.Rescue || objective > ExtractionPhase.Boarding)
+		{
+			throw new ArgumentOutOfRangeException(nameof(objective));
+		}
+
+		if (phase == ExtractionPhase.Departed)
+		{
+			if (outcome is ExtractionOutcome.Complete or ExtractionOutcome.Partial)
+			{
+				return ExtractionObjectiveState.Complete;
+			}
+
+			phase = departurePhase;
+			if (objective == phase)
+			{
+				return ExtractionObjectiveState.Failed;
+			}
+		}
+
+		if (objective < phase)
+		{
+			return ExtractionObjectiveState.Complete;
+		}
+
+		return objective == phase ? ExtractionObjectiveState.Current : ExtractionObjectiveState.Upcoming;
+	}
+
 	public static float RelayProgress(
 		float current,
 		float delta,

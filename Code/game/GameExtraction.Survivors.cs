@@ -98,7 +98,7 @@ public sealed partial class GameExtraction
 
 			Survivors[i] = seat with { Extracted = true };
 			ExtractedSurvivors++;
-			Manager.RecordRoundMoment("Follower extracted");
+			Manager.RecordRoundMoment("Survivor extracted");
 		}
 
 		BoardedFollowers = 0;

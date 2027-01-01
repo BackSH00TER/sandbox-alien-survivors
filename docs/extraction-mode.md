@@ -19,6 +19,15 @@ in the shared grenade HUD and use the dedicated deployment action.
 
 ## Play loop
 
+The HUD shows five compact tasks: **Rescue survivors**, **Repair communications**,
+**Call for extraction**, **Survive**, and **Extract**. Checkmarks and DONE labels
+mark completed work; NOW highlights the current task, and open circles mark NEXT
+tasks. Only the active task shows repair progress or its countdown. Boarding shows
+live player and survivor counts, one contextual Use action (including leaving
+pickup), and a reminder to stay in the zone. One survivor is required to advance;
+the checklist does not change the rescue minimum. Failed results retain the last
+active task as FAILED, and a fresh round resets the checklist.
+
 1. Follow the survivor marker and **Use** to rescue the stranded survivor. This
    uses the shared rescue event, survivor AI, armed ally and formation system.
    There is no second survivor factory or shelter.
@@ -35,12 +44,12 @@ in the shared grenade HUD and use the dedicated deployment action.
    enter the marked ground-level zone and press **Use**. Press Use again or walk
    outside to leave before departure. Being on a roof above the zone does not
    count. Boarding does not grant invulnerability or prevent combat.
-6. Living recruited followers inside the zone automatically qualify for boarding.
+6. Living recruited survivors inside the zone automatically qualify for boarding.
    Their extraction is committed only at departure through the survivor owner's
    idempotent extraction hook, not when they first enter the zone.
 7. Departure locks the manifest and ends the round. The scoreboard lists every
    participating player as **EXTRACTED** or **LEFT BEHIND**, plus extracted and
-   dead/left-behind follower totals. All players and found followers extracted is
+   dead/left-behind survivor totals. All players and found survivors extracted is
    complete victory; at least one player escaping with losses is partial victory;
    no player escaping is failure. A full team wipe also fails immediately, using
    the existing rejoin grace period and `ShouldEndWhenAllDead` debug setting.
@@ -48,7 +57,8 @@ in the shared grenade HUD and use the dedicated deployment action.
 ## State and tuning
 
 `GameExtraction` lives on the always-transmitted, host-owned round network object.
-Phase, positions, timers, relay progress, player/follower manifests and outcome
+Phase, last active phase at departure, positions, timers, relay progress,
+player/survivor manifests and outcome
 are replicated; a late joiner sees the current objective and deadline. Phase
 deadlines use the round clock. A replacement host requires fresh relay-input
 heartbeats and resumes existing objectives instead of rerolling or duplicating

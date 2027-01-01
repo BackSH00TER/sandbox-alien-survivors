@@ -3,6 +3,71 @@ using System.Linq;
 
 internal static class ExtractionTests
 {
+	public static void Checklist()
+	{
+		for (var phase = ExtractionPhase.Rescue; phase <= ExtractionPhase.Boarding; phase++)
+		{
+			for (var objective = ExtractionPhase.Rescue; objective <= ExtractionPhase.Boarding; objective++)
+			{
+				var state = ExtractionRules.ObjectiveState(
+					objective: objective,
+					phase: phase,
+					departurePhase: ExtractionPhase.Boarding,
+					outcome: ExtractionOutcome.Failed
+				);
+				var expected = ExtractionObjectiveState.Upcoming;
+				if (objective < phase)
+				{
+					expected = ExtractionObjectiveState.Complete;
+				}
+				else if (objective == phase)
+				{
+					expected = ExtractionObjectiveState.Current;
+				}
+
+				Check(state == expected, "Live or reset snapshots must highlight only their current objective, not stale departure state.");
+			}
+		}
+	}
+
+	public static void ChecklistDeparture()
+	{
+		foreach (var outcome in new[] { ExtractionOutcome.Complete, ExtractionOutcome.Partial })
+		{
+			var state = ExtractionRules.ObjectiveState(
+				objective: ExtractionPhase.Boarding,
+				phase: ExtractionPhase.Departed,
+				departurePhase: ExtractionPhase.Boarding,
+				outcome: outcome
+			);
+			Check(state == ExtractionObjectiveState.Complete, "Both full and partial escapes complete the Extract task.");
+		}
+
+		foreach (var stoppedPhase in new[] { ExtractionPhase.Rescue, ExtractionPhase.Relay, ExtractionPhase.Inbound, ExtractionPhase.Boarding })
+		{
+			for (var objective = ExtractionPhase.Rescue; objective <= ExtractionPhase.Boarding; objective++)
+			{
+				var state = ExtractionRules.ObjectiveState(
+					objective: objective,
+					phase: ExtractionPhase.Departed,
+					departurePhase: stoppedPhase,
+					outcome: ExtractionOutcome.Failed
+				);
+				var expected = ExtractionObjectiveState.Upcoming;
+				if (objective < stoppedPhase)
+				{
+					expected = ExtractionObjectiveState.Complete;
+				}
+				else if (objective == stoppedPhase)
+				{
+					expected = ExtractionObjectiveState.Failed;
+				}
+
+				Check(state == expected, "A late-joined failed result must retain completed work without claiming unfinished tasks succeeded.");
+			}
+		}
+	}
+
 	public static void Relay()
 	{
 		var progress = ExtractionRules.RelayProgress(

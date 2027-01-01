@@ -8,6 +8,7 @@ public sealed partial class GameExtraction : Component
 	[Property, Sync(SyncFlags.FromHost)] public float BoardingWindowSeconds { get; set; } = 25f;
 	[Sync(SyncFlags.FromHost)] public float BoardingRadius { get; set; } = 180f;
 	[Sync(SyncFlags.FromHost)] public ExtractionPhase Phase { get; private set; }
+	[Sync(SyncFlags.FromHost)] public ExtractionPhase DeparturePhase { get; private set; }
 	[Sync(SyncFlags.FromHost)] public ExtractionOutcome Outcome { get; private set; }
 	[Sync(SyncFlags.FromHost)] public bool ObjectivesPlaced { get; private set; }
 	[Sync(SyncFlags.FromHost)] public Vector3 RelayPosition { get; private set; }
@@ -99,7 +100,7 @@ public sealed partial class GameExtraction : Component
 		UpdateSurvivors();
 		if (Phase == ExtractionPhase.Rescue && RescuedFollowers > 0)
 		{
-			SetPhase(ExtractionPhase.Relay, "Follower rescued — repair the relay");
+			SetPhase(ExtractionPhase.Relay, "Survivor rescued — repair the relay");
 		}
 
 		if (Phase == ExtractionPhase.Relay)
@@ -276,6 +277,11 @@ public sealed partial class GameExtraction : Component
 
 	private void SetPhase(ExtractionPhase phase, string moment)
 	{
+		if (phase == ExtractionPhase.Departed)
+		{
+			DeparturePhase = Phase;
+		}
+
 		Phase = phase;
 		Manager.RecordRoundMoment(moment);
 	}

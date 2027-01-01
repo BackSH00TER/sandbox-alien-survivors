@@ -4,6 +4,8 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("extraction checklist tracks current and reset phase snapshots", ExtractionTests.Checklist),
+	("extraction checklist retains completed work across departure and failure", ExtractionTests.ChecklistDeparture),
 	("extraction relay holds progress without suppressing combat", ExtractionTests.Relay),
 	("extraction boarding requires physical ground-level zone presence", ExtractionTests.Zone),
 	("extraction departure distinguishes complete partial and failed", ExtractionTests.Results),
