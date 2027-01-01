@@ -4,6 +4,9 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("force field acquisition uses real rare choices and caps", ForceFieldTests.Acquisition),
+	("force field consumes hits, depletes and recharges at exact boundaries", ForceFieldTests.HitsAndRecharge),
+	("force field invalid tuning is rejected", ForceFieldTests.InvalidTuning),
 	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
 	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
 	("sentry debug grants retain host authority, carry limits and menu refresh", SentryTests.DebugGrant),
@@ -136,6 +139,11 @@ var tests = new (string Name, Action Run)[]
 	("shock damage falls linearly to a ten percent floor", ShockTests.Falloff),
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
+	("plasma rare offers unlock capped additive progression", PlasmaTests.Progression),
+	("plasma mixed rolls preserve selection and failure semantics", PlasmaTests.Rolls),
+	("plasma impact integration preserves crits and nonplasma effects", PlasmaTests.Impacts),
+	("plasma instability consumes three independent live charges", PlasmaTests.Charges),
+	("plasma instability rejects other effects and invalid lifetimes", PlasmaTests.InvalidCharges),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
 	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
 	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
@@ -150,7 +158,8 @@ var tests = new (string Name, Action Run)[]
 	("event catalog metadata, callbacks and exact rarity probabilities", EventCatalogTests.Catalog),
 	("event slots draw opening and recurring events from configuration", EventCatalogTests.Schedule),
 	("event opportunities use independent 90-180 second delays across frame skips", EventCatalogTests.RandomCadence),
-	("Common thick fog uses shared slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("weather thick fog uses independent slots and scene-authored native fog", EventCatalogTests.ThickFog),
+	("weather and gameplay schedules overlap, filter categories and resume independently", EventCatalogTests.WeatherSchedules),
 	("client fog envelope resumes at replicated ages and expires", FogTests.Envelope),
 	("client fog replication and cleanup use a host-owned network object", FogTests.Replication),
 	("ambient weather varies, accumulates snow and clears at expiry", WeatherTests.Envelope),
@@ -460,8 +469,8 @@ static void Catalog()
 {
 	Check(ModifierCatalog.All.Select(modifier => modifier.Id).SequenceEqual(Enum.GetValues<GameModifier>()), "Missing or duplicate modifier.");
 	var implementedTypes = DamageEffectCatalog.All.Select(effect => effect.Type);
-	var expectedTypes = new[] { GameDamageType.Fire, GameDamageType.Electricity, GameDamageType.Explosive };
-	Check(implementedTypes.SequenceEqual(expectedTypes), "Fire, electricity and explosion must be implemented.");
+	var expectedTypes = new[] { GameDamageType.Fire, GameDamageType.Electricity, GameDamageType.Explosive, GameDamageType.Plasma };
+	Check(implementedTypes.SequenceEqual(expectedTypes), "Fire, electricity, explosion and plasma must be implemented.");
 	var picks = new Dictionary<GameModifier, int>();
 	int Stacks(GameModifier modifier) => picks.GetValueOrDefault(modifier);
 	Check(ModifierCatalog.Get(GameModifier.FireRounds).IsAvailable(Stacks), "Fire unlock must be available.");

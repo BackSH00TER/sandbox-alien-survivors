@@ -23,6 +23,7 @@
     <None Include="..\Code\game\GameCrateSpawner.cs" Link="CrateSpawning\GameCrateSpawner.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game_scene_data\navmesh\baked.navdata" Link="EnemyPrefabs\game_scene_data\navmesh\baked.navdata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\DamageEffect.cs" Link="DamageEffect.cs" />
+    <Compile Include="..\Code\game\PlasmaInstability.cs" Link="PlasmaInstability.cs" />
     <Compile Include="..\Code\game\DamageEffectChain.cs" Link="DamageEffectChain.cs" />
     <Compile Include="..\Code\game\BloodSplatShape.cs" Link="BloodSplatShape.cs" />
     <Compile Include="..\Code\game\BloodSplatterRules.cs" Link="BloodSplatterRules.cs" />
@@ -37,6 +38,7 @@
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
     <Compile Include="..\Code\game\SentryRules.cs" Link="SentryRules.cs" />
+    <Compile Include="..\Code\game\ForceFieldRules.cs" Link="ForceFieldRules.cs" />
     <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />
     <None Include="..\ProjectSettings\Input.config" Link="Input.config" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\WeaponRecoil.cs" Link="WeaponRecoil.cs" />

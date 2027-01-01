@@ -11,7 +11,7 @@ public sealed class GameSentryDeployment : Component
 	[Sync(SyncFlags.FromHost)] public string PlacementError { get; private set; }
 	private GamePlayer _player;
 	private GameObject _preview;
-	private ModelRenderer _previewRenderer;
+	private ModelRenderer[] _previewRenderers;
 
 	protected override void OnStart()
 	{
@@ -96,8 +96,8 @@ public sealed class GameSentryDeployment : Component
 		PlacementValid = hasPoint && TryFindPlacement(cursor, out ground);
 		PlacementPosition = PlacementValid ? ground : cursor;
 		EnsurePreview();
-		_preview.WorldPosition = PlacementPosition + Vector3.Up * 18f;
-		_previewRenderer.Tint = PlacementValid
+		_preview.WorldPosition = PlacementPosition;
+		var tint = PlacementValid
 			? new Color(
 				r: 0.1f,
 				g: 1f,
@@ -110,6 +110,11 @@ public sealed class GameSentryDeployment : Component
 				b: 0.1f,
 				a: 0.5f
 			);
+		foreach (var renderer in _previewRenderers)
+		{
+			renderer.Tint = tint;
+		}
+
 		if (Input.Pressed("Use") && PlacementValid)
 		{
 			RequestPlacement(PlacementPosition, KitRevision);
@@ -125,13 +130,17 @@ public sealed class GameSentryDeployment : Component
 
 		_preview = new GameObject(true, "Sentry Placement Preview");
 		_preview.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-		_previewRenderer = _preview.AddComponent<ModelRenderer>();
-		_previewRenderer.Model = Model.Load("models/dev/box.vmdl");
-		_preview.LocalScale = new Vector3(
-			x: 40f / 50f,
-			y: 40f / 50f,
-			z: 36f / 50f
-		);
+		_previewRenderers = new[]
+		{
+			GameSentry.CreateBase(parent: _preview),
+			GameSentry.CreateHead(parent: _preview)
+		};
+		// A plain white see-through surface lets the whole sentry take on the green or red placement tint.
+		var surface = Material.Load("materials/mat_sentry_preview.vmat");
+		foreach (var renderer in _previewRenderers)
+		{
+			renderer.MaterialOverride = surface;
+		}
 	}
 
 	public bool TryFindPlacement(Vector3 requested, out Vector3 ground)

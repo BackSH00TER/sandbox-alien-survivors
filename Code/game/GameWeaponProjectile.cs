@@ -166,6 +166,14 @@ public sealed class GameWeaponProjectile : Component
 	{
 		var visual = new GameObject(GameObject, true, "Bullet Visual");
 		visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		if (!IsEnemyProjectile && EffectType == GameDamageType.Plasma)
+		{
+			PlasmaVisual.AttachBolt(visual);
+			_visual = visual;
+			UpdateVisualHeight();
+			return;
+		}
+
 		var renderer = visual.AddComponent<ModelRenderer>();
 		if (IsEnemyProjectile)
 		{

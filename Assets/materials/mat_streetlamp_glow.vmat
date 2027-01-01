@@ -5,11 +5,11 @@ Layer0
 
 	F_SELF_ILLUM 1
 
-	TextureColor "[1.000000 0.760000 0.420000 0.000000]"
+	TextureColor "[0.930000 0.900000 0.800000 0.000000]"
 	TextureAmbientOcclusion "materials/default/default_ao.tga"
 	TextureNormal "materials/default/default_normal.tga"
 	TextureRoughness "[0.500000 0.500000 0.500000 0.000000]"
 	TextureSelfIllumMask "[1.000000 1.000000 1.000000 0.000000]"
-	g_flSelfIllumScale "4.0"
+	g_flSelfIllumScale "0.0"
 	g_flSelfIllumAlbedoFactor "1.000"
 }

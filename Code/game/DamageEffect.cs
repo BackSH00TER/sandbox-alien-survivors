@@ -12,7 +12,9 @@ public enum DamageEffectStat
 	SpreadChance,
 	InstantDamage,
 	ChainChance,
-	MaxChains
+	MaxChains,
+	RuptureDamage,
+	ChargeDuration
 }
 
 public sealed class DamageEffectDefinition
@@ -30,6 +32,8 @@ public sealed class DamageEffectDefinition
 	public float SpreadRadius { get; init; }
 	public float InstantDamage { get; init; }
 	public float BlastRadius { get; init; }
+	public float RuptureDamage { get; init; }
+	public float ChargeDuration { get; init; }
 	// Omitted chain values default to zero, disabling chains without requiring nullable fields.
 	public float ChainChance { get; init; }
 	public int MaxChains { get; init; }
@@ -67,6 +71,8 @@ public sealed class DamageEffectDefinition
 		var damagePerSecond = DamagePerSecond + UpgradeBonus(DamageEffectStat.DamagePerSecond);
 		var maxStacks = MaxStacks + (int)UpgradeBonus(DamageEffectStat.MaxStacks);
 		var instantDamage = InstantDamage + UpgradeBonus(DamageEffectStat.InstantDamage);
+		var ruptureDamage = RuptureDamage + UpgradeBonus(DamageEffectStat.RuptureDamage);
+		var chargeDuration = ChargeDuration + UpgradeBonus(DamageEffectStat.ChargeDuration);
 		var additionalChains = (int)UpgradeBonus(DamageEffectStat.MaxChains);
 		var maxChains = MaxChains + additionalChains;
 		var chainRadius = ChainRadius + additionalChains * ChainRadiusPerAdditionalChain;
@@ -95,7 +101,9 @@ public sealed class DamageEffectDefinition
 			chainRadius: chainRadius,
 			chainDamageFalloff: ChainDamageFalloff,
 			minimumChainDamageMultiplier: MinimumChainDamageMultiplier,
-			blastRadius: BlastRadius
+			blastRadius: BlastRadius,
+			ruptureDamage: ruptureDamage,
+			chargeDuration: chargeDuration
 		);
 	}
 }
@@ -107,6 +115,7 @@ public static class DamageEffectCatalog
 	public const float DefaultExplosionBlastDamage = 40f;
 
 	// Only implemented effects belong here; enum entries alone never enter the bullet draw.
+	[field: SkipHotload]
 	public static IReadOnlyList<DamageEffectDefinition> All { get; } = new[]
 	{
 		new DamageEffectDefinition
@@ -151,6 +160,20 @@ public static class DamageEffectCatalog
 			Duration = DefaultExplosionFuseDuration,
 			InstantDamage = DefaultExplosionBlastDamage,
 			BlastRadius = DefaultExplosionBlastRadius
+		},
+		new DamageEffectDefinition
+		{
+			Type = GameDamageType.Plasma,
+			Unlock = GameModifier.PlasmaRounds,
+			BulletColor = new Color(
+				r: 0.65f,
+				g: 0.2f,
+				b: 1f
+			),
+			ApplicationChance = 0.25f,
+			InstantDamage = 15f,
+			RuptureDamage = 30f,
+			ChargeDuration = 3f
 		}
 	};
 

@@ -19,6 +19,9 @@ public sealed class DamageEffectSettings
 	public float ChainDamageFalloff { get; }
 	public float MinimumChainDamageMultiplier { get; }
 	public float BlastRadius { get; }
+	public float RuptureDamage { get; }
+	public float ChargeDuration { get; }
+	public bool HasInstability => RuptureDamage > 0f;
 	public bool IsExplosion => BlastRadius > 0f;
 	public bool IsInstant => InstantDamage > 0f && !IsExplosion;
 	public bool IsTimed => InstantDamage == 0f;
@@ -37,7 +40,9 @@ public sealed class DamageEffectSettings
 		float chainRadius = 0f,
 		float chainDamageFalloff = 0f,
 		float minimumChainDamageMultiplier = 0.1f,
-		float blastRadius = 0f
+		float blastRadius = 0f,
+		float ruptureDamage = 0f,
+		float chargeDuration = 0f
 	)
 	{
 		var validTimed = instantDamage == 0f
@@ -60,13 +65,18 @@ public sealed class DamageEffectSettings
 			&& damagePerSecond == 0f && maxStacks == 1
 			&& spreadChance == 0f && spreadRadius == 0f
 			&& chainChance == 0f && maxChains == 0 && chainRadius == 0f;
+		var validInstability = ruptureDamage == 0f && chargeDuration == 0f
+			|| type == GameDamageType.Plasma && validInstant
+			&& float.IsFinite(ruptureDamage) && ruptureDamage > 0f
+			&& float.IsFinite(chargeDuration) && chargeDuration > 0f
+			&& chainChance == 0f && maxChains == 0 && chainRadius == 0f;
 		if (!Enum.IsDefined(type) || type == GameDamageType.Physical
 			|| !float.IsFinite(applicationChance) || applicationChance < 0f || applicationChance > 1f
 			|| maxStacks < 1
 			|| !float.IsFinite(chainDamageFalloff) || chainDamageFalloff < 0f || chainDamageFalloff > 1f
 			|| !float.IsFinite(minimumChainDamageMultiplier) || minimumChainDamageMultiplier <= 0f || minimumChainDamageMultiplier > 1f
 			|| !float.IsFinite(spreadChance) || spreadChance < 0f || spreadChance > 1f
-			|| (!validTimed && !validInstant && !validExplosion))
+			|| (!validTimed && !validInstant && !validExplosion) || !validInstability)
 		{
 			throw new ArgumentOutOfRangeException(nameof(type), "Invalid damage effect settings.");
 		}
@@ -85,6 +95,8 @@ public sealed class DamageEffectSettings
 		ChainDamageFalloff = chainDamageFalloff;
 		MinimumChainDamageMultiplier = minimumChainDamageMultiplier;
 		BlastRadius = blastRadius;
+		RuptureDamage = ruptureDamage;
+		ChargeDuration = chargeDuration;
 	}
 
 	public DamageEffectSettings WithDamageMultiplier(float multiplier)
@@ -112,7 +124,9 @@ public sealed class DamageEffectSettings
 			chainRadius: ChainRadius,
 			chainDamageFalloff: ChainDamageFalloff,
 			minimumChainDamageMultiplier: MinimumChainDamageMultiplier,
-			blastRadius: BlastRadius
+			blastRadius: BlastRadius,
+			ruptureDamage: RuptureDamage * multiplier,
+			chargeDuration: ChargeDuration
 		);
 	}
 }

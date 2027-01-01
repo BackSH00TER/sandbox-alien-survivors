@@ -27,6 +27,7 @@ public sealed class StatSection
 /// <summary>What the end of round screen shows, in order. Add a stat by adding a row here.</summary>
 public static class GameStatCatalog
 {
+	[field: Sandbox.SkipHotload]
 	public static IReadOnlyList<StatSection> Sections { get; } = new List<StatSection>
 	{
 		new StatSection("Combat", new List<StatRow>

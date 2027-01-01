@@ -1,7 +1,7 @@
 using Sandbox;
 
 /// <summary>Ramps scene-authored native height fog from ambient mist to thick weather and back.</summary>
-public sealed class GameFog : Component, IGameEventAction
+public sealed class GameFog : Component, IGameWeatherAction
 {
 	public const float DurationSeconds = GameFogEnvelope.DurationSeconds;
 	public const float FadeSeconds = GameFogEnvelope.FadeSeconds;
@@ -12,6 +12,15 @@ public sealed class GameFog : Component, IGameEventAction
 
 	private bool _configurationLogged;
 	private bool _overlapLogged;
+
+	public bool IsWeatherActive
+	{
+		get
+		{
+			var weather = GetComponentInChildren<GameFogState>(includeDisabled: true);
+			return weather.IsValid() && weather.WeatherActive && weather.WeatherClock < DurationSeconds;
+		}
+	}
 
 	public bool TryStart()
 	{
@@ -25,23 +34,24 @@ public sealed class GameFog : Component, IGameEventAction
 		{
 			return false;
 		}
-		var actions = GameEventActions.Create(GameObject);
-		var ambientActive = actions.Values.Any(action => action is IGameWeatherAction weatherAction && weatherAction.IsWeatherActive);
-		if (ambientActive)
-		{
-			if (!_overlapLogged)
-			{
-				Log.Warning("Another weather event is already active; the event scheduler will retry after it clears.");
-				_overlapLogged = true;
-			}
-			return false;
-		}
 		var weather = GetComponentInChildren<GameFogState>(includeDisabled: true);
 		if (weather.IsValid() && weather.WeatherActive && weather.WeatherClock < DurationSeconds)
 		{
 			if (!_overlapLogged)
 			{
 				Log.Warning("Thick fog is already active; the event scheduler will retry after it clears.");
+				_overlapLogged = true;
+			}
+			return false;
+		}
+
+		var actions = GameEventActions.Create(GameObject);
+		var ambientActive = actions.Values.Any(action => action is IGameWeatherAction weatherAction && weatherAction.IsWeatherActive);
+		if (ambientActive)
+		{
+			if (!_overlapLogged)
+			{
+				Log.Warning("Another weather event is already active; thick fog will retry after it clears.");
 				_overlapLogged = true;
 			}
 			return false;

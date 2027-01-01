@@ -1,6 +1,6 @@
 # Adding a world event
 
-World events use one catalog, scheduler, and runtime action registry. Do not add
+World events use one catalog, shared scheduler implementation, and runtime action registry. Do not add
 event-specific clocks, replicated event lists, spawn branches, or retry logic to
 [GameManager](../Code/game/GameManager.cs). The boss uses the same event pipeline,
 while defeating it remains the match's victory condition.
@@ -11,6 +11,8 @@ Append a stable ID to `GameEventKind` in
 [GameEventCatalog](../Code/game/events/GameEventCatalog.cs); do not renumber
 existing IDs. Add one entry to `AllEvents` with a label, Material Icons glyph,
 rarity, and callback dispatching that ID through `IGameEventWorld`. Set
+`IsWeather = true` for weather; gameplay is the default. This classification,
+not the ID or label, selects the random pool and reservation scope. Set
 `RandomEligible = false` for fixed-only events so they never enter rarity draws.
 Optionally set `ArrivalMoment` to preserve a specific successful-start message;
 otherwise the manager records `"<label> arrived"`.
@@ -65,7 +67,7 @@ and rarity weights. A zero repeat interval makes it one-shot unless
 the next roll time, including quiet and reserved outcomes. It requires a positive
 minimum delay and cannot be combined with a fixed repeat interval.
 
-Defaults use one repeating slot with a fresh uniform 90-180 second delay for
+Gameplay defaults use one repeating slot with a fresh uniform 90-180 second delay for
 the first opportunity and each subsequent opportunity. Delays accumulate from
 the previous planned opportunity, not the current frame or event completion,
 so normal arrivals cannot bunch together through independent window offsets.
@@ -80,9 +82,23 @@ weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
 rarities. With the current defaults, Uncommon contains weapon airdrops with a
 30% chance per opportunity; Rare contains enemy dropships at 12.5%.
-Common splits its 57.5% weight equally between quiet, thick fog, rain, wind and snow at
-11.5% each, before reservation filtering. Weapon airdrops use a separate rarity
+Common is now entirely quiet (57.5%); weather no longer consumes gameplay draws.
+The weapon airdrop (30%) and dropship (12.5%) probabilities, gameplay cadence,
+and boss reservation remain unchanged. Weapon airdrops use a separate rarity
 bucket so increasing their chance does not also increase enemy dropships.
+
+The host runs another `GameEventSchedule(category: GameEventCategory.Weather)`
+using `DefaultWeatherSlots`. It has its own 90-180 second cadence and Common
+pool: quiet, thick fog, rain, wind and snow, equally likely at 20% each.
+`None` is the only shared outcome;
+weather cannot select gameplay events and gameplay cannot select weather.
+Adding Common weather divides only the weather pool, not gameplay probabilities.
+Both schedules publish to the existing replicated timeline and record successful
+arrivals through the same path. Their roll deadlines are replicated separately
+in `SlotRollSeconds` and `WeatherSlotRollSeconds`, so host handoff resumes each.
+On hotloading into a pre-separation round, the weather schedule begins at the
+current round time rather than replaying missed opportunities; gameplay retains
+its existing clock and pending events.
 
 ### Fixed events and reserved times
 
@@ -92,9 +108,11 @@ which the event is due, not a relative delay), plus optional
 `PaddingBeforeSeconds` and `PaddingAfterSeconds` (both default to zero).
 The boss defaults to 300 seconds with 30 seconds of padding on either side.
 Fixed events appear in the initial replicated timeline without consuming RNG.
-Any executable catalog event can be fixed; it need not be fixed-only.
+Any executable catalog event in the schedule's category can be fixed; it need
+not be fixed-only. Cross-category fixed definitions are rejected.
 
-Reservations include both boundaries. Zero padding locks only the exact
+Reservations apply only within their category and include both boundaries.
+The gameplay boss reservation never suppresses weather. Zero padding locks only the exact
 timestamp; the default boss locks 270 through 330 seconds. A random event whose
 drawn timestamp falls in a reservation is skipped, with no reroll or deferral.
 Its slot remains consumed and recurring cadence does not shift. Pending random
@@ -111,8 +129,8 @@ Pass `fixedEvents` to the scheduler constructor to override defaults; pass an
 empty list to disable fixed events. To disable all events, pass empty lists for
 both `slots` and `fixedEvents`.
 
-Keep `DefaultSlots` and `DefaultFixedEvents` built in their getters and create the scheduler in host
-`OnStart`. s&box hotload preserves cached static and component state; a new round
+Keep `DefaultSlots`, `DefaultWeatherSlots`, and `DefaultFixedEvents` built in their
+getters and create the schedulers in host `OnStart`. s&box hotload preserves cached static and component state; a new round
 must snapshot the current tuning. Changing defaults does not retune a round
 already in progress. Clients consume replicated schedules and never roll events.
 
@@ -131,8 +149,14 @@ so replacing it with a real model does not touch gameplay initialization.
 
 For weather, see [GameFog](../Code/game/events/GameFog.cs). The game scene authors
 one built-in `Fog` component; the `GameFog` component on the round manager
-references it and implements `IGameEventAction` directly. Configure the fog's
-height gradient and color in the editor, and baseline/peak opacity on `GameFog`.
+references it and implements `IGameWeatherAction`. That interface extends
+`IGameEventAction` with `bool IsWeatherActive { get; }`, computed from the existing
+replicated weather state and its unexpired clock. The manager allows only one
+weather event at a time; a busy weather slot retries without affecting gameplay
+slots or their retry deadlines. Direct/dev starts must also reject other active
+weather through the shared action registry. Do not duplicate weather lifetime
+state in the scheduler or clear weather when a gameplay event starts or ends.
+Configure the fog's height gradient and color in the editor, and baseline/peak opacity on `GameFog`.
 Keep the fog's authored `HeightColor` alpha equal to the baseline for editor previews.
 The host creates a lightweight network-spawned `GameFogState` child on the first
 successful start. The scene-authored manager uses snapshot networking, which
@@ -153,13 +177,25 @@ geometry; the native fog itself remains scene-authored. Missing/disabled height
 fog and invalid opacity settings are reported explicitly and fail through the
 shared retry path.
 
-Run the focused automated regressions with
+Run the scheduling regressions with `--filter event` and `--filter weather`.
+Run the focused fog regressions with
 `dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory=<engine> -- --filter fog`.
 These cover the shared fade envelope, scene/source replication contracts, and
 cleanup wiring; they do not simulate the engine transport. In a two-peer game,
 start fog on the host, compare both fades, join during the plateau and fade-out,
 then verify expiry, round end, controller disable/re-enable, and controller
 removal restore ambient mist without restarting the event.
+
+For the staged single-host runtime regression, use an isolated editor playing
+the actual game scene. After the scene has initialized, rename only the runtime
+scene to `Trello168 Weather Separation` and execute
+[WeatherSeparationChecks](../Tests/Native/WeatherSeparationChecks.cs) with
+`run_csharp`. This intentionally replaces the runtime schedules, pauses natural
+enemy spawning, and ends the test round; stop play afterward without saving.
+It checks an on-time scheduled delivery while weather retries, natural delivery
+expiry, reciprocal weather expiry, direct starts, pre-separation hotload, and
+round-end cleanup using production components. This is not a multiplayer
+transport or late-join test.
 
 ### Ambient rain, wind and snow
 
@@ -173,9 +209,9 @@ snow last 90 seconds; thick fog retains its existing 60-second lifecycle.
 
 Catalog definitions expose `IsWeather` (true only for fog, rain, wind and snow).
 Rain/wind/snow actions implement `IGameWeatherAction.IsWeatherActive` by reading
-the controller's active child, matching kind and unexpired clock. The separate weather-scheduling
-task owns manager capacity and independent scheduling; this visual implementation
-does not change schedule timing or add manager branches.
+the controller's active child, matching kind and unexpired clock. The manager's
+independent weather schedule and shared capacity guard consume this interface;
+rain, wind and snow do not change gameplay timing or add event-specific manager branches.
 
 [GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
 10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.

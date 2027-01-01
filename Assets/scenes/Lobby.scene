@@ -7,7 +7,7 @@
       "Flags": 0,
       "Name": "Sun",
       "Position": "0,0,0",
-      "Rotation": "-0.0979002267,0.310499847,0.284322917,0.901757061",
+      "Rotation": "-0.116673186,0.338843554,0.303944021,0.882717609",
       "Scale": "1,1,1",
       "Tags": "light_directional,light",
       "Enabled": true,
@@ -69,8 +69,8 @@
           "FogMode": "Enabled",
           "FogStrength": 1,
           "IncludeStaticShadowCasters": false,
-          "Intensity": 0.7,
-          "LightColor": "0.55,0.66,1,1",
+          "Intensity": 3.4,
+          "LightColor": "1,0.95,0.84,1",
           "MixedShadows": false,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
@@ -83,7 +83,7 @@
           "ShadowCascadeSplitRatio": 0.91,
           "ShadowHardness": 0,
           "Shadows": true,
-          "SkyColor": "0.2532,0.32006,0.35349,1",
+          "SkyColor": "0.55,0.68,0.85,1",
           "Temperature": 6500,
           "Visualizer": {}
         }
@@ -119,10 +119,10 @@
           "OnComponentUpdate": null,
           "SkyIndirectLighting": true,
           "SkyMaterial": {
-            "Id": "e585bcc3-da55-40a5-b729-35a2c54452f3",
-            "Path": "materials/skybox/skybox_dark_01.vmat"
+            "Id": "e05fd285-6edd-4c7b-9b31-8a41a0265c3e",
+            "Path": "materials/skybox/skybox_day_01.vmat"
           },
-          "Tint": "0.62,0.66,0.85,1"
+          "Tint": "1,1,1,1"
         },
         {
           "__type": "Sandbox.EnvmapProbe",
@@ -345,7 +345,7 @@
           "CurveMaterial": null,
           "ExposureCompensation": 0,
           "ExposureMethod": "RGB",
-          "MaximumExposure": 3,
+          "MaximumExposure": 1,
           "MinimumExposure": 1,
           "Mode": "AgX",
           "OnComponentDestroy": null,
@@ -5784,7 +5784,7 @@
                   "Rotation": "0,0,0,1",
                   "Scale": "1,1,1",
                   "Tags": "light_point,light",
-                  "Enabled": true,
+                  "Enabled": false,
                   "NetworkMode": 2,
                   "NetworkFlags": 0,
                   "NetworkOrphaned": 0,
@@ -5922,7 +5922,7 @@
                   "Rotation": "0,0,0,1",
                   "Scale": "1,1,1",
                   "Tags": "light_point,light",
-                  "Enabled": true,
+                  "Enabled": false,
                   "NetworkMode": 2,
                   "NetworkFlags": 0,
                   "NetworkOrphaned": 0,
@@ -6060,7 +6060,7 @@
                   "Rotation": "0,0,0,1",
                   "Scale": "1,1,1",
                   "Tags": "light_point,light",
-                  "Enabled": true,
+                  "Enabled": false,
                   "NetworkMode": 2,
                   "NetworkFlags": 0,
                   "NetworkOrphaned": 0,
@@ -6198,7 +6198,7 @@
                   "Rotation": "0,0,0,1",
                   "Scale": "1,1,1",
                   "Tags": "light_point,light",
-                  "Enabled": true,
+                  "Enabled": false,
                   "NetworkMode": 2,
                   "NetworkFlags": 0,
                   "NetworkOrphaned": 0,
@@ -6287,7 +6287,7 @@
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "light_point,light",
-              "Enabled": true,
+              "Enabled": false,
               "NetworkMode": 2,
               "NetworkFlags": 0,
               "NetworkOrphaned": 0,
@@ -6374,7 +6374,7 @@
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "light_point,light",
-              "Enabled": true,
+              "Enabled": false,
               "NetworkMode": 2,
               "NetworkFlags": 0,
               "NetworkOrphaned": 0,
@@ -6461,7 +6461,7 @@
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "light_point,light",
-              "Enabled": true,
+              "Enabled": false,
               "NetworkMode": 2,
               "NetworkFlags": 0,
               "NetworkOrphaned": 0,
@@ -6548,7 +6548,7 @@
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "light_point,light",
-              "Enabled": true,
+              "Enabled": false,
               "NetworkMode": 2,
               "NetworkFlags": 0,
               "NetworkOrphaned": 0,
@@ -6715,9 +6715,9 @@
               "__version": 2,
               "Flags": 0,
               "Name": "Tractor Beam",
-              "Position": "0,0,0",
+              "Position": "0,0,-193",
               "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
+              "Scale": "2.5,2.5,1.92999995",
               "Tags": "",
               "Enabled": true,
               "NetworkMode": 2,
@@ -6727,86 +6727,35 @@
               "OwnerTransfer": 1,
               "Components": [
                 {
-                  "__type": "Sandbox.LineRenderer",
-                  "__guid": "f8ab71e1-1218-4825-a8ee-80cf782d563e",
+                  "__type": "Sandbox.ModelRenderer",
+                  "__guid": "593886db-a344-49a2-8977-f32e5fdb5f0b",
                   "__enabled": true,
                   "Flags": 0,
-                  "Additive": true,
-                  "AutoCalculateNormals": true,
-                  "CastShadows": false,
-                  "Color": {
-                    "blend": "Linear",
-                    "color": [
-                      {
-                        "t": 0,
-                        "c": "0.3,1,0.65,0.22"
-                      },
-                      {
-                        "t": 1,
-                        "c": "0.3,1,0.65,0.06"
-                      }
-                    ],
-                    "alpha": null
+                  "BodyGroups": 18446744073709551615,
+                  "CreateAttachments": false,
+                  "LightmapOffset": null,
+                  "LodOverride": null,
+                  "MaterialGroup": null,
+                  "MaterialOverride": null,
+                  "Materials": null,
+                  "Model": {
+                    "Id": "0b369743-d3b5-4d46-8667-8f37214e9aa5",
+                    "Path": "models/ufo/mod_tractor_beam.vmdl"
                   },
-                  "CylinderSegments": 32,
-                  "DepthFeather": 0,
-                  "EndCap": "None",
-                  "Face": "Cylinder",
-                  "FogStrength": 1,
-                  "Lighting": false,
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,
                   "OnComponentEnabled": null,
                   "OnComponentFixedUpdate": null,
                   "OnComponentStart": null,
                   "OnComponentUpdate": null,
-                  "Opaque": false,
-                  "Points": null,
                   "RenderOptions": {
                     "GameLayer": true,
                     "OverlayLayer": false,
                     "BloomLayer": false,
                     "AfterUILayer": false
                   },
-                  "SplineBias": 0,
-                  "SplineContinuity": 0,
-                  "SplineInterpolation": 0,
-                  "SplineTension": 0,
-                  "StartCap": "None",
-                  "Texturing": {
-                    "Texture": null,
-                    "Material": null,
-                    "WorldSpace": true,
-                    "UnitsPerTexture": 10,
-                    "Scale": 1,
-                    "Offset": 0,
-                    "Scroll": 0,
-                    "FilterMode": "Anisotropic",
-                    "TextureAddressMode": "Wrap",
-                    "Clamp": false
-                  },
-                  "UseVectorPoints": true,
-                  "VectorPoints": [
-                    "440,400,200",
-                    "440,400,3"
-                  ],
-                  "Width": [
-                    {
-                      "x": 0,
-                      "y": 40,
-                      "in": 0,
-                      "out": 0,
-                      "mode": "Mirrored"
-                    },
-                    {
-                      "x": 1,
-                      "y": 125,
-                      "in": 0,
-                      "out": 0,
-                      "mode": "Mirrored"
-                    }
-                  ],
-                  "Wireframe": false
+                  "RenderType": "Off",
+                  "Tint": "1,1,1,1"
                 }
               ],
               "Children": []
@@ -6882,7 +6831,7 @@
                   "FogMode": "Enabled",
                   "FogStrength": 1,
                   "Intensity": 3.5,
-                  "LightColor": "0.3,1,0.65,1",
+                  "LightColor": "0.25,0.9,1,1",
                   "MixedShadows": false,
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,
@@ -6968,7 +6917,7 @@
                   "FogMode": "Enabled",
                   "FogStrength": 1,
                   "Intensity": 2.5,
-                  "LightColor": "0.3,1,0.65,1",
+                  "LightColor": "0.25,0.9,1,1",
                   "LinearAttenuation": 0,
                   "MixedShadows": false,
                   "OnComponentDestroy": null,
@@ -7180,7 +7129,7 @@
               "Cookie": null,
               "FogMode": "Enabled",
               "FogStrength": 1,
-              "Intensity": 9,
+              "Intensity": 3,
               "LightColor": "1,0.86,0.7,1",
               "MixedShadows": false,
               "OnComponentDestroy": null,
