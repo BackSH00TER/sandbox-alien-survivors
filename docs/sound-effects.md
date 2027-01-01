@@ -44,14 +44,25 @@ This is the delivery owner's implementation merged at
 Correction: the [original published native recording](https://github.com/user-attachments/assets/6a2aa8a5-d71d-47bb-8667-9dcea26e1125)
 is **not silent**. Its 6.80-second, 44.1kHz stereo AAC track decoded successfully
 with the installed native AAC decoder. Browser AAC decode failure/zero decoded
-byte counters are not silence evidence. The delivery owner reports decoded PCM
-peak 0.47076 / RMS 0.01811, repeated whooshes then a stronger landing thud near
-2.96 seconds and exact silence afterward. Owner-reported native master mixer
+byte counters are not silence evidence. The delivery owner reports
+repeated whooshes then a stronger landing thud. Independent native AAC-to-PCM16
+decoding confirmed whole-clip peak 0.47076416 / RMS 0.01811175, with the peak at
+2.95857 seconds. Falling (0.1–2.8s) measured peak 0.13162231 / RMS 0.02065868;
+landing (2.94–3.15s) measured peak 0.47076416 / RMS 0.06536114. Decoded PCM from
+4 seconds to the end was exactly zero. Owner-reported native master mixer
 peaks were 0.23973 falling / 0.82102 landing near the listener and exactly zero
-20,000 units away, outside the configured 5,000-unit distance. Those PCM/mixer
-measurements were not independently repeated here. This recording proves
+20,000 units away, outside the configured 5,000-unit distance. Those native mixer
+measurements were not independently repeated here; the PCM measurements above
+were. This recording proves
 delivery audio, **not** this PR's new crate-hit/flare/modifier/gun effects or
 remote-client playback. Subjective listening is still not claimed.
+
+Separately, the delivery owner is auditioning a user-requested local, uncommitted
+refinement: `crate_fall.sound` -> original five-second `crate_fall.wav` airy
+whoosh, volume 0.1 / pitch 1, synthesized with independent seed 174. It is not
+the source merged in PR112 or a change in this PR. Its reported one-handle
+flight, culling tests and new recording are separate evidence, not main proof.
+Landing, hit/break hooks and aircraft behavior are unchanged.
 
 Weather provenance is pinned to PR99 head
 `fb5b8f51214980feb5474da6051a32afd752ce2b` (open, not main).
@@ -122,8 +133,8 @@ disable/re-enable resumed correctly, destroy and expiry stopped the sound, and
 an isolated injected manager verified the round-state guard. These inspect
 native sound handles, not recorded output or subjective listening.
 
-Native listening, channel-budget/culling behavior, remote client delivery,
+For this PR's new effects, native listening, channel-budget/culling behavior, remote client delivery,
 actual UAV claim/round-reset playtests and a genuine audio recording remain
-separate acceptance checks. Available editor tools exposed no audio recorder;
-the available ffmpeg build exposed no system-audio capture device. No silent
-GIF or synthesized audition was presented as a gameplay recording.
+separate acceptance checks. The independently decoded PR112 recording above
+does not cover these additions. No silent GIF or synthesized audition was
+presented as a gameplay recording.
