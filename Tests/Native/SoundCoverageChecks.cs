@@ -7,6 +7,8 @@ var scene = Game.ActiveScene;
 var created = new List<GameObject>();
 var handles = new List<SoundHandle>();
 var passed = new List<string>();
+var managers = scene.GetAllComponents<GameManager>()
+	.Select(manager => (Manager: manager, Enabled: manager.Enabled)).ToList();
 var position = new Vector3(
 	x: 8192f,
 	y: 8192f,
@@ -35,6 +37,12 @@ async Task Settle()
 
 try
 {
+	foreach (var entry in managers)
+	{
+		entry.Manager.Enabled = false;
+	}
+
+	await Settle();
 	foreach (var path in new[]
 	{
 		GameSounds.CrateHit,
@@ -53,23 +61,30 @@ try
 		handle.Stop();
 	}
 
-	var crate = GameSupplyCrate.Spawn(
-		groundPosition: position,
-		rifle: null,
-		shotgun: null
-	);
-	Check(crate.IsValid(), "Production supply crate must spawn.");
-	created.Add(crate.GameObject);
-	await Settle();
-	crate.TakeDamage(amount: 1f, hitDirection: Vector3.Forward);
-	await Task.Delay(millisecondsDelay: 50, cancellationToken: cancellationToken);
-	Check(Active("crate_hit").Count == 1, "A surviving crate hit must play one impact.");
-	await Task.Delay(millisecondsDelay: 250, cancellationToken: cancellationToken);
-	crate.TakeDamage(amount: 100f, hitDirection: Vector3.Forward);
-	await Task.Delay(millisecondsDelay: 50, cancellationToken: cancellationToken);
-	Check(Active("crate_hit").Count == 0 && Active("crate_break").Count == 1,
-		"A lethal crate hit must play only break, not another impact.");
-	passed.Add("Production crate nonlethal impact / lethal break");
+	var rifle = ResourceLibrary.Get<GameWeaponDefinition>("weapons/rifle.weapon");
+	var shotgun = ResourceLibrary.Get<GameWeaponDefinition>("weapons/shotgun.weapon");
+	foreach (var kind in new[] { GameCrateKind.Supply, GameCrateKind.Weapon })
+	{
+		var crate = GameSupplyCrate.Spawn(
+			groundPosition: position,
+			rifle: rifle,
+			shotgun: shotgun,
+			kind: kind
+		);
+		Check(crate.IsValid(), $"Production {kind} crate must spawn.");
+		created.Add(crate.GameObject);
+		await Settle();
+		crate.TakeDamage(amount: 1f, hitDirection: Vector3.Forward);
+		await Task.Delay(millisecondsDelay: 50, cancellationToken: cancellationToken);
+		Check(Active("crate_hit").Count == 1, $"A surviving {kind} crate hit must play one impact.");
+		await Task.Delay(millisecondsDelay: 250, cancellationToken: cancellationToken);
+		crate.TakeDamage(amount: 100f, hitDirection: Vector3.Forward);
+		await Task.Delay(millisecondsDelay: 50, cancellationToken: cancellationToken);
+		Check(Active("crate_hit").Count == 0 && Active("crate_break").Count == 1,
+			$"A lethal {kind} crate hit must play only break, not another impact.");
+		passed.Add($"Production {kind} crate nonlethal impact / lethal break");
+		await Task.Delay(millisecondsDelay: 250, cancellationToken: cancellationToken);
+	}
 
 	var flare = GameReviveFlare.Spawn(position);
 	Check(flare.IsValid(), "Production flare must spawn.");
@@ -150,6 +165,14 @@ finally
 		if (obj.IsValid())
 		{
 			obj.Destroy();
+		}
+	}
+
+	foreach (var entry in managers)
+	{
+		if (entry.Manager.IsValid())
+		{
+			entry.Manager.Enabled = entry.Enabled;
 		}
 	}
 }

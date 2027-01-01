@@ -12,7 +12,7 @@ the matching local `.wav`, not missing downloadable recordings.
 | --- | --- | --- | --- |
 | Weapon crate descent/landing | Missing at baseline; implemented exclusively by Trello174 in open, unmerged [PR112](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/112). No duplicate added here. | `CrateFall`: `sounds/crate_fall.sound` -> `grenade_throw.wav`, volume 0.22 / pitch 0.7; `CrateLand`: `sounds/crate_land.sound` -> `grenade_bounce.wav`, volume 0.7 / pitch 0.55. Both original project synthesis. | Owner reports native sequential handles, one landing handle and landing/disable/delete cleanup checks passed; attached clip is silent, not recorded audio proof. Not main coverage. |
 | Weapon-aircraft approach | Aircraft remains silent; PR112's released real crate owns descent/landing cues, not another aircraft broadcast. | No aircraft approach event; a separate original engine cue remains a recommendation | Inspected ownership; no audible aircraft coverage claimed |
-| Supply/weapon crate nonlethal attack | Missing; now a short wooden impact. Lethal hits play break only. | `sounds/crate_hit.sound` -> `crate_hit.wav` (new original) | Native production supply-crate damage verified one impact / lethal break only; remote untested |
+| Supply/weapon crate nonlethal attack | Missing; now a short wooden impact. Shared `GameSupplyCrate` hook uses `!isKill`, with no kind filter. Lethal hits play break only. | `sounds/crate_hit.sound` -> `crate_hit.wav` (new original) | Native production Supply **and** Weapon spawns each verified one nonlethal impact / lethal break only; remote untested |
 | Crate break | Already covered; preserved | `sounds/crate_break.sound` -> `crate_break.wav` (original synthesis) | Host-only broadcast inspected; prior PR94 two-player trace reported delivery |
 | Pistol | Already covered; preserved | `sounds/weapon_pistol.sound` -> `gunshot.wav` (legacy recording) | Per-attacker broadcast inspected; prior PR94 multiplayer trace, not listening |
 | Rifle / shotgun | Both reused `gunshot.wav`; rifle differed only in volume, shotgun in pitch/volume. Now distinct short rifle crack and long low shotgun report; old recordings/events remain unchanged. | `sounds/rifle_report.sound`, `shotgun_report.sound` -> respective new original WAVs | Existing per-attacker attack path preserved; new mix not yet heard natively |
@@ -92,8 +92,8 @@ spatial source files; source-contract checks are **not** engine playback tests.
 
 Actual isolated s&box checks passed with
 [the native fixture](../Tests/Native/SoundCoverageChecks.cs) in a playing `game`
-scene: all seven new event/source resources resolved; production crate damage
-played one impact and lethal break only; flare update did not layer voices,
+scene: all seven new event/source resources resolved; production Supply and Weapon
+crate spawns each played one nonlethal impact and lethal break only; flare update did not layer voices,
 disable/re-enable resumed correctly, destroy and expiry stopped the sound, and
 an isolated injected manager verified the round-state guard. These inspect
 native sound handles, not recorded output or subjective listening.

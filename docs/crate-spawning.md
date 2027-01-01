@@ -6,6 +6,9 @@ Surviving health-damaging attacks play a quiet spatial wooden impact; lethal
 attacks play only the existing break sound. Host-authoritative damage emits one
 broadcast, with the existing effect repeat limit. Weapon-crate descent and
 landing audio belong to the separate parachuting-crate work, not this change.
+Both kinds use the same `GameSupplyCrate.OnHealthDamaged` hook with `!isKill`
+and no Supply-only filter; the native fixture exercises actual Supply and Weapon
+spawns separately. No second weapon-crate damage implementation is needed.
 See [sound coverage and source/licensing audit](sound-effects.md).
 
 ## Replaced weapon pickups
