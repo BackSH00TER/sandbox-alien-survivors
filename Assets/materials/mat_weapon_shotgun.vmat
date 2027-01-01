@@ -1,0 +1,7 @@
+"Layer0"
+{
+	"shader" "shaders/complex.shader"
+	"TextureColor" "textures/weapons/tex_weapon_shotgun.png"
+	"g_flRoughnessScaleFactor" "0.500"
+	"g_flMetalness" "0.000"
+}

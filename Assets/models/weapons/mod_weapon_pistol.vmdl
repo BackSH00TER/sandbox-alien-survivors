@@ -15,7 +15,7 @@
 						[
 							{
 								from = "colormap.019.vmat"
-								to = "materials/mat_weapon.vmat"
+								to = "materials/mat_weapon_pistol.vmat"
 							},
 						]
 						use_global_default = false
