@@ -10,7 +10,7 @@ the matching local `.wav`, not missing downloadable recordings.
 
 | Scenario | Baseline / change | Event -> actual source | Playback evidence |
 | --- | --- | --- | --- |
-| Weapon crate descent/landing | Missing at baseline; implemented exclusively by Trello174 in open, unmerged [PR112](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/112). No duplicate added here. | `CrateFall`: `sounds/crate_fall.sound` -> `grenade_throw.wav`, volume 0.22 / pitch 0.7; `CrateLand`: `sounds/crate_land.sound` -> `grenade_bounce.wav`, volume 0.7 / pitch 0.55. Both original project synthesis. | Owner reports native sequential handles, one landing handle and landing/disable/delete cleanup checks passed; attached clip is silent, not recorded audio proof. Not main coverage. |
+| Weapon crate descent/landing | Missing at baseline; now merged into main exclusively through Trello174/[PR112](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/112), merge `8bb2870`. No duplicate added here. | `CrateFall`: `sounds/crate_fall.sound` -> `grenade_throw.wav`, volume 0.22 / pitch 0.7; `CrateLand`: `sounds/crate_land.sound` -> `grenade_bounce.wav`, volume 0.7 / pitch 0.55. Both original project synthesis. | Owner reports eight sequential non-overlapping fall handles, one landing handle, cleanup/restart and near/far mixer checks. Published native clip contains genuine gameplay audio; its AAC track decoded locally. Remote-client/late-join testing remains unverified. |
 | Weapon-aircraft approach | Aircraft remains silent; PR112's released real crate owns descent/landing cues, not another aircraft broadcast. | No aircraft approach event; a separate original engine cue remains a recommendation | Inspected ownership; no audible aircraft coverage claimed |
 | Supply/weapon crate nonlethal attack | Missing; now a short wooden impact. Shared `GameSupplyCrate` hook uses `!isKill`, with no kind filter. Lethal hits play break only. | `sounds/crate_hit.sound` -> `crate_hit.wav` (new original) | Native production Supply **and** Weapon spawns each verified one nonlethal impact / lethal break only; remote untested |
 | Crate break | Already covered; preserved | `sounds/crate_break.sound` -> `crate_break.wav` (original synthesis) | Host-only broadcast inspected; prior PR94 two-player trace reported delivery |
@@ -38,8 +38,20 @@ repeating the finite whoosh only after it ends; this is not a gapless sample loo
 Only a peer that observed descent plays the landing thud. Already-grounded late
 joins/direct grounded spawns do not replay it. Landing stops the falling sound
 and removes the parachute; disable, deletion and round end stop both handles.
-This is the delivery owner's reported implementation, not a new 173 effect or
-independent auditory/multiplayer validation.
+This is the delivery owner's implementation merged at
+`8bb2870cc8a2f3f2bf5c3cc00df935e4d50722d6`, not a new 173 effect.
+
+Correction: the [original published native recording](https://github.com/user-attachments/assets/6a2aa8a5-d71d-47bb-8667-9dcea26e1125)
+is **not silent**. Its 6.80-second, 44.1kHz stereo AAC track decoded successfully
+with the installed native AAC decoder. Browser AAC decode failure/zero decoded
+byte counters are not silence evidence. The delivery owner reports decoded PCM
+peak 0.47076 / RMS 0.01811, repeated whooshes then a stronger landing thud near
+2.96 seconds and exact silence afterward. Owner-reported native master mixer
+peaks were 0.23973 falling / 0.82102 landing near the listener and exactly zero
+20,000 units away, outside the configured 5,000-unit distance. Those PCM/mixer
+measurements were not independently repeated here. This recording proves
+delivery audio, **not** this PR's new crate-hit/flare/modifier/gun effects or
+remote-client playback. Subjective listening is still not claimed.
 
 Weather provenance is pinned to PR99 head
 `fb5b8f51214980feb5474da6051a32afd752ce2b` (open, not main).
