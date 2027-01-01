@@ -23,11 +23,11 @@ public static class GameEventActions
 			[GameEventKind.WeaponAirdrop] = owner.GetOrAddComponent<GameWeaponAirdropEvent>(),
 			[GameEventKind.Boss] = owner.GetOrAddComponent<GameBossEvent>(),
 			[GameEventKind.ThickFog] = owner.GetOrAddComponent<GameFog>(),
-			[GameEventKind.RescueSurvivor] = owner.GetOrAddComponent<GameRescueSurvivorEvent>(),
 			[GameEventKind.Rain] = new WeatherAction(weather, GameEventKind.Rain),
 			[GameEventKind.Wind] = new WeatherAction(weather, GameEventKind.Wind),
 			[GameEventKind.Snow] = new WeatherAction(weather, GameEventKind.Snow),
-			[GameEventKind.Overcast] = owner.GetOrAddComponent<GameOvercast>()
+			[GameEventKind.Overcast] = owner.GetOrAddComponent<GameOvercast>(),
+			[GameEventKind.RescueSurvivor] = owner.GetOrAddComponent<GameRescueSurvivorEvent>()
 		};
 	}
 

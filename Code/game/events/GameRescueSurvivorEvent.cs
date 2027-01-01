@@ -4,7 +4,7 @@ using Sandbox.Navigation;
 /// <summary>Places one stranded survivor through the shared event scheduler and clear-ground placement.</summary>
 public sealed class GameRescueSurvivorEvent : Component, IGameEventAction
 {
-	[Property, Description("Recruited companions can be killed by enemies. Waiting survivors are always protected. Copied at spawn.")] public bool CanDie { get; set; } = true;
+	[Property, Description("Rescued survivors can be killed by enemies. Downed survivors are always protected. Copied at spawn.")] public bool CanDie { get; set; } = true;
 	[Property, Range(1f, 1000f)] public float SurvivorHealth { get; set; } = 100f;
 	private bool _placementFailureLogged;
 

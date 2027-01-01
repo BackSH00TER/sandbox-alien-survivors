@@ -67,6 +67,10 @@ its replicated identity on `GameRoundState`. The manager has no event-specific s
 branch, or retry clock. Defeating that registered boss still ends the match.
 `GameFog` starts weather through that same registry and synchronizes its clock
 while ramping the scene's native height fog above its persistent baseline.
+`GameRescueSurvivorEvent` places a stranded human who becomes an armed formation
+companion after a nearby **Use** interaction. Multiple events can add companions;
+survivability is configured on the event component. See
+[survivor rescue defaults](event-authoring.md#survivor-rescue-defaults).
 `GameEventCatalog.AllEvents` exposes
 the catalog's definitions.
 Every random slot draws a rarity using the shared `RarityDraw`, then an equally likely
@@ -88,15 +92,16 @@ that could bunch normal arrivals together. Quiet outcomes, boss reservations,
 and failed-start retries can still make actual event gaps differ from that range.
 
 Gameplay Common contains only an explicit quiet interval (no event); Uncommon
-contains the weapon airdrop, and Rare contains alien dropships and rescue survivors.
-Each gameplay opportunity has a 57.5% quiet chance, a 6.25% dropship chance,
-a 6.25% survivor rescue chance, and a 30% weapon
-airdrop chance. Removing fog does not change gameplay event probabilities or
-cadence. Weather Common independently selects quiet or thick fog equally.
+contains the weapon airdrop, and Rare contains the alien dropship and survivor
+rescue. Each gameplay opportunity has a 57.5% quiet chance, a 6.25% dropship chance,
+a 6.25% rescue chance, and a 30% weapon airdrop chance.
+Removing fog does not change the combined gameplay rarity weights or
+cadence. Weather Common independently selects quiet, thick fog, rain, wind, snow,
+or overcast equally.
 `GameEventDefinition.IsWeather` selects the pool; adding weather never dilutes
 gameplay rarities. Only `None`, the quiet outcome, is shared.
 These are draw probabilities before reserved-time filtering; conflicting arrivals
-are skipped. No random event is guaranteed. Quiet is a real Common catalog choice, not an empty
+are skipped. Random events are not guaranteed. Quiet is a real Common catalog choice, not an empty
 rarity. Weapon airdrops no longer have separate fixed arrivals at 1:00, 5:00,
 10:00, etc.; they use the same slot delays and rarity draws as dropships.
 Rarities without event definitions are excluded and their weight is redistributed

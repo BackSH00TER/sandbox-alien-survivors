@@ -102,6 +102,23 @@
 				kind: "sentry"
 			);
 		}
+
+		foreach (var survivor in scene.GetAllComponents<GameSurvivor>())
+		{
+			if (!survivor.IsValid() || !survivor.Active || !survivor.CanTakeDamage)
+			{
+				continue;
+			}
+
+			var height = survivor.Controller.BodyHeight * System.MathF.Abs(survivor.WorldScale.z) + 18f;
+			var position = survivor.WorldPosition + Vector3.Up * height;
+			AddTarget(
+				entity: survivor,
+				position: position,
+				label: "SURVIVOR",
+				kind: "survivor"
+			);
+		}
 	}
 
 	private void AddTarget(

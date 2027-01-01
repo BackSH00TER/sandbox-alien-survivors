@@ -101,7 +101,36 @@ internal static class ProjectileCollisionTests
 	{
 		var source = ReadSource();
 		var contract = Normalize(source);
+		var companionStart = source.IndexOf("public static void SpawnCompanion(", StringComparison.Ordinal);
 		var alliedStart = source.IndexOf("public static void SpawnAlly(", StringComparison.Ordinal);
+		Check(companionStart >= 0 && alliedStart > companionStart, "Companion shots must retain their typed recruitment guard.");
+		var companionSpawn = source[companionStart..alliedStart];
+		Check(companionSpawn.Contains("!shooter.IsRecruited", StringComparison.Ordinal)
+			&& companionSpawn.Contains("shooter.IsDead", StringComparison.Ordinal)
+			&& companionSpawn.Contains("SpawnAlly(", StringComparison.Ordinal),
+			"Companions must delegate to shared allied shooting only after recruitment and life checks.");
+		var survivorContract = Normalize(ReadSource("GameSurvivor.cs"));
+		Require(
+			contract: survivorContract,
+			expected: "public override bool CanBeTargetedByEnemies => CanTakeDamage;",
+			message: "Waiting and immortal companions must not become hostile targets."
+		);
+		Require(
+			contract: survivorContract,
+			expected: "AddCollisionTag(Controller.Body, PlayerCollisionTag)",
+			message: "Companion physics shapes must share sentry and player friendly-fire exclusions."
+		);
+		Require(
+			contract: survivorContract,
+			expected: """
+				GameAlliedCombat.FindTarget(
+					ally: this,
+					range: EquippedWeapon.Range,
+					horizontalRange: true
+				)
+				""",
+			message: "Shared companion targeting must preserve horizontal weapon range."
+		);
 		var alliedEnd = source.IndexOf("private static void Spawn(", alliedStart, StringComparison.Ordinal);
 		var alliedSpawn = source[alliedStart..alliedEnd];
 		Check(alliedSpawn.Contains("!Networking.IsHost", StringComparison.Ordinal)

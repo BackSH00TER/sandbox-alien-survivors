@@ -9,6 +9,10 @@
 		<div class="board">
 			<div class="board-header">
 				<div class="result @(_round.IsWon ? "won" : "lost")">@ResultTitle</div>
+				<div class="rescued-survivors">
+					<div class="icon">person</div>
+					<div>@(_round.Moments.Count(moment => moment.Label == GameSurvivor.RescuedMoment)) Survivors rescued</div>
+				</div>
 				<div class="duration">
 					<div class="icon">schedule</div>
 					<div>@ScoreboardRound.FormatTime(_round.Duration)</div>
