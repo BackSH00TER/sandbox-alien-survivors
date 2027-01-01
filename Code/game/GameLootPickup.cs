@@ -159,6 +159,11 @@ public sealed class GameLootPickup : Component
 		var renderer = obj.AddComponent<ModelRenderer>();
 		renderer.Model = Model.Load(part.ModelPath);
 		renderer.Tint = part.Tint;
+		if (part.UsesModelSize)
+		{
+			return;
+		}
+
 		var modelWidth = part.ScaleToModelWidth ? renderer.Model.Bounds.Size.x : 50f;
 		obj.LocalScale = part.Size / modelWidth;
 	}
