@@ -26,8 +26,8 @@ Existing weapon-crate HUD arrows still appear when the crate is ready to break.
 Debug spawns use normal delivery; direct callers can explicitly supply
 `deliveryHeight: 0f` for an already-grounded crate. No lobby delivery is added.
 
-One quiet falling loop reuses the project's short grenade-throw sound without
-overlapping handles; one lowered
+The quiet falling cue repeats the project's short grenade-throw sample
+sequentially without overlapping handles; it is not a gapless sample loop. One lowered
 grenade-bounce thud marks landing on each peer that witnessed descent.
 Already-grounded late joins do not replay either cue. Landing, disabling,
 deletion and round end stop the falling sound and remove the non-networked
