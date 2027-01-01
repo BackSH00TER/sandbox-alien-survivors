@@ -13,7 +13,8 @@ public enum LootKind
 	BaseballBat = 6,
 	FragGrenade = 7,
 	StickyGrenade = 8,
-	SentryKit = 9
+	SentryKit = 9,
+	DroppedWeapon = 10
 }
 
 public enum LootEffect
@@ -295,6 +296,41 @@ public static class GameLootCatalog
 					Tint = Color.Cyan
 				}
 			}
+		},
+		new LootDefinition
+		{
+			Id = LootKind.DroppedWeapon,
+			Name = "Dropped Weapon",
+			Effect = LootEffect.Weapon,
+			WeaponResourcePath = "weapons/pistol.weapon",
+			VisualParts = new[]
+			{
+				new LootVisualPart
+				{
+					Name = "Pistol Barrel",
+					Size = new Vector3(
+						x: 22f,
+						y: 5f,
+						z: 6f
+					),
+					Tint = Color.Gray
+				},
+				new LootVisualPart
+				{
+					Name = "Pistol Grip",
+					Position = new Vector3(
+						x: -6f,
+						y: 0f,
+						z: -6f
+					),
+					Size = new Vector3(
+						x: 6f,
+						y: 5f,
+						z: 10f
+					),
+					Tint = Color.Black
+				}
+			}
 		}
 	});
 
@@ -304,7 +340,7 @@ public static class GameLootCatalog
 		keySelector: rarity => rarity.Id,
 		elementSelector: rarity => All.Where(item => item.Rarity == rarity.Id && item.Effect != LootEffect.Weapon).ToArray()
 	);
-	[Sandbox.SkipHotload] private static readonly LootDefinition[] WeaponDrops = All.Where(item => item.Effect == LootEffect.Weapon).ToArray();
+	[Sandbox.SkipHotload] private static readonly LootDefinition[] WeaponDrops = All.Where(item => item.Effect == LootEffect.Weapon && item.Rarity.HasValue).ToArray();
 
 	static GameLootCatalog()
 	{
@@ -331,13 +367,13 @@ public static class GameLootCatalog
 			{
 				throw new InvalidOperationException($"Loot '{item.Id}' needs a popup label.");
 			}
-			if (item.Id != LootKind.Flare && (!item.Rarity.HasValue || !RarityDrops.ContainsKey(item.Rarity.Value)))
+			if (item.Id is not LootKind.Flare and not LootKind.DroppedWeapon && (!item.Rarity.HasValue || !RarityDrops.ContainsKey(item.Rarity.Value)))
 			{
 				throw new InvalidOperationException($"Loot '{item.Id}' needs a configured rarity bucket.");
 			}
-			if (item.Id == LootKind.Flare && item.Rarity.HasValue)
+			if (item.Id is LootKind.Flare or LootKind.DroppedWeapon && item.Rarity.HasValue)
 			{
-				throw new InvalidOperationException($"Contextual flare loot '{item.Id}' must not also belong to a rarity bucket.");
+				throw new InvalidOperationException($"Contextual loot '{item.Id}' must not also belong to a rarity bucket.");
 			}
 		}
 		var hasSupplyDrops = Rarities.Any(rarity => rarity.Chance > 0f && RarityDrops[rarity.Id].Length > 0);

@@ -832,26 +832,27 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 	}
 
 	/// <summary>Equip a weapon on the host while preserving the player's modifier stacks.</summary>
-	public void EquipWeapon(GameWeaponDefinition weapon)
+	public bool EquipWeapon(GameWeaponDefinition weapon)
 	{
 		if (!Networking.IsHost)
 		{
 			Log.Error("Weapons must be equipped on the host.");
-			return;
+			return false;
 		}
 
 		if (weapon == null)
 		{
 			Log.Error("Cannot equip a missing weapon definition.");
-			return;
+			return false;
 		}
 
 		if (!weapon.Validate())
 		{
-			return;
+			return false;
 		}
 
 		EquippedWeapon = weapon;
+		return true;
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
