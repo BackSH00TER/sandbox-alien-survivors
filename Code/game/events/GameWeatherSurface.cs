@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-/// <summary>A reversible snow pass on static map surfaces, masked by a local sky-exposure height map.</summary>
-public sealed class GameSnowSurface : Component
+/// <summary>Reversible snow or wet sheen on static map surfaces, masked by a local sky-exposure height map.</summary>
+public sealed class GameWeatherSurface : Component
 {
 	private const int TrianglesPerFrame = 1024;
 	private readonly List<ModelRenderer> _overlays = new();
@@ -84,14 +84,26 @@ public sealed class GameSnowSurface : Component
 
 	protected override void OnEnabled()
 	{
-		_material = Material.Create("weather_snow", "shaders/weather_snow.shader");
+		var state = GetComponentInParent<GameWeatherState>();
+		if (!state.IsValid() || (state.Kind != GameEventKind.Rain && state.Kind != GameEventKind.Snow))
+		{
+			throw new InvalidOperationException("Weather surfaces require a rain or snow state.");
+		}
+		var wet = state.Kind == GameEventKind.Rain;
+		var shaderPath = wet ? "shaders/weather_wet.shader" : "shaders/weather_snow.shader";
+		var shader = Shader.Load(shaderPath);
+		if (shader is null)
+		{
+			throw new InvalidOperationException($"Cannot load weather surface shader '{shaderPath}'.");
+		}
+		_material = Material.Create("weather_surface", shader);
 		var models = new Dictionary<Model, (Vertex[] Vertices, uint[] Indices)>();
 		var renderers = Scene.GetAllComponents<ModelRenderer>().ToArray();
 		foreach (var renderer in renderers)
 		{
 			var path = renderer.Model?.ResourcePath;
 			if (path == null || renderer is SkinnedModelRenderer || renderer.GetComponentInParent<GameEntity>().IsValid()
-				|| renderer.GetComponentInParent<GameSnowSurface>().IsValid()
+				|| renderer.GetComponentInParent<GameWeatherState>(includeDisabled: true).IsValid()
 				|| !(path == "models/dev/plane.vmdl" || path.StartsWith("models/suburbs/", StringComparison.Ordinal)))
 			{
 				continue;
@@ -102,7 +114,7 @@ public sealed class GameSnowSurface : Component
 				var indices = renderer.Model.GetIndices();
 				if (vertices.Length == 0 || indices.Length == 0)
 				{
-					Log.Error($"Cannot read snow exposure geometry for '{path}'.");
+					Log.Error($"Cannot read weather exposure geometry for '{path}'.");
 				}
 				mesh = (vertices, indices);
 				models.Add(renderer.Model, mesh);
@@ -118,7 +130,7 @@ public sealed class GameSnowSurface : Component
 			var overlayObject = new GameObject(
 				parent: GameObject,
 				enabled: true,
-				name: "Snow Surface"
+				name: wet ? "Wet Surface" : "Snow Surface"
 			);
 			overlayObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 			overlayObject.WorldTransform = renderer.WorldTransform;
@@ -131,7 +143,7 @@ public sealed class GameSnowSurface : Component
 		}
 		if (_overlays.Count == 0)
 		{
-			Log.Warning("Snow coverage has no supported static map models in this scene.");
+			Log.Warning("Weather coverage has no supported static map models in this scene.");
 		}
 	}
 
@@ -156,9 +168,9 @@ public sealed class GameSnowSurface : Component
 			overlay.Enabled = _ready && _amount > 0.001f;
 			if (overlay.Enabled)
 			{
-				overlay.Attributes.Set("SnowAmount", _amount);
-				overlay.Attributes.Set("SnowRegion", region);
-				overlay.Attributes.Set("SnowExposure", _exposure);
+				overlay.Attributes.Set("SurfaceAmount", _amount);
+				overlay.Attributes.Set("SurfaceRegion", region);
+				overlay.Attributes.Set("SurfaceExposure", _exposure);
 			}
 		}
 	}

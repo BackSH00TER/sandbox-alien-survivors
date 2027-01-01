@@ -18,7 +18,7 @@ public sealed class GameWeatherState : Component
 	private readonly List<Vector3> _rainOffsets = new();
 	private readonly List<LineRenderer> _snowflakes = new();
 	private readonly List<Vector3> _snowOffsets = new();
-	private GameSnowSurface _snowSurface;
+	private GameWeatherSurface _surface;
 	private readonly List<LineRenderer> _wisps = new();
 	private readonly List<ModelRenderer> _puddles = new();
 	private GameObject _visualRoot;
@@ -70,10 +70,12 @@ public sealed class GameWeatherState : Component
 		var strength = GameWeatherEnvelope.StrengthAt(age);
 		UpdateLines(age: age, strength: strength);
 		UpdatePuddles(age);
-		if (_snowSurface.IsValid())
+		if (_surface.IsValid())
 		{
-			var coverage = GameWeatherEnvelope.SnowCoverageAt(age);
-			_snowSurface.UpdateCoverage(center: _groundCenter, amount: coverage);
+			var coverage = Kind == GameEventKind.Rain
+				? GameWeatherEnvelope.WetnessAt(age)
+				: GameWeatherEnvelope.SnowCoverageAt(age);
+			_surface.UpdateCoverage(center: _groundCenter, amount: coverage);
 		}
 		UpdateAudio(strength);
 	}
@@ -90,6 +92,11 @@ public sealed class GameWeatherState : Component
 		var cameraPosition = Scene.Camera.WorldPosition;
 		var ground = Scene.Trace.FromTo(cameraPosition, cameraPosition + Scene.Camera.WorldRotation.Forward * 4000f).IgnoreDynamic().Run();
 		_groundCenter = ground.Hit ? ground.EndPosition : cameraPosition + Vector3.Down * 1000f;
+
+		if (Kind == GameEventKind.Rain || Kind == GameEventKind.Snow)
+		{
+			_surface = _visualRoot.AddComponent<GameWeatherSurface>();
+		}
 
 		if (Kind == GameEventKind.Rain)
 		{
@@ -109,7 +116,6 @@ public sealed class GameWeatherState : Component
 
 		if (Kind == GameEventKind.Snow)
 		{
-			_snowSurface = _visualRoot.AddComponent<GameSnowSurface>();
 			for (var index = 0; index < SnowCount; index++)
 			{
 				var snowflake = CreateLine(name: "Snowflake", width: 2.5f);
@@ -366,7 +372,7 @@ public sealed class GameWeatherState : Component
 		_rainOffsets.Clear();
 		_snowflakes.Clear();
 		_snowOffsets.Clear();
-		_snowSurface = null;
+		_surface = null;
 		_wisps.Clear();
 		_puddles.Clear();
 		_puddleMaterial = null;

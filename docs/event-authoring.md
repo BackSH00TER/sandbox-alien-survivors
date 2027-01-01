@@ -228,6 +228,25 @@ Their procedural alpha mask renders dark, shallow cosmetic wet patches;
 these are cosmetic overlays, not simulated water or changes to the map materials.
 No player, alien or crate is moved, damaged or retuned.
 
+Rain also adds a reversible wet sheen across exposed ground, roads, paths,
+driveways and rooftops using [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs)
+and the [wet shader](../Assets/shaders/weather_wet.shader). The same accumulated
+wetness clock controls the sheen and puddles: buildup takes 40 seconds and drying
+occupies the final 15 seconds. A translucent, low-roughness PBR pass darkens the
+ground slightly while leaving its original textures visible and adding light/
+environment highlights. This is not planar reflection or simulated water.
+Sheltered lower surfaces and vertical walls are excluded using the same bounded
+sky-exposure map as snow. Original materials are not modified; cleanup restores
+the dry map by removing the local overlays.
+
+For the staged single-host wetness regression, rename only an initialized,
+isolated runtime scene to `Trello165 Weather Surfaces` and execute
+[WeatherSurfaceChecks](../Tests/Native/WeatherSurfaceChecks.cs) with `run_csharp`.
+It checks partial/full/drying wetness, preserved puddles, no added collision,
+rain expiry, snow restart, round-end cleanup and unchanged original materials.
+Stop play afterward without saving. Inspect matching dry/wet camera captures
+separately; reflective highlights vary with the actual light and viewing angle.
+
 Audio uses a local `SoundStream` with synthesized filtered noise (rain hiss or
 wind rush), whose volume follows the same event-age strength. It requires no
 third-party recordings. Visuals are local, unsaved and bounded; they are removed
@@ -235,7 +254,7 @@ and the audio stream closed on expiry, round end, component disable or removal.
 Late joins derive current strength, puddle size and snow coverage from the replicated clock.
 
 Snow adds at most 192 slow, drifting flakes and a quieter wind sound.
-[GameSnowSurface](../Code/game/events/GameSnowSurface.cs) adds a reversible
+[GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs) adds a reversible
 [snow shader](../Assets/shaders/weather_snow.shader) pass to this map's ground,
 roads, paths, driveways, manholes and house models without replacing their materials.
 World-space granular patches grow over 60 seconds and melt over the final 20 seconds.

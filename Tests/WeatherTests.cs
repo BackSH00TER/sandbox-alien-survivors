@@ -76,6 +76,21 @@ internal static class WeatherTests
 			&& actions.Contains("weather.IsValid() && weather.IsWeatherActiveFor(kind)")
 			&& controller.Contains("IsWeatherActive && state.Kind == kind"),
 			"Independent weather scheduling must observe the same host-owned live state as the visual controller.");
+		var surface = ReadSource("GameWeatherSurface.cs");
+		var wetShader = ReadSource("weather_wet.shader");
+		Check(state.Contains("Kind == GameEventKind.Rain || Kind == GameEventKind.Snow")
+			&& state.Contains("? GameWeatherEnvelope.WetnessAt(age)")
+			&& state.Contains("_surface.UpdateCoverage(center: _groundCenter, amount: coverage);"),
+			"Rain must coat the terrain using accumulated wetness, including late joins and gradual drying, without changing snow's coverage clock.");
+		Check(surface.Contains("shaders/weather_wet.shader") && surface.Contains("overlay.MaterialOverride = _material;")
+			&& !surface.Contains("renderer.MaterialOverride =") && !surface.Contains("renderer.Materials =")
+			&& surface.Contains("renderer.GetComponentInParent<GameWeatherState>(includeDisabled: true).IsValid()")
+			&& surface.Contains("overlay.GameObject.Destroy();") && surface.Contains("_exposure?.Dispose();"),
+			"Wet sheen must use reversible local overlays, preserve the receiving materials and release exposure resources with the weather.");
+		Check(wetShader.Contains("abs(i.Position.z - surfaceHeight)") && wetShader.Contains("normalize(i.Normal).z")
+			&& wetShader.Contains("Blend(BlendMode.Alpha), NoDepthWrite") && wetShader.Contains("ShaderFlag(\"overlay\")")
+			&& wetShader.Contains("o.Roughness = lerp(0.4, 0.12, wetness);"),
+			"Wet sheen must be depth-tested, restricted to exposed upward surfaces, preserve visible ground texture and become glossier as wetness builds.");
 	}
 
 	internal static void SnowExposure()

@@ -37,9 +37,9 @@ RenderState(BlendEnable, true);
 RenderState(SrcBlend, SRC_ALPHA);
 RenderState(DstBlend, INV_SRC_ALPHA);
 
-float g_flSnowAmount < Attribute("SnowAmount"); Default(0); >;
-float4 g_vSnowRegion < Attribute("SnowRegion"); >;
-Texture2D<float> g_tSnowExposure < Attribute("SnowExposure"); SrgbRead(false); >;
+float g_flSnowAmount < Attribute("SurfaceAmount"); Default(0); >;
+float4 g_vSnowRegion < Attribute("SurfaceRegion"); >;
+Texture2D<float> g_tSnowExposure < Attribute("SurfaceExposure"); SrgbRead(false); >;
 
 float Hash(float2 p)
 {
