@@ -10,7 +10,8 @@ the matching local `.wav`, not missing downloadable recordings.
 
 | Scenario | Baseline / change | Event -> actual source | Playback evidence |
 | --- | --- | --- | --- |
-| Weapon airdrop approach/descent/landing | Missing at baseline; separate Trello174 work exclusively owns falling/landing audio. No duplicate added here. | Pending `CrateFall` / `CrateLand`: `sounds/crate_fall.sound`, `crate_land.sound`, reusing original grenade assets; owner must verify suitability and lifecycle | Pending, not main coverage or a native audio pass |
+| Weapon crate descent/landing | Missing at baseline; implemented exclusively by Trello174 in open, unmerged [PR112](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/112). No duplicate added here. | `CrateFall`: `sounds/crate_fall.sound` -> `grenade_throw.wav`, volume 0.22 / pitch 0.7; `CrateLand`: `sounds/crate_land.sound` -> `grenade_bounce.wav`, volume 0.7 / pitch 0.55. Both original project synthesis. | Owner reports native sequential handles, one landing handle and landing/disable/delete cleanup checks passed; attached clip is silent, not recorded audio proof. Not main coverage. |
+| Weapon-aircraft approach | Aircraft remains silent; PR112's released real crate owns descent/landing cues, not another aircraft broadcast. | No aircraft approach event; a separate original engine cue remains a recommendation | Inspected ownership; no audible aircraft coverage claimed |
 | Supply/weapon crate nonlethal attack | Missing; now a short wooden impact. Lethal hits play break only. | `sounds/crate_hit.sound` -> `crate_hit.wav` (new original) | Native production supply-crate damage verified one impact / lethal break only; remote untested |
 | Crate break | Already covered; preserved | `sounds/crate_break.sound` -> `crate_break.wav` (original synthesis) | Host-only broadcast inspected; prior PR94 two-player trace reported delivery |
 | Pistol | Already covered; preserved | `sounds/weapon_pistol.sound` -> `gunshot.wav` (legacy recording) | Per-attacker broadcast inspected; prior PR94 multiplayer trace, not listening |
@@ -30,6 +31,15 @@ the matching local `.wav`, not missing downloadable recordings.
 | Loot / XP / level / round results | Already covered; preserved | `sounds/loot_pickup.sound`, `xp_pickup.sound`, `level_up.sound`, `round_won.sound`, `round_lost.sound` -> matching original WAVs | Loot/results host broadcast; XP/level owner-local. Inspected; PR94 traced loot |
 | Upgrade / reroll / lobby-ready buttons | Already covered; preserved | `sounds/ui_click.sound` -> `ui_click.wav` (original synthesis) | Local UI playback inspected. Other menu buttons remain optional, not blanket-added. |
 | Sentry firing / dropship approach | Remaining meaningful gaps; do not pretend these have weapon audio merely because their bullets use common gameplay helpers. | Recommend a separate low-volume original mechanical burst / finite engine approach, using the same generator | Not implemented or natively tested |
+
+PR112's host owns delivery height/speed/clock and synchronized `IsLanded`.
+Each peer owns one positional falling handle at its rendered airborne position,
+repeating the finite whoosh only after it ends; this is not a gapless sample loop.
+Only a peer that observed descent plays the landing thud. Already-grounded late
+joins/direct grounded spawns do not replay it. Landing stops the falling sound
+and removes the parachute; disable, deletion and round end stop both handles.
+This is the delivery owner's reported implementation, not a new 173 effect or
+independent auditory/multiplayer validation.
 
 ## Source, licensing and setup
 
