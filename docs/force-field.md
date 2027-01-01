@@ -3,7 +3,7 @@
 Trello167: https://trello.com/c/VgF1NXIo/167-add-a-force-field-shield-alien-tech-modifier
 
 - A Rare, single-pick modifier in normal upgrade offers and rerolls. The existing
-  10% Rare bucket is unchanged; it is shared with More Choices.
+  10% Rare bucket is unchanged; it is shared with More Choices and Plasma upgrades.
 - Defaults: **three hits**, then **eight seconds** without protection, then all
   three charges return. Partly used fields do not recharge. Hits during recharge
   do not extend it. These conservative values are editable on GamePlayer under
@@ -26,5 +26,5 @@ Trello167: https://trello.com/c/VgF1NXIo/167-add-a-force-field-shield-alien-tech
   the saved state. Round end hides/clears protection. A new round's player has
   no modifier or field. Local visual objects are not networked/saved and are
   destroyed with their component/player.
-- ID 40 is reserved for this modifier, leaving space for the separately developed
-  Plasma modifiers (31 onward). Existing synchronized IDs are not renumbered.
+- ID 40 belongs to this modifier; Plasma modifiers retain IDs 31-35.
+  Existing synchronized IDs are not renumbered.

@@ -34,8 +34,9 @@ internal static class ModifierCatalogTests
 			var rarity = ModifierCatalog.GetRarity(definition.Rarity);
 			Check(rarity.Chance > 0f, "Every current modifier must belong to an enabled rarity.");
 			var expectedRarity = definition.Id is GameModifier.ExtraOption or GameModifier.ForceField
+				|| definition.EffectType == GameDamageType.Plasma
 				? GameRarity.Rare : GameRarity.Common;
-			Check(definition.Rarity == expectedRarity, "More Choices and Alien Force Field should be rare.");
+			Check(definition.Rarity == expectedRarity, "More Choices, Alien Force Field and plasma upgrades must be rare; existing upgrades stay common.");
 			if (definition.EffectType.HasValue)
 			{
 				Check(definition.InventoryClass == "damage-effect", "Damage upgrades must retain their inventory class.");
@@ -63,7 +64,7 @@ internal static class ModifierCatalogTests
 		var counts = ids.ToDictionary(id => id, _ => 0);
 		var commonCount = ModifierCatalog.All.Count(definition => definition.Rarity == GameRarity.Common && definition.IsAvailable(_ => 0));
 		var rareCount = ModifierCatalog.All.Count(definition => definition.Rarity == GameRarity.Rare && definition.IsAvailable(_ => 0));
-		var itemResolution = commonCount * 100;
+		var itemResolution = commonCount * rareCount * 100;
 		for (int rarity = 0; rarity < 100; rarity++)
 		{
 			for (int item = 0; item < itemResolution; item++)
@@ -82,7 +83,7 @@ internal static class ModifierCatalogTests
 			int expected = 0;
 			if (definition.IsAvailable(_ => 0))
 			{
-				expected = definition.Rarity == GameRarity.Rare ? itemResolution * 10 / rareCount : 9000;
+				expected = definition.Rarity == GameRarity.Rare ? itemResolution * 10 / rareCount : 9000 * rareCount;
 			}
 			Check(counts[definition.Id] == expected, $"Unexpected exact first-card probability for {definition.Id}.");
 		}
@@ -141,6 +142,8 @@ internal static class ModifierCatalogTests
 					or GameModifier.ShockChainChance or GameModifier.ShockChains => ModifierCategory.Lightning,
 				GameModifier.CritChance or GameModifier.CritDamage => ModifierCategory.Critical,
 				GameModifier.AttackDamage or GameModifier.AttackSpeed => ModifierCategory.Base,
+				GameModifier.PlasmaRounds or GameModifier.PlasmaApplicationChance or GameModifier.PlasmaDamage
+					or GameModifier.PlasmaRuptureDamage or GameModifier.PlasmaChargeDuration => ModifierCategory.Plasma,
 				_ => ModifierCategory.Other
 			};
 			Check(definition.Category == expected, $"Unexpected category for {definition.Id}.");
@@ -157,9 +160,11 @@ internal static class ModifierCatalogTests
 
 	internal static void EmptyBuckets()
 	{
-		var rareFirst = ModifierCatalog.RollOffer(_ => 0, () => 1f);
-		Check(rareFirst[0] == GameModifier.ForceField && rareFirst[1] == GameModifier.ExtraOption
-			&& rareFirst.Distinct().Count() == 3,
+		var rareFirst = ModifierCatalog.RollOffer(id => id == GameModifier.ExtraOption ? 1 : 0, () => 1f);
+		var fourthRarity = ModifierCatalog.Get(rareFirst[3]).Rarity;
+		Check(rareFirst[0] == GameModifier.ForceField && rareFirst[1] == GameModifier.PlasmaRounds
+			&& rareFirst[2] == GameModifier.ExtraOption && fourthRarity == GameRarity.Common
+			&& rareFirst.Distinct().Count() == 4,
 			"Exhausting rare cards must renormalize subsequent draws to common.");
 
 		int CappedRare(GameModifier id)

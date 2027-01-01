@@ -1,9 +1,74 @@
 # Damage effects
 
-Fire, electric shock and explosion share `DamageEffectCatalog` and immutable
-`DamageEffectSettings`. Fire and shock are player-unlockable; explosion is
+Fire, electric shock, plasma and explosion share `DamageEffectCatalog` and immutable
+`DamageEffectSettings`. Fire, shock and plasma are player-unlockable; explosion is
 enemy-only. Only catalog entries with an owned `Unlock` participate in bullet
 rolls. Poison and ice remain reserved and are not implemented or offered yet.
+
+## Rare alien plasma
+
+Plasma is a separate `GameDamageType.Plasma` channel, not renamed fire or shock.
+It uses the existing single-effect bullet draw and host-side damage pipeline.
+All five alien-tech upgrades are **Rare**, sharing the existing 10% Rare bucket
+with More Choices; Common remains 90%. Items within a selected bucket remain uniform.
+Before unlocking plasma, its four tuning upgrades are ineligible. Unlocking it does
+not make other effects rarer until plasma actually joins that player's bullet draw.
+
+| Upgrade | Prerequisite | Benefit | Pick cap |
+| --- | --- | --- | --- |
+| Alien Plasma Rounds | None | 25% of selected plasma bullets add 15 impact damage and a 3-second charge; 3 live charges rupture for 30 bonus damage | 1 |
+| Plasma Containment | Alien Plasma Rounds | +25 percentage points application chance | 3 |
+| Focused Plasma | Alien Plasma Rounds | +5 plasma impact damage | 4 |
+| Unstable Core | Alien Plasma Rounds | +10 plasma rupture damage | 3 |
+| Persistent Charge | Alien Plasma Rounds | +1 second charge lifetime | 3 |
+
+Conservative starting values are tunable in `DamageEffectCatalog`; increments,
+caps, rarity, prerequisites and presentation live in `ModifierCatalog`. At the
+caps, plasma deals 35 extra damage with 100% application **when plasma is selected**.
+Its draw weight is 1, like fire and shock. With all three unlocked, each is selected
+one third of the time; a failed application does not retry another type.
+Plasma projectiles are white-hot energy bolts with a violet halo and short trail,
+not recolored metal bullets. One or two live charges orbit and pulse around the
+enemy. The third collapses a violet ring into a sharp white flash with an original
+alien crackle; it does not explode or damage nearby targets. Upgrade cards retain
+the Plasma category and existing blue Rare accents.
+
+The normal physical bullet hit is preserved. Plasma adds one separately armored
+impact to surviving enemy targets only, with the original attacker and Plasma stat
+credit. `GameEntity.PlasmaArmorCost` defaults to 1, like physical/fire/electric
+hits; normal partial armor overflow, invulnerability and death rules still apply.
+Each accepted plasma impact adds a charge only if the enemy survives the physical
+and plasma impact and can still take damage. Armor-blocked impacts can charge;
+invulnerable targets cannot. Charges expire independently, so another hit never
+refreshes old charges. Three live charges are consumed immediately for one
+single-target Plasma rupture. No delayed damage is paid on expiry.
+Charges are shared per target across players; the triggering hit's current
+rupture upgrades, captured crit multiplier and attacker determine the rupture
+damage and stat/kill credit. Each contributing hit keeps its own charge lifetime.
+Impact and rupture are separately armored hits, with normal overflow. A lethal
+impact cannot trigger an additional rupture. Death, disable and round end clear
+charges; host-synced charge counts drive local visuals on every peer.
+There is no armor bypass, burn, timed damage stack, spread, chain or area damage.
+Modifier ranks remain additive and capped: maximum 60 base rupture damage and
+6-second charges. These tunable defaults reward repeated hits without runaway damage.
+
+The bullet's captured critical multiplier scales both plasma impact and rupture damage, just as
+it scales fire and shock. Heavy Rounds and Power Shot still affect physical bullet
+damage, not the extra effect damage. Like other effects, plasma upgrades resolve
+on the host at impact; bullets retain their rolled effect type and original crit.
+No new weapon or enemy consumer is required.
+Effect and stat catalog backing fields rebuild on hotload so newly added damage
+types and modifier-history rows do not retain the previous catalog snapshot.
+
+Focused checks: run the existing test executable with `--filter plasma`; catalog,
+rarity, shot and existing fire/shock tests cover shared-pipeline regressions.
+
+The original rupture sound is a deterministic synthesized mono waveform, not a
+third-party recording. Regenerate it with ffmpeg from the repository root:
+
+```powershell
+ffmpeg -f lavfi -i "aevalsrc=0.3*sin(2*PI*(600*t+1800*t*t))*exp(-5*t)+0.15*sin(2*PI*2300*t)*sin(2*PI*73*t)*exp(-8*t)+0.25*sin(2*PI*(160*t-100*t*t))*exp(-9*t):s=44100:d=0.5" -af "afade=t=in:d=0.005,afade=t=out:st=0.45:d=0.05" -ac 1 -c:a pcm_s16le -y Assets\sounds\plasma_rupture.wav
+```
 
 ## Explosion behavior
 
@@ -40,7 +105,8 @@ dropships, never players, and draws enemy aggro. Its ring is blue; red rings are
 the ones players must avoid.
 
 Explosion has no player unlock or modifiers and cannot enter bullet rolls, so
-fire/shock selection probabilities, upgrade offers and projectile colors are unchanged.
+fire/shock selection probabilities and projectile colors are unchanged when plasma
+is not unlocked.
 
 ## Grenades
 
@@ -65,8 +131,9 @@ it still detonates in place if the target is removed first.
 ## Common combat and survival modifiers
 
 Existing Rapid Strikes (+50% base attack rate, capped at 5 picks) and
-Vitality (+100 maximum health and healing) retain their behavior. New modifiers
-are all Common; no damage-type conversion modifiers were added.
+Vitality (+100 maximum health and healing) retain their behavior. The combat and
+survival modifiers in this section are all Common; no damage-type conversion
+modifiers were added. Alien plasma upgrades above are Rare.
 These combat and survival upgrades use explicit `ModifierDefinition` initializers
 with individually editable `Rarity` values, currently set to `GameRarity.Common`.
 Long Reach has been removed; weapon range stays at the weapon's configured base.
@@ -164,7 +231,7 @@ managers. Solo death opens the summary scoreboard; in multiplayer the round ends
 only after every player dies, preserving revives while a teammate remains alive.
 Disable the flag only when debugging revives after the entire team is dead.
 
-Fire and electric shock are playable effects. Poison has a reserved damage-type
+Fire, electric shock and plasma are playable effects. Poison has a reserved damage-type
 entry; explosive and ice entries are preserved. Only entries in `DamageEffectCatalog`
 participate in bullet rolls. Other types are not implemented or offered yet.
 

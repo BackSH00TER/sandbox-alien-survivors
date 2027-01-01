@@ -139,6 +139,11 @@ var tests = new (string Name, Action Run)[]
 	("shock damage falls linearly to a ten percent floor", ShockTests.Falloff),
 	("shock chain validation and timed isolation", ShockTests.Invalid),
 	("instant effects may omit chain settings", ShockTests.OptionalChains),
+	("plasma rare offers unlock capped additive progression", PlasmaTests.Progression),
+	("plasma mixed rolls preserve selection and failure semantics", PlasmaTests.Rolls),
+	("plasma impact integration preserves crits and nonplasma effects", PlasmaTests.Impacts),
+	("plasma instability consumes three independent live charges", PlasmaTests.Charges),
+	("plasma instability rejects other effects and invalid lifetimes", PlasmaTests.InvalidCharges),
 	("explosion defaults and enemy-only bullet isolation", ExplosionTests.Catalog),
 	("explosion enemy uses a short serialized warning without damage or range changes", ExplosionTests.EnemyTiming),
 	("explosion lifecycle preserves immediate arming, authority and one blast", ExplosionTests.Lifecycle),
@@ -460,8 +465,8 @@ static void Catalog()
 {
 	Check(ModifierCatalog.All.Select(modifier => modifier.Id).SequenceEqual(Enum.GetValues<GameModifier>()), "Missing or duplicate modifier.");
 	var implementedTypes = DamageEffectCatalog.All.Select(effect => effect.Type);
-	var expectedTypes = new[] { GameDamageType.Fire, GameDamageType.Electricity, GameDamageType.Explosive };
-	Check(implementedTypes.SequenceEqual(expectedTypes), "Fire, electricity and explosion must be implemented.");
+	var expectedTypes = new[] { GameDamageType.Fire, GameDamageType.Electricity, GameDamageType.Explosive, GameDamageType.Plasma };
+	Check(implementedTypes.SequenceEqual(expectedTypes), "Fire, electricity, explosion and plasma must be implemented.");
 	var picks = new Dictionary<GameModifier, int>();
 	int Stacks(GameModifier modifier) => picks.GetValueOrDefault(modifier);
 	Check(ModifierCatalog.Get(GameModifier.FireRounds).IsAvailable(Stacks), "Fire unlock must be available.");
