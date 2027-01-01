@@ -29,9 +29,18 @@ public sealed class GameSupplyCrate : GameEntity
 	}
 	[Property, Group("Loot"), Description("Minimum items dropped, inclusive. Must be at least one.")] public int MinDrops { get; set; } = DefaultMinDrops;
 	[Property, Group("Loot"), Description("Maximum items dropped, inclusive. Must be at least MinDrops.")] public int MaxDrops { get; set; } = DefaultMaxDrops;
-	public override bool CanTakeDamage => Health > 0f && !_opened;
+	[Sync(SyncFlags.FromHost)] public bool IsLanded { get; private set; } = true;
+	[Sync(SyncFlags.FromHost)] private float DeliveryHeight { get; set; }
+	[Sync(SyncFlags.FromHost)] private float DescentSpeed { get; set; } = 90f;
+	[Sync(SyncFlags.FromHost)] private TimeSince DeliveryClock { get; set; }
+	public override bool CanTakeDamage => IsLanded && Health > 0f && !_opened;
 	private bool _opened;
 	private bool _visualCreated;
+	private GameObject _visual;
+	private GameObject _parachute;
+	private SoundHandle _fallingSound;
+	private SoundHandle _landingSound;
+	private bool _observedDescent;
 
 	public static GameSupplyCrate Spawn(
 		Vector3 groundPosition,
@@ -39,7 +48,9 @@ public sealed class GameSupplyCrate : GameEntity
 		GameWeaponDefinition shotgun,
 		int minDrops = DefaultMinDrops,
 		int maxDrops = DefaultMaxDrops,
-		GameCrateKind kind = GameCrateKind.Supply
+		GameCrateKind kind = GameCrateKind.Supply,
+		float deliveryHeight = 300f,
+		float descentSpeed = 90f
 	)
 	{
 		if (!Networking.IsHost)
@@ -51,6 +62,14 @@ public sealed class GameSupplyCrate : GameEntity
 		if (minDrops < 1 || maxDrops < minDrops)
 		{
 			Log.Error("Supply crates require 1 <= MinDrops <= MaxDrops.");
+			return null;
+		}
+
+		if (!float.IsFinite(deliveryHeight) || deliveryHeight < 0f
+			|| !float.IsFinite(descentSpeed) || descentSpeed <= 0f
+			|| !float.IsFinite(groundPosition.x) || !float.IsFinite(groundPosition.y) || !float.IsFinite(groundPosition.z))
+		{
+			Log.Error("Crate delivery requires finite ground/height and a positive descent speed.");
 			return null;
 		}
 
@@ -71,7 +90,30 @@ public sealed class GameSupplyCrate : GameEntity
 		crate.MinDrops = minDrops;
 		crate.MaxDrops = maxDrops;
 		crate.Kind = kind;
+		// Reserve the approved ground location; only local render geometry moves.
+		// Sweep the whole delivery envelope upward so roofs cannot be crossed.
+		var envelopeMinimum = new Vector3(
+			x: -39f,
+			y: -39f,
+			z: -21f
+		);
+		var envelopeMaximum = new Vector3(
+			x: 39f,
+			y: 39f,
+			z: 89f
+		);
+		var envelope = new BBox(mins: envelopeMinimum, maxs: envelopeMaximum);
+		var ceiling = obj.Scene.Trace.Box(
+			bbox: envelope,
+			from: obj.WorldPosition,
+			to: obj.WorldPosition + Vector3.Up * deliveryHeight
+		).IgnoreGameObjectHierarchy(obj).IgnoreDynamic().Run();
+		crate.DeliveryHeight = ceiling.StartedSolid ? 0f : System.MathF.Max(0f, ceiling.EndPosition.z - obj.WorldPosition.z - (ceiling.Hit ? 1f : 0f));
+		crate.DescentSpeed = descentSpeed;
+		crate.DeliveryClock = 0f;
+		crate.IsLanded = crate.DeliveryHeight <= 0f;
 		var collider = obj.AddComponent<BoxCollider>();
+		collider.Enabled = crate.IsLanded;
 		collider.Scale = new Vector3(
 			x: 40f,
 			y: 40f,
@@ -102,19 +144,106 @@ public sealed class GameSupplyCrate : GameEntity
 		}
 
 		// OnStart is deferred while paused, but newly spawned crates should already be visible.
-		var visual = new GameObject(
+		_visual = new GameObject(
 			parent: GameObject,
 			enabled: true,
 			name: "Crate Visual"
 		);
-		visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		_visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 		var modelPath = Kind == GameCrateKind.Weapon
 			? "models/loot/mod_crate_weapon.vmdl"
 			: "models/loot/mod_crate_supply.vmdl";
-		var renderer = visual.AddComponent<ModelRenderer>();
+		var renderer = _visual.AddComponent<ModelRenderer>();
 		renderer.Model = Model.Load(modelPath);
+		if (!IsLanded)
+		{
+			_parachute = CrateParachute.Create(parent: _visual);
+		}
 
 		_visualCreated = true;
+		UpdateDelivery();
+	}
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+		var manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (manager.IsValid() && manager.State != GameState.InProgress)
+		{
+			StopDelivery();
+			if (Networking.IsHost)
+			{
+				GameObject.Destroy();
+			}
+			return;
+		}
+
+		EnsureVisual();
+		UpdateDelivery();
+	}
+
+	private void UpdateDelivery()
+	{
+		var height = CrateDeliveryMotion.HeightAt(
+			height: DeliveryHeight,
+			speed: DescentSpeed,
+			age: DeliveryClock
+		);
+		if (Networking.IsHost && !IsLanded && height <= 0f)
+		{
+			IsLanded = true;
+		}
+
+		var collider = GetComponent<BoxCollider>(includeDisabled: true);
+		if (collider.IsValid())
+		{
+			collider.Enabled = IsLanded;
+		}
+		_visual.LocalPosition = Vector3.Up * (IsLanded ? 0f : height);
+		if (_parachute.IsValid())
+		{
+			CrateParachute.Update(_parachute);
+		}
+		if (!IsLanded)
+		{
+			_observedDescent = true;
+			// The short existing whoosh repeats without overlapping handles.
+			if (_fallingSound == null || !_fallingSound.IsPlaying)
+			{
+				_fallingSound = Sound.Play(GameSounds.CrateFall, _visual.WorldPosition);
+			}
+			_fallingSound.Position = _visual.WorldPosition;
+			return;
+		}
+
+		if (_observedDescent)
+		{
+			_observedDescent = false;
+			StopDelivery();
+			_landingSound = Sound.Play(GameSounds.CrateLand, WorldPosition);
+		}
+	}
+
+	private void StopDelivery()
+	{
+		_fallingSound?.Stop();
+		_landingSound?.Stop();
+		if (_parachute.IsValid())
+		{
+			_parachute.Destroy();
+		}
+	}
+
+	protected override void OnDisabled()
+	{
+		base.OnDisabled();
+		StopDelivery();
+		_observedDescent = false;
+		if (_visual.IsValid())
+		{
+			_visual.Destroy();
+		}
+		_visualCreated = false;
 	}
 
 	private LootDefinition RollLoot()
@@ -131,7 +260,7 @@ public sealed class GameSupplyCrate : GameEntity
 
 	protected override void OnHealthDepleted()
 	{
-		if (_opened)
+		if (_opened || !IsLanded)
 		{
 			return;
 		}
