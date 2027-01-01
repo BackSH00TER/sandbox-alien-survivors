@@ -100,7 +100,7 @@ internal static class EventCatalogTests
 				&& !opening[0].Occurred && !opening[0].IsFixed, "Common fog must use the weather opening draw.");
 			Check(opening[0].Seconds == 90f + 90f * timeRoll && openingRolls.Count == 0,
 				"Fog must consume exactly rarity, item and delay rolls with its own opening timing.");
-			var recurringRolls = new Queue<float>(new[] { 0.57499f, 1f, timeRoll });
+			var recurringRolls = new Queue<float>(new[] { 0.57499f, 0.5f, timeRoll });
 			var recurring = schedule.Advance(elapsedSeconds: opening[0].Seconds, random: () => recurringRolls.Dequeue());
 			Check(recurring.Count == 1 && recurring[0].Kind == GameEventKind.ThickFog
 				&& recurring[0].Seconds == opening[0].Seconds + 90f + 90f * timeRoll && recurringRolls.Count == 0,
@@ -143,6 +143,39 @@ internal static class EventCatalogTests
 		Check(fog.GetProperty("FogEnabled").GetBoolean() && fog.GetProperty("HeightEnabled").GetBoolean()
 			&& !fog.GetProperty("DistanceEnabled").GetBoolean(),
 			"Fog must use world height rather than camera distance for consistent arena-wide coverage.");
+	}
+
+	internal static void Overcast()
+	{
+		var definition = GameEventCatalog.Get(GameEventKind.Overcast);
+		Check(definition.IsWeather && definition.RandomEligible, "Overcast must be acquired only through weather opportunities.");
+		var rarities = new[] { new RarityBucket(id: GameRarity.Common, chance: 1f) };
+		var samples = new[]
+		{
+			(0f, GameEventKind.None),
+			(0.33332f, GameEventKind.None),
+			(0.33334f, GameEventKind.ThickFog),
+			(0.66665f, GameEventKind.ThickFog),
+			(0.66667f, GameEventKind.Overcast),
+			(1f, GameEventKind.Overcast)
+		};
+		foreach (var (itemRoll, expected) in samples)
+		{
+			var rolls = new Queue<float>(new[] { 0f, itemRoll });
+			var selected = GameEventCatalog.Roll(
+				rarities: rarities,
+				random: () => rolls.Dequeue(),
+				category: GameEventCategory.Weather
+			);
+			Check(selected.Id == expected && rolls.Count == 0, "Weather Common must divide equally between quiet, fog and overcast.");
+			var gameplay = Roll(rarityRoll: 0f, itemRoll: itemRoll);
+			Check(gameplay.Id == GameEventKind.None, "Overcast must never dilute gameplay event probabilities.");
+		}
+		var world = new TestWorld { Success = false };
+		Check(!definition.TryStart(world) && world.LastKind == GameEventKind.Overcast,
+			"Overcast failure must reach the real dispatcher and remain retryable.");
+		world.Success = true;
+		Check(definition.TryStart(world) && world.Attempts == 2, "Successful overcast must use the shared event arrival path.");
 	}
 
 	internal static void WeaponAirdrops()
@@ -382,14 +415,14 @@ internal static class EventCatalogTests
 		var weatherOpening = weather.Advance(elapsedSeconds: 0f, random: () => weatherOpeningRolls.Dequeue());
 		var firstWeather = weatherOpening.Single();
 		Check(gameplayOpening.Any(item => item.Kind == GameEventKind.Dropship && item.Seconds == 90f)
-			&& firstWeather.Kind == GameEventKind.ThickFog && firstWeather.Seconds == 90f,
+			&& firstWeather.Kind == GameEventKind.Overcast && firstWeather.Seconds == 90f,
 			"Weather and gameplay must both occupy the same first arrival time without displacing either slot.");
 
 		for (var elapsed = 90f; elapsed <= 450f; elapsed += 90f)
 		{
 			var weatherRolls = new Queue<float>(new[] { 0f, 1f, 0f });
 			var weatherEvents = weather.Advance(elapsedSeconds: elapsed, random: () => weatherRolls.Dequeue());
-			Check(weatherEvents.Count == 1 && weatherEvents[0].Kind == GameEventKind.ThickFog
+			Check(weatherEvents.Count == 1 && weatherEvents[0].Kind == GameEventKind.Overcast
 				&& weatherEvents[0].Seconds == elapsed + 90f,
 				"Every weather opportunity must stay independent, including inside the gameplay boss reservation.");
 			Check(gameplay.NextRollSeconds == elapsed,
@@ -787,7 +820,7 @@ internal static class EventCatalogTests
 
 		public bool TryStartEvent(GameEventKind kind)
 		{
-			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog,
+			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog or GameEventKind.Overcast,
 				"Only executable event kinds may reach the world dispatcher.");
 			LastKind = kind;
 			Attempts++;

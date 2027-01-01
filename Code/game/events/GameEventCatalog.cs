@@ -9,7 +9,8 @@ public enum GameEventKind
 	Dropship = 1,
 	WeaponAirdrop = 2,
 	Boss = 3,
-	ThickFog = 4
+	ThickFog = 4,
+	Overcast = 8
 }
 
 public enum GameEventCategory
@@ -96,6 +97,16 @@ public static class GameEventCatalog
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Thick fog rolled in",
 			TryStart = world => world.TryStartEvent(GameEventKind.ThickFog)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Overcast,
+			IsWeather = true,
+			Label = "Overcast",
+			Icon = "cloud",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Clouds rolled in",
+			TryStart = world => world.TryStartEvent(GameEventKind.Overcast)
 		}
 	});
 

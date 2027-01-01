@@ -21,7 +21,8 @@ public static class GameEventActions
 			[GameEventKind.Dropship] = owner.GetOrAddComponent<GameDropshipEvent>(),
 			[GameEventKind.WeaponAirdrop] = owner.GetOrAddComponent<GameWeaponAirdropEvent>(),
 			[GameEventKind.Boss] = owner.GetOrAddComponent<GameBossEvent>(),
-			[GameEventKind.ThickFog] = owner.GetOrAddComponent<GameFog>()
+			[GameEventKind.ThickFog] = owner.GetOrAddComponent<GameFog>(),
+			[GameEventKind.Overcast] = owner.GetOrAddComponent<GameOvercast>()
 		};
 	}
 }
