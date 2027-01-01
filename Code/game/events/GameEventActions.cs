@@ -26,7 +26,8 @@ public static class GameEventActions
 			[GameEventKind.RescueSurvivor] = owner.GetOrAddComponent<GameRescueSurvivorEvent>(),
 			[GameEventKind.Rain] = new WeatherAction(weather, GameEventKind.Rain),
 			[GameEventKind.Wind] = new WeatherAction(weather, GameEventKind.Wind),
-			[GameEventKind.Snow] = new WeatherAction(weather, GameEventKind.Snow)
+			[GameEventKind.Snow] = new WeatherAction(weather, GameEventKind.Snow),
+			[GameEventKind.Overcast] = owner.GetOrAddComponent<GameOvercast>()
 		};
 	}
 
