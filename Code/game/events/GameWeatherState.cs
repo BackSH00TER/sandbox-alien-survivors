@@ -20,9 +20,9 @@ public sealed class GameWeatherState : Component
 	private readonly List<Vector3> _snowOffsets = new();
 	private GameSnowSurface _snowSurface;
 	private readonly List<LineRenderer> _wisps = new();
-	private readonly List<Decal> _puddles = new();
+	private readonly List<ModelRenderer> _puddles = new();
 	private GameObject _visualRoot;
-	private DecalDefinition _puddleDefinition;
+	private Material _puddleMaterial;
 	private Vector3 _groundCenter;
 	private SoundStream _audio;
 	private SoundHandle _sound;
@@ -256,7 +256,16 @@ public sealed class GameWeatherState : Component
 
 	private void BuildPuddles()
 	{
-		_puddleDefinition ??= CreatePuddleDefinition();
+		if (_puddleMaterial is null)
+		{
+			var shader = Shader.Load("shaders/weather_puddle.shader");
+			if (shader is null)
+			{
+				throw new InvalidOperationException("Cannot load the rain puddle shader.");
+			}
+			_puddleMaterial = Material.Create("weather_puddle_surface", shader);
+		}
+		var plane = Model.Load("models/dev/plane.vmdl");
 		for (var index = 0; index < PuddleCount; index++)
 		{
 			var above = _groundCenter + new Vector3(
@@ -277,12 +286,13 @@ public sealed class GameWeatherState : Component
 			);
 			puddleObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 			puddleObject.WorldPosition = ground.EndPosition + ground.Normal * 1f;
-			puddleObject.WorldRotation = Rotation.LookAt(-ground.Normal);
-			var decal = puddleObject.AddComponent<Decal>();
-			decal.Decals = new List<DecalDefinition> { _puddleDefinition };
-			decal.Depth = 6f;
-			decal.Transient = true;
-			_puddles.Add(decal);
+			var forward = Vector3.Forward - ground.Normal * ground.Normal.x;
+			puddleObject.WorldRotation = Rotation.LookAt(forward, ground.Normal);
+			var puddle = puddleObject.AddComponent<ModelRenderer>();
+			puddle.Model = plane;
+			puddle.MaterialOverride = _puddleMaterial;
+			puddle.RenderType = ModelRenderer.ShadowRenderType.Off;
+			_puddles.Add(puddle);
 		}
 	}
 
@@ -292,46 +302,21 @@ public sealed class GameWeatherState : Component
 		for (var index = 0; index < _puddles.Count; index++)
 		{
 			var puddle = _puddles[index];
-			puddle.Size = Vector2.One * (2f + index % 3) * wetness;
-			puddle.ColorTint = Color.White.WithAlpha(wetness * 0.7f);
-		}
-	}
-
-	private static DecalDefinition CreatePuddleDefinition()
-	{
-		const int size = 64;
-		var color = new byte[size * size * 4];
-		var roughness = new byte[color.Length];
-		for (var y = 0; y < size; y++)
-		{
-			for (var x = 0; x < size; x++)
+			var size = 64f * (2f + index % 3) * wetness;
+			var modelSize = puddle.Model.Bounds.Size;
+			puddle.Enabled = size > 0.01f;
+			if (!puddle.Enabled)
 			{
-				var dx = (x + 0.5f - size / 2f) / (size * 0.48f);
-				var dy = (y + 0.5f - size / 2f) / (size * 0.35f);
-				var radius = MathF.Sqrt(dx * dx + dy * dy);
-				var edge = 1f + MathF.Sin(MathF.Atan2(dy, dx) * 5f) * 0.08f;
-				var alpha = (byte)(Math.Clamp((edge - radius) * 12f, 0f, 1f) * 255f);
-				var offset = (y * size + x) * 4;
-				color[offset] = 24;
-				color[offset + 1] = 34;
-				color[offset + 2] = 42;
-				color[offset + 3] = alpha;
-				// Native decal R/M/AO channels: low roughness, nonmetallic, no added occlusion.
-				roughness[offset] = 12;
-				roughness[offset + 1] = 0;
-				roughness[offset + 2] = 255;
-				roughness[offset + 3] = alpha;
+				continue;
 			}
+			puddle.GameObject.WorldScale = new Vector3(
+				x: size / modelSize.x,
+				y: size / modelSize.y,
+				z: 1f
+			);
+			// Model tint fading suppresses flat meshes in the native depth pass.
+			puddle.Tint = Color.White;
 		}
-
-		return new DecalDefinition
-		{
-			ColorTexture = Texture.Create(size, size).WithData(color).WithMips().Finish(),
-			RoughMetalOcclusionTexture = Texture.Create(size, size).WithData(roughness).WithMips().Finish(),
-			ColorMix = 1f,
-			Width = 64f,
-			Height = 64f
-		};
 	}
 
 	private void UpdateAudio(float strength)
@@ -384,6 +369,7 @@ public sealed class GameWeatherState : Component
 		_snowSurface = null;
 		_wisps.Clear();
 		_puddles.Clear();
+		_puddleMaterial = null;
 		_sound?.Stop();
 		_sound = null;
 		_audio?.Close();

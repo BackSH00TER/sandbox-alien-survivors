@@ -180,12 +180,16 @@ does not change schedule timing or add manager branches.
 [GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
 10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
 Each peer builds at most 256 rain streaks and 16 wind wisps using native
-`LineRenderer`s, plus at most 32 ground-traced native puddle decals for rain.
+`LineRenderer`s, plus at most 32 ground-traced, non-colliding puddle overlays for rain.
 Puddles grow over the first 40 seconds and dry over the final 15 seconds.
+At full wetness their width and height range from 128 to 256 world units.
+The 64-unit base footprint is multiplied by the growth scale in world units.
+Local native plane renderers and an alpha-masked shader keep the wet patches
+bounded and reversible without changing the receiving map materials or baking impacts.
 The bounded presentation region follows the camera's ground focus, refreshing
 puddle traces only when that focus moves more than 650 units.
-Their generated color/roughness textures render dark, low-roughness wet patches;
-these are cosmetic decals, not simulated water or changes to the map materials.
+Their procedural alpha mask renders dark, shallow cosmetic wet patches;
+these are cosmetic overlays, not simulated water or changes to the map materials.
 No player, alien or crate is moved, damaged or retuned.
 
 Audio uses a local `SoundStream` with synthesized filtered noise (rain hiss or
