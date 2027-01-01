@@ -1,6 +1,6 @@
 using Sandbox;
 
-public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
+public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient, IGameArmedPawn
 {
 	[Property, RequireComponent]
 	public PlayerController Controller
@@ -209,7 +209,62 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 
 	float ILootCollector.HealthPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.HealthPickupBonus, ModifierStacks);
 	float ILootCollector.ArmorPickupMultiplier => 1f + ModifierCatalog.Bonus(GameModifier.ArmorPickupBonus, ModifierStacks);
+	bool ILootCollector.CanReceiveHealthPickup => Active && !IsDead && !IsRoundOver
+		&& (Health < MaxHealth || HealingSurvivors().Any(survivor => survivor.Health < survivor.MaxHealth));
+	float ILootCollector.HealthPickupTotal => Health + HealingSurvivors().Sum(survivor => survivor.Health);
 	bool ILootCollector.HasSentryKit => GetComponent<GameSentryDeployment>()?.HasKit == true;
+
+	private readonly List<GameSurvivor> _healingSurvivors = new();
+	private float _nextHealingSurvivorSearch;
+
+	internal void InvalidateHealthPickupSurvivors()
+	{
+		_nextHealingSurvivorSearch = 0f;
+	}
+
+	private IEnumerable<GameSurvivor> HealingSurvivors()
+	{
+		if (Time.Now >= _nextHealingSurvivorSearch)
+		{
+			_nextHealingSurvivorSearch = Time.Now + 0.25f;
+			_healingSurvivors.Clear();
+			_healingSurvivors.AddRange(Scene.GetAllComponents<GameSurvivor>());
+		}
+
+		var steamId = GameObject.Network.Owner?.SteamId ?? 0UL;
+		if (steamId == 0)
+		{
+			yield break;
+		}
+
+		foreach (var survivor in _healingSurvivors)
+		{
+			if (survivor.IsValid() && survivor.Active && !survivor.IsDead
+				&& survivor.Scene == Scene && survivor.LeaderSteamId == steamId)
+			{
+				yield return survivor;
+			}
+		}
+	}
+
+	bool ILootCollector.RestoreHealthFromPickup(float amount)
+	{
+		if (!Networking.IsHost || !this.IsValid() || !Active
+			|| !float.IsFinite(amount) || amount <= 0f || IsDead || IsRoundOver)
+		{
+			Log.Warning("Shared health pickups require a living player, active round and positive finite healing on the host.");
+			return false;
+		}
+
+		var healed = RestoreHealth(amount);
+		foreach (var survivor in HealingSurvivors())
+		{
+			var survivorHealed = survivor.RestoreHealth(amount);
+			healed |= survivorHealed;
+		}
+
+		return healed;
+	}
 
 	bool ILootCollector.AddSentryKit()
 	{
@@ -460,10 +515,18 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		}
 		if (deployment?.IsPlacing != true && Input.Pressed("Use") && !GamePauseMenu.IsOpen)
 		{
-			var pickup = GameLootPickup.FindNearestWeapon(this);
-			if (pickup.IsValid())
+			var survivor = GameSurvivor.FindNearestRescue(this);
+			if (survivor.IsValid())
 			{
-				PickupWeapon(pickup);
+				RescueSurvivor(survivor);
+			}
+			else
+			{
+				var pickup = GameLootPickup.FindNearestWeapon(this);
+				if (pickup.IsValid())
+				{
+					PickupWeapon(pickup);
+				}
 			}
 		}
 
@@ -1030,6 +1093,18 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient
 		{
 			Controller.Body.Velocity = Vector3.Zero;
 		}
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void RescueSurvivor(GameSurvivor survivor)
+	{
+		if (!survivor.IsValid() || survivor.Scene != Scene)
+		{
+			Log.Warning("Rejected a missing survivor rescue.");
+			return;
+		}
+
+		survivor.TryRescue(this);
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]

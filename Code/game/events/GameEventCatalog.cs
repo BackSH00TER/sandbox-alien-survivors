@@ -13,7 +13,8 @@ public enum GameEventKind
 	Rain = 5,
 	Wind = 6,
 	Snow = 7,
-	Overcast = 8
+	Overcast = 8,
+	RescueSurvivor = 9
 }
 
 public enum GameEventCategory
@@ -140,6 +141,15 @@ public static class GameEventCatalog
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Clouds rolled in",
 			TryStart = world => world.TryStartEvent(GameEventKind.Overcast)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.RescueSurvivor,
+			Label = "Rescue survivor",
+			Icon = "person_add",
+			Rarity = GameRarity.Rare,
+			ArrivalMoment = "Survivor needs rescue",
+			TryStart = world => world.TryStartEvent(GameEventKind.RescueSurvivor)
 		}
 	});
 

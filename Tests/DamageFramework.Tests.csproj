@@ -18,6 +18,7 @@
     <None Include="..\Assets\prefabs\*player.prefab" Link="EnemyPrefabs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\scenes\game.scene" Link="EnemyPrefabs\game.scene" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameWeaponProjectile.cs" Link="ProjectileSources\GameWeaponProjectile.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Code\game\GameSurvivor.cs" Link="ProjectileSources\GameSurvivor.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GamePlayer.cs" Link="ProjectileSources\GamePlayer.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameEntity.cs" Link="ProjectileSources\GameEntity.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameCrateSpawner.cs" Link="CrateSpawning\GameCrateSpawner.cs" CopyToOutputDirectory="PreserveNewest" />
@@ -39,6 +40,7 @@
     <Compile Include="..\Code\game\enemies\RangedEnemySpacing.cs" Link="RangedEnemySpacing.cs" />
     <Compile Include="..\Code\game\ExperienceOrbRules.cs" Link="ExperienceOrbRules.cs" />
     <Compile Include="..\Code\game\PlayerAim.cs" Link="PlayerAim.cs" />
+    <Compile Include="..\Code\game\SurvivorFormation.cs" Link="SurvivorFormation.cs" />
     <Compile Include="..\Code\game\SentryRules.cs" Link="SentryRules.cs" />
     <Compile Include="..\Code\game\ForceFieldRules.cs" Link="ForceFieldRules.cs" />
     <Compile Include="..\Code\shared\ControllerNavigation.cs" Link="ControllerNavigation.cs" />

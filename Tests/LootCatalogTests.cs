@@ -109,6 +109,27 @@ internal static class LootCatalogTests
 		}
 	}
 
+	internal static void SharedHealth()
+	{
+		var collector = new TestCollector
+		{
+			Health = 100f,
+			SurvivorHealth = 30f,
+			HealthPickupMultiplier = 1.25f
+		};
+		var health = GameLootCatalog.Get(LootKind.Health);
+		Check(health.CanCollect(collector, health.Amount), "A full-health collector must accept healing for an injured survivor.");
+		var before = health.GetHeld(collector);
+		Check(health.Collect(collector, health.Amount), "Shared healing must use the pickup-specific collector callback.");
+		Check(collector.Health == 100f && collector.SurvivorHealth == 92.5f,
+			"The pickup bonus must apply to the survivor without overflowing player health.");
+		var gained = health.GetHeld(collector) - before;
+		Check(gained == 62.5f, "Health pickup text must include healing applied only to survivors.");
+		Check(health.Collect(collector, health.Amount) && collector.SurvivorHealth == 100f,
+			"Shared healing must cap at the survivor's maximum.");
+		Check(!health.CanCollect(collector, health.Amount), "Fully healed players and survivors must leave medkits on the ground.");
+	}
+
 	// A code reload can attach carried-over callbacks to the wrong items, which made dice give armor.
 	internal static void RebuiltOnReload()
 	{
@@ -427,6 +448,21 @@ internal static class LootCatalogTests
 		public bool AcceptActions { get; set; } = true;
 		public int EffectCalls { get; private set; }
 		public int FlaresFired { get; private set; }
+		public float SurvivorHealth { get; set; } = 100f;
+		public bool CanReceiveHealthPickup => Health < MaxHealth || SurvivorHealth < 100f;
+		public float HealthPickupTotal => Health + SurvivorHealth;
+
+		public bool RestoreHealthFromPickup(float amount)
+		{
+			var restored = RestoreHealth(amount);
+			if (AcceptActions && SurvivorHealth < 100f)
+			{
+				SurvivorHealth = MathF.Min(100f, SurvivorHealth + amount);
+				restored = true;
+			}
+
+			return restored;
+		}
 
 		public bool RestoreHealth(float amount)
 		{

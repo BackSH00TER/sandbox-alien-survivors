@@ -116,7 +116,8 @@ internal static class TargetHealthbarTests
 		Check(guardsSceneAndRound, "Unavailable scenes/cameras and ended rounds must hide bars.");
 		var guardsTargetLifecycle = view.Contains("!enemy.IsValid() || !enemy.Active || !enemy.CanTakeDamage")
 			&& view.Contains("!ship.IsValid() || !ship.Active || !ship.CanTakeDamage")
-			&& view.Contains("!sentry.IsValid() || !sentry.Active || !sentry.CanTakeDamage");
+			&& view.Contains("!sentry.IsValid() || !sentry.Active || !sentry.CanTakeDamage")
+			&& view.Contains("!survivor.IsValid() || !survivor.Active || !survivor.CanTakeDamage");
 		Check(guardsTargetLifecycle, "Disabled, dead, and invulnerable targets must not produce bars.");
 		var selectsDamageableTypes = view.Contains("scene.GetAllComponents<GameEnemy>()")
 			&& view.Contains("scene.GetAllComponents<GameDropship>()")
@@ -124,6 +125,10 @@ internal static class TargetHealthbarTests
 			&& view.Contains("entity: sentry,")
 			&& view.Contains("label: \"SENTRY\"")
 			&& view.Contains("kind: \"sentry\"")
+			&& view.Contains("scene.GetAllComponents<GameSurvivor>()")
+			&& view.Contains("entity: survivor,")
+			&& view.Contains("label: \"SURVIVOR\"")
+			&& view.Contains("kind: \"survivor\"")
 			&& !view.Contains("GameWeaponAirdrop");
 		Check(selectsDamageableTypes, "Show eligible hostile targets and allied sentries using real entity vitals, never fake support-aircraft health.");
 		var usesTestedRules = view.Contains("GameTargetHealthbarRules.ShowsEnemy(enemy.Kind, enemy.IsMiniboss)")

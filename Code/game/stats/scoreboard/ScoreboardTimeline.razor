@@ -172,6 +172,16 @@
 			return "emoji_events";
 		}
 
+		if (moment.Label == GameSurvivor.RescuedMoment)
+		{
+			return "person";
+		}
+
+		if (moment.Label is "Survivor lost" or "Companion lost")
+		{
+			return "person_off";
+		}
+
 		var worldEvent = GameEventCatalog.AllEvents.FirstOrDefault(definition => definition.ArrivalLabel == moment.Label);
 		return worldEvent?.Icon ?? "flag";
 	}

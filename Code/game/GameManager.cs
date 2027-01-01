@@ -324,7 +324,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	}
 
 	/// <summary>Record actual event occurrences, not scheduled future events.</summary>
-	public void RecordRoundMoment(string label)
+	public void RecordRoundMoment(string label, string icon = "")
 	{
 		if (!Networking.IsHost || !TimelineReady || string.IsNullOrWhiteSpace(label))
 		{
@@ -335,7 +335,8 @@ public sealed class GameManager : Component, IGameEventWorld
 		Round.RoundMoments.Add(new GameStatMoment(
 			Seconds: ElapsedSeconds,
 			Kind: "world",
-			Label: label
+			Label: label,
+			Icon: icon
 		));
 	}
 
