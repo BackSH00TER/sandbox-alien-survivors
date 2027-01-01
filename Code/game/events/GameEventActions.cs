@@ -25,7 +25,8 @@ public static class GameEventActions
 			[GameEventKind.ThickFog] = owner.GetOrAddComponent<GameFog>(),
 			[GameEventKind.Rain] = new WeatherAction(weather, GameEventKind.Rain),
 			[GameEventKind.Wind] = new WeatherAction(weather, GameEventKind.Wind),
-			[GameEventKind.Snow] = new WeatherAction(weather, GameEventKind.Snow)
+			[GameEventKind.Snow] = new WeatherAction(weather, GameEventKind.Snow),
+			[GameEventKind.Overcast] = owner.GetOrAddComponent<GameOvercast>()
 		};
 	}
 

@@ -12,7 +12,8 @@ public enum GameEventKind
 	ThickFog = 4,
 	Rain = 5,
 	Wind = 6,
-	Snow = 7
+	Snow = 7,
+	Overcast = 8
 }
 
 public enum GameEventCategory
@@ -129,6 +130,16 @@ public static class GameEventCatalog
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Snow began falling",
 			TryStart = world => world.TryStartEvent(GameEventKind.Snow)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Overcast,
+			IsWeather = true,
+			Label = "Overcast",
+			Icon = "cloud",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Clouds rolled in",
+			TryStart = world => world.TryStartEvent(GameEventKind.Overcast)
 		}
 	});
 

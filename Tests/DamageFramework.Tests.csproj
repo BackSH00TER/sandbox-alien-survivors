@@ -59,6 +59,7 @@
     <None Include="..\Code\game\events\GameFogState.cs" Link="FogSources\GameFogState.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameManager.cs;..\Code\game\GameRoundState.cs;..\Code\game\GamePlayerRecord.cs" Link="RoundSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\events\GameFogEnvelope.cs" Link="GameFogEnvelope.cs" />
+    <Compile Include="..\Code\game\events\GameOvercastClouds.cs" Link="GameOvercastClouds.cs" />
     <Compile Include="..\Code\game\events\GameWeatherEnvelope.cs" Link="GameWeatherEnvelope.cs" />
     <Compile Include="..\Code\game\events\GameSnowExposure.cs" Link="GameSnowExposure.cs" />
     <None Include="..\Code\game\events\GameWeather.cs;..\Code\game\events\GameWeatherState.cs;..\Code\game\events\GameEventActions.cs;..\Code\game\events\GameWeatherSurface.cs;..\Assets\shaders\weather_wet.shader" Link="WeatherSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

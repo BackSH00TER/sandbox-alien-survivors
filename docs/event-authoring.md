@@ -89,7 +89,7 @@ bucket so increasing their chance does not also increase enemy dropships.
 
 The host runs another `GameEventSchedule(category: GameEventCategory.Weather)`
 using `DefaultWeatherSlots`. It has its own 90-180 second cadence and Common
-pool: quiet, thick fog, rain, wind and snow, equally likely at 20% each.
+pool: quiet, thick fog, rain, wind, snow and overcast, equally likely at one sixth each.
 `None` is the only shared outcome;
 weather cannot select gameplay events and gameplay cannot select weather.
 Adding Common weather divides only the weather pool, not gameplay probabilities.
@@ -176,6 +176,41 @@ There are no custom shaders, generated banks, ground traces, or spawned weather
 geometry; the native fog itself remains scene-authored. Missing/disabled height
 fog and invalid opacity settings are reported explicitly and fail through the
 shared retry path.
+
+### Overcast and moving cloud shadows
+
+[GameOvercast](../Code/game/events/GameOvercast.cs) uses the same weather capacity
+and dispatcher, with stable ID 8 (rain, wind and snow use IDs 5-7).
+It network-spawns [GameOvercastState](../Code/game/events/GameOvercastState.cs)
+with `AlwaysTransmit`; the state itself builds a local native `LightModulator`
+on every peer, including late joins. No scene controller reference is required.
+Its infinite horizontal plane filters directional light reaching the map with
+the engine's `CloudShadows` shader effect and a small seamless transmission texture.
+The texture is generated once per occurrence, not uploaded every frame. This is
+spatially varying light on receivers, not a sky-only effect or global brightness change.
+
+The replicated age drives both the shader's cloud-time offset (with its camera
+clock speed frozen) and the shared 60-second weather envelope: 20 seconds in,
+20 at peak, 20 out. Maximum modulation strength is 0.55 to preserve readability;
+indirect light and lights below the plane remain unchanged. An active directional
+light is required; missing lighting and failed network spawns fail explicitly.
+Expiry, round end, state/controller disable and destruction remove the local
+plane and dispose its texture. Restarting creates fresh state/presentation.
+
+Overcast never writes sun rotation, intensity, color, sky tint or fog opacity.
+Day/night remains the sole baseline writer; native cloud transmission composes
+with its current light, and removing the plane reveals the current baseline
+without restoring stale captured day values. There are no weather damage,
+physics, wind forces or gameplay modifiers.
+
+The focused `--filter weather` checks cover acquisition, unchanged gameplay
+draws, spatial texture contrast/seams and fade boundaries. In an isolated host
+playing the game scene renamed to `Trello172 Overcast`, run
+[OvercastChecks](../Tests/Native/OvercastChecks.cs) through `run_csharp` for actual
+dispatcher, overlap, shader-state, expiry, disable/re-enable and round-end checks.
+The fixture freezes day/night so its deliberate baseline-change assertions isolate weather.
+This native script does not substitute for rendered ground-shadow inspection
+or a two-peer late-join test.
 
 Run the scheduling regressions with `--filter event` and `--filter weather`.
 Run the focused fog regressions with
