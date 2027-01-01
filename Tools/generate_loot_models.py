@@ -185,8 +185,28 @@ def circle(radius, sides):
     return [(radius * math.cos(angle), radius * math.sin(angle)) for angle in angles]
 
 
+def corner_bracket(model, corner, height, capped):
+    """Thin steel straps wrapped around a crate corner, meeting at the given outermost point."""
+    thickness, length, width = 1.2, 9, 2.6
+    signs = [math.copysign(1, value) for value in corner]
+
+    def strap(axis, reach):
+        """An L-shaped plate facing along one axis, with arms running back from the corner."""
+        first, second = [index for index in range(3) if index != axis]
+        shape = [(0, 0), (length, 0), (length, width), (width, width), (width, reach), (0, reach)]
+        outline = [(corner[first] - signs[first] * x, corner[second] - signs[second] * y) for x, y in shape]
+        center = [0, 0, 0]
+        center[axis] = corner[axis] - signs[axis] * thickness / 2
+        model.prism("steel", center=center, outline=outline, axis="xyz"[axis], depth=thickness, bevel=0.25)
+
+    strap(axis=0, reach=height)
+    strap(axis=1, reach=height)
+    if capped:
+        strap(axis=2, reach=length)
+
+
 def weapon_crate():
-    """An army green ammo crate: overhanging lid, heavy base, steel corners, and a large yellow bullet on every side."""
+    """An army green ammo crate: overhanging lid, heavy base, steel brackets, and a large yellow bullet on every side."""
     crate = Model("crate_weapon")
     crate.box("army_green_dark", center=(0, 0, 0), size=(35, 34, 40), bevel=0.5)
 
@@ -201,7 +221,8 @@ def weapon_crate():
         crate.box("army_green_light", center=(0, offset, -19), size=(40, 13, 7), bevel=0.6)
     for first in (-1, 1):
         for second in (-1, 1):
-            crate.box("metal_dark", center=(first * 17.5, second * 16.9, 18.6), size=(7, 7.2, 8.8), bevel=0.7)
+            corner_bracket(crate, corner=(first * 21, second * 20.7, 22.9), height=7.6, capped=True)
+            corner_bracket(crate, corner=(first * 20.5, second * 20.6, -23), height=7, capped=False)
 
     casing = [(-4.5, -12), (4.5, -12), (4.5, 2), (-4.5, 2)]
     tip = [(-4.5, 3.5), (4.5, 3.5), (4.5, 6), (2.6, 10.2), (0, 12), (-2.6, 10.2), (-4.5, 6)]

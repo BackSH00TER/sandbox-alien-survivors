@@ -51,8 +51,8 @@
 								to = "materials/mat_flat_army_green_light.vmat"
 							},
 							{
-								from = "metal_dark.vmat"
-								to = "materials/mat_flat_metal_dark.vmat"
+								from = "steel.vmat"
+								to = "materials/mat_flat_steel.vmat"
 							},
 							{
 								from = "yellow.vmat"
