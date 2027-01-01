@@ -53,6 +53,8 @@ public sealed class GameExplosionEffect : Component
 		explosion.DestroyOriginAfterExplosion = destroyOriginAfterExplosion;
 		explosion.IsPlayerBlast = attacker is GamePlayer;
 		explosion._attacker = attacker;
+		// The origin is already networked, so clients only learn about a component added now through a refresh.
+		origin.Network.Refresh(explosion);
 	}
 
 	protected override void OnStart()
@@ -166,7 +168,10 @@ public sealed class GameExplosionEffect : Component
 		}
 		else
 		{
+			// Destroying clears GameObject, and clients keep the component until the origin is refreshed.
+			var origin = GameObject;
 			Destroy();
+			origin.Network.Refresh(this);
 		}
 	}
 

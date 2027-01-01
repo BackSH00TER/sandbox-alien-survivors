@@ -98,7 +98,8 @@
 
 		_visible = false;
 		var camera = Scene.Camera;
-		if (!camera.IsValid())
+		// This panel draws on top of the pause menu.
+		if (GamePauseMenu.IsOpen || !camera.IsValid())
 		{
 			return;
 		}

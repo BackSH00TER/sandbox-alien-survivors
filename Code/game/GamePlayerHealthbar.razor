@@ -23,7 +23,8 @@
 	protected override void OnUpdate()
 	{
 		_visible = false;
-		if (!Player.IsValid() || Player.IsDead || Player.IsRoundOver || !Scene.Camera.IsValid())
+		// This panel draws on top of the pause menu.
+		if (GamePauseMenu.IsOpen || !Player.IsValid() || Player.IsDead || Player.IsRoundOver || !Scene.Camera.IsValid())
 		{
 			return;
 		}

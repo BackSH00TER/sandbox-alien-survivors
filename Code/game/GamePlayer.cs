@@ -17,6 +17,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	[Property, Group("Spectate"), Range(100f, 3000f)] public float UavSpeed { get; set; } = 900f;
 	[Property, Group("Spectate"), Description("Camera offset from the UAV. Higher and steeper than the alive camera.")] public Vector3 UavCameraOffset { get; set; } = new Vector3(-350f, 0f, 800f);
 	[Property, Group("Armor"), Range(1, 1000), Description("Most armor a player can build up from pickups. At the cap, armor stays on the ground for teammates.")] public int MaxArmor { get; set; } = 50;
+	[Property, Group("Force Field"), Range(1, 10), Sync(SyncFlags.FromHost)] public int ForceFieldCapacity { get; set; } = 3;
+	[Property, Group("Force Field"), Range(0.1f, 60f), Sync(SyncFlags.FromHost)] public float ForceFieldRechargeSeconds { get; set; } = 8f;
+	[Sync(SyncFlags.FromHost)] public int ForceFieldHits { get; private set; }
+	[Sync(SyncFlags.FromHost)] public float ForceFieldRechargeRemaining { get; private set; }
+	public bool HasForceField => ModifierStacks(GameModifier.ForceField) > 0;
+	public bool ForceFieldVisible => Active && !IsDead && !IsRoundOver && HasForceField && ForceFieldHits > 0;
 	[Property, Group("Revive"), Range(0.05f, 1f), Description("Fraction of max health a revived player comes back with.")] public float ReviveHealthFraction { get; set; } = 0.5f;
 	[Property, Group("Revive"), Range(0f, 10f), Description("Seconds a revived player cannot take damage.")] public float ReviveInvulnerableSeconds { get; set; } = 3f;
 	[Property, Group("Weapon"), Description("Weapon equipped on spawn. If unassigned, uses weapons/pistol.weapon.")]
@@ -24,7 +30,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	{
 		get; set;
 	}
-	[Property, Group("Weapon"), Range(90f, 1080f), Description("Degrees per second the right stick turns the aim at full push. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 270f;
+	[Property, Group("Weapon"), Range(90f, 1440f), Description("Fastest the right stick can turn the aim, in degrees per second. Lower is less sensitive.")] public float ControllerAimSpeed { get; set; } = 900f;
+	[Property, Group("Weapon"), Range(0f, 1f), Description("How strongly controller aim leans toward enemies near it. Zero turns aim assist off.")] public float ControllerAimAssist { get; set; } = 0.75f;
 	[Property, Group("Weapon"), Range(0.01f, 5f), Description("Width of the red aiming laser in world units.")] public float LaserWidth { get; set; } = 0.25f;
 	[Sync(SyncFlags.FromHost)]
 	public GameWeaponDefinition EquippedWeapon
@@ -186,6 +193,15 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 
 	public float EffectiveAttackInterval => EquippedWeapon == null ? 0f
 		: System.MathF.Max(MinimumAttackInterval, 1f / (EquippedWeapon.FireRate * ModifierCatalog.AttackRateMultiplier(ModifierStacks)));
+	/// <summary>Current values that upgrade cards compare against.</summary>
+	public ModifierStatSources ModifierStatSources => new(
+		MaxHealth: MaxHealth,
+		WeaponDamage: EquippedWeapon?.Damage,
+		WeaponFireRate: EquippedWeapon?.FireRate,
+		MinimumAttackInterval: MinimumAttackInterval,
+		ForceFieldCapacity: ForceFieldCapacity,
+		ForceFieldRechargeSeconds: ForceFieldRechargeSeconds
+	);
 	public float EffectiveAttackRange => EquippedWeapon?.Range ?? 0f;
 	public float CritChance => GameShotModifiers.CritChance(ModifierStacks);
 	public float CritDamage => GameShotModifiers.CritDamage(ModifierStacks);
@@ -289,7 +305,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	private float _swingContactTime;
 	private Vector3 _aimPoint;
 	private bool _hasAim;
-	private float? _stickAimYaw;
+	private GameStickAim _stickAim;
 	private float _nextThrowRequestTime;
 	private float _nextGrenadeTime; // host clock, only the host checks it
 
@@ -310,6 +326,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		heldWeapon.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
 		var uavVisual = GameObject.GetOrAddComponent<GameUavVisual>();
 		uavVisual.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+		var forceFieldVisual = GameObject.GetOrAddComponent<GameForceFieldVisual>();
+		forceFieldVisual.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
 		Controller.UseCameraControls = false;
 		Controller.UseLookControls = false;
 		Controller.UseInputControls = false;
@@ -353,6 +371,10 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 			ModifierOptions = ModifierOptions.ToList(),
 			AttackSpeedStacks = AttackSpeedStacks,
 			VitalityStacks = VitalityStacks,
+			ForceFieldHits = ForceFieldHits,
+			ForceFieldRechargeRemaining = ForceFieldRechargeRemaining,
+			ForceFieldCapacity = ForceFieldCapacity,
+			ForceFieldRechargeSeconds = ForceFieldRechargeSeconds,
 			EffectModifierStacks = EffectModifierStacks.ToDictionary(pair => pair.Key, pair => pair.Value)
 		};
 	}
@@ -393,6 +415,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 			armor: record.Armor
 		);
 		BloodOffset = record.BloodOffset;
+		ForceFieldCapacity = record.ForceFieldCapacity;
+		ForceFieldRechargeSeconds = record.ForceFieldRechargeSeconds;
+		SetForceFieldState(new ForceFieldState(record.ForceFieldHits, record.ForceFieldRechargeRemaining));
 		if (IsDead)
 		{
 			DeathTime = Time.Now;
@@ -406,6 +431,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	{
 		base.OnUpdate();
 		UpdateDeadState();
+		UpdateForceField();
 		if (IsProxy)
 		{
 			return;
@@ -413,7 +439,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 
 		PlayProgressSounds();
 		ControllerInput.Update();
-		Mouse.CursorType = IsRoundOver ? "default" : "none";
+		Mouse.CursorType = IsRoundOver || GamePauseMenu.IsOpen ? "default" : "none";
+		var hadAim = _hasAim;
 		_hasAim = false;
 		if (IsRoundOver)
 		{
@@ -432,7 +459,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		{
 			deployment.UpdateInput();
 		}
-		if (deployment?.IsPlacing != true)
+		if (deployment?.IsPlacing != true && !GamePauseMenu.IsOpen)
 		{
 			var extraction = RoundManager.IsValid() ? RoundManager.Extraction : null;
 			var extractionInteraction = extraction.IsValid() && extraction.CanInteract(this);
@@ -481,6 +508,14 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		camera.WorldPosition = WorldPosition + BaseCameraOffset / Zoom.Clamp(0.25f, 4f);
 		camera.WorldRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 
+		if (GamePauseMenu.IsOpen)
+		{
+			// With other players the round goes on behind the menu, so keep firing in the same direction.
+			_hasAim = hadAim;
+			UpdateAttack();
+			return;
+		}
+
 		UpdateAim(camera);
 		UpdateAttack();
 		UpdateGrenades();
@@ -512,7 +547,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		else
 		{
 			// Coming back to the controller starts from wherever the cursor left the aim.
-			_stickAimYaw = null;
+			_stickAim?.Reset();
 			if (!TryGetCursorAimPoint(camera, out aimPoint))
 			{
 				return;
@@ -557,19 +592,13 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		);
 	}
 
-	// Letting go of the stick keeps the last direction, so the player does not have to hold it to keep firing.
 	private Vector3 GetStickAimPoint()
 	{
 		var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
-		_stickAimYaw = PlayerAim.TurnTowardStick(
-			yaw: _stickAimYaw ?? Controller.EyeAngles.yaw,
-			stick: ControllerInput.RightStick,
-			cameraYaw: cameraRotation.Angles().yaw,
-			maxTurn: ControllerAimSpeed * Time.Delta
-		);
-		var distance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
-		var direction = Rotation.FromYaw(_stickAimYaw.Value).Forward;
-		return WorldPosition + direction * distance + Vector3.Up * GameWeaponProjectile.CollisionHeight;
+		var cameraYaw = cameraRotation.Angles().yaw;
+		var freeDistance = System.MathF.Min(StickAimDistance, EffectiveAttackRange);
+		_stickAim ??= new GameStickAim(this);
+		return _stickAim.Update(cameraYaw: cameraYaw, freeDistance: freeDistance);
 	}
 
 	/// <summary>Owner only. Gets where the controller reticle belongs: on the enemy the laser hits, otherwise out along the aim.</summary>
@@ -739,7 +768,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		{
 			var cameraRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 			var movementRotation = Rotation.FromYaw(cameraRotation.Angles().yaw);
-			Controller.WishVelocity = Controller.Mode.UpdateMove(movementRotation, Input.AnalogMove);
+			var moveInput = GamePauseMenu.IsOpen ? Vector3.Zero : Input.AnalogMove;
+			Controller.WishVelocity = Controller.Mode.UpdateMove(movementRotation, moveInput);
 		}
 
 		if (!Networking.IsHost)
@@ -840,7 +870,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	{
 		Rotation cameraRotation = Rotation.LookAt(-UavCameraOffset, Vector3.Up);
 		Rotation movementRotation = Rotation.FromYaw(cameraRotation.Angles().yaw);
-		Vector3 move = movementRotation * Input.AnalogMove.WithZ(0f);
+		Vector3 moveInput = GamePauseMenu.IsOpen ? Vector3.Zero : Input.AnalogMove;
+		Vector3 move = movementRotation * moveInput.WithZ(0f);
 		WorldPosition += move * UavSpeed * Time.Delta;
 
 		CameraComponent camera = Scene.Camera;
@@ -854,26 +885,27 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	}
 
 	/// <summary>Equip a weapon on the host while preserving the player's modifier stacks.</summary>
-	public void EquipWeapon(GameWeaponDefinition weapon)
+	public bool EquipWeapon(GameWeaponDefinition weapon)
 	{
 		if (!Networking.IsHost)
 		{
 			Log.Error("Weapons must be equipped on the host.");
-			return;
+			return false;
 		}
 
 		if (weapon == null)
 		{
 			Log.Error("Cannot equip a missing weapon definition.");
-			return;
+			return false;
 		}
 
 		if (!weapon.Validate())
 		{
-			return;
+			return false;
 		}
 
 		EquippedWeapon = weapon;
+		return true;
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
@@ -913,6 +945,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
+	public void DebugGiveSentryKit()
+	{
+		GameDebugTools.GiveSentryKit(this);
+	}
+
+	[Rpc.Host(NetFlags.OwnerOnly)]
 	public void DebugSpawnCrate()
 	{
 		GameDebugTools.SpawnCrate(this);
@@ -943,6 +981,57 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	protected override void OnHealthDepleted()
 	{
 		DeathTime = Time.Now;
+		ClearForceField();
+	}
+
+	private void SetForceFieldState(ForceFieldState state)
+	{
+		ForceFieldHits = state.Hits;
+		ForceFieldRechargeRemaining = state.RechargeRemaining;
+	}
+
+	private void ClearForceField()
+	{
+		SetForceFieldState(new ForceFieldState(0, HasForceField ? ForceFieldRechargeSeconds : 0f));
+	}
+
+	private void UpdateForceField()
+	{
+		if (!Networking.IsHost)
+		{
+			return;
+		}
+
+		if (!HasForceField || IsDead || IsRoundOver)
+		{
+			ClearForceField();
+			return;
+		}
+
+		var state = new ForceFieldState(ForceFieldHits, ForceFieldRechargeRemaining);
+		var next = state.Advance(
+			elapsed: Time.Delta,
+			capacity: ForceFieldCapacity,
+			rechargeSeconds: ForceFieldRechargeSeconds
+		);
+		SetForceFieldState(next);
+	}
+
+	protected override bool TryAbsorbIncomingHit()
+	{
+		if (!Active || IsRoundOver || !HasForceField)
+		{
+			return false;
+		}
+
+		var state = new ForceFieldState(ForceFieldHits, ForceFieldRechargeRemaining);
+		if (!state.TryAbsorb(rechargeSeconds: ForceFieldRechargeSeconds, next: out var next))
+		{
+			return false;
+		}
+
+		SetForceFieldState(next);
+		return true;
 	}
 
 	/// <summary>Host only. Revives a dead player at the given ground position with partial health and a short grace period.</summary>
@@ -970,6 +1059,8 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	private void TeleportTo(Vector3 position)
 	{
 		WorldPosition = position;
+		// Other players should not see the body slide down from the UAV.
+		GameObject.Network.ClearInterpolation();
 		if (Controller.Body.IsValid())
 		{
 			Controller.Body.Velocity = Vector3.Zero;
@@ -1257,6 +1348,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 				break;
 			default:
 				EffectModifierStacks[modifier] = ModifierStacks(modifier) + 1;
+				if (modifier == GameModifier.ForceField)
+				{
+					var charged = ForceFieldState.Charged(ForceFieldCapacity);
+					SetForceFieldState(charged);
+				}
 				break;
 		}
 	}
@@ -1272,7 +1368,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		var fireSound = EquippedWeapon?.FireSound;
 		if (fireSound != null)
 		{
-			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+			GameSounds.PlayAttack(
+				path: fireSound.ResourcePath,
+				position: WorldPosition,
+				attackerId: GameObject.Id
+			);
 		}
 
 		if (!Controller.Renderer.IsValid())
@@ -1297,7 +1397,11 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		var fireSound = EquippedWeapon?.FireSound;
 		if (fireSound != null)
 		{
-			GameSounds.Play(path: fireSound.ResourcePath, position: WorldPosition);
+			GameSounds.PlayAttack(
+				path: fireSound.ResourcePath,
+				position: WorldPosition,
+				attackerId: GameObject.Id
+			);
 		}
 
 		GetComponent<CharacterLocomotion>()?.PlaySwing(attackInterval);

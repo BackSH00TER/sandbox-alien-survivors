@@ -50,7 +50,10 @@
 
 @code
 {
+	// Long enough that a press meant for the round, such as picking an upgrade, does not start a new game.
+	private const float ConfirmDelaySeconds = 1f;
 	private readonly ControllerFocus _focus = new();
+	private readonly RealTimeSince _sinceShown = 0f;
 	private ScoreboardRound _round;
 	private GameExtraction ExtractionResult => !ScoreboardPreview.IsActive ? FindGameManager()?.Extraction : null;
 	private string ResultTitle => ExtractionResult.IsValid()
@@ -67,8 +70,19 @@
 	public override void Tick()
 	{
 		base.Tick();
+		if (GamePauseMenu.IsOpen)
+		{
+			_focus.Clear();
+			return;
+		}
+
 		var buttons = ControllerFocus.FindButtons(this);
-		_focus.Update(targets: buttons);
+		var newGameButton = buttons.FirstOrDefault(target => target.Panel.HasClass("primary")).Panel;
+		_focus.Update(
+			targets: buttons,
+			initial: newGameButton,
+			canConfirm: _sinceShown > ConfirmDelaySeconds
+		);
 	}
 
 	protected override int BuildHash()

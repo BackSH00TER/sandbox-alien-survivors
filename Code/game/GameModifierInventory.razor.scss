@@ -1,71 +1,139 @@
 GameModifierInventory
 {
+	// From the top right corner down, stopping above the equipment slots. Extra columns grow toward the middle. Tiles use
+	// the same panel, corners, borders and highlight as the upgrade cards.
 	position: absolute;
-	top: 140px;
-	left: 0;
-	right: 0;
-	justify-content: center;
-	gap: 10px;
+	top: 24px;
+	right: 24px;
+	bottom: 150px;
+	flex-direction: column;
+	flex-wrap: wrap-reverse;
+	justify-content: flex-start;
+	align-content: flex-start;
+	gap: 8px;
 	pointer-events: none;
 	font-weight: 600;
-
-	.modifier-icon
-	{
-		font-family: Material Icons;
-		font-size: 34px;
-		color: #4de38a;
-	}
 
 	.modifier-item
 	{
 		pointer-events: all;
 		position: relative;
-		width: 54px;
-		height: 54px;
+		width: 46px;
+		height: 46px;
 		align-items: center;
 		justify-content: center;
-		background-color: #101218e6;
-		border: 2px solid #4de38a;
+		background-color: #181d25;
+		border: 3px solid #c4cbd4;
 		border-radius: 6px;
+		transition: transform 0.15s ease-out;
 
-		&.attackspeed
+		&.offered
 		{
-			border-color: #f5ce61;
+			transform: scale( 1.1 );
+		}
 
-			.modifier-icon
+		&.rarity-Common
+		{
+			border-color: #c4cbd4;
+			box-shadow: 0 0 8px #c4cbd433;
+
+			&.offered
 			{
-				color: #f5ce61;
+				box-shadow: 0 0 14px #c4cbd4b3;
 			}
 		}
 
-		&.vitality
+		&.rarity-Uncommon
 		{
-			border-color: #ff7c91;
+			border-color: #4dff8c;
+			box-shadow: 0 0 8px #4dff8c33;
 
-			.modifier-icon
+			&.offered
 			{
-				color: #ff7c91;
-			}
-
-			&.damage-effect
-			{
-				border-color: #ff651a;
-
-				.modifier-icon
-				{
-					color: #ff651a;
-				}
+				box-shadow: 0 0 14px #4dff8cb3;
 			}
 		}
+
+		&.rarity-Rare
+		{
+			border-color: #4080ff;
+			box-shadow: 0 0 8px #4080ff33;
+
+			&.offered
+			{
+				box-shadow: 0 0 14px #4080ffb3;
+			}
+		}
+
+		&.rarity-Epic
+		{
+			border-color: #bf4dff;
+			box-shadow: 0 0 8px #bf4dff33;
+
+			&.offered
+			{
+				box-shadow: 0 0 14px #bf4dffb3;
+			}
+		}
+
+		&.rarity-Legendary
+		{
+			border-color: #ffd933;
+			box-shadow: 0 0 8px #ffd93333;
+
+			&.offered
+			{
+				box-shadow: 0 0 14px #ffd933b3;
+			}
+		}
+
+		&.category-Health
+		{
+			.modifier-icon
+			{
+				color: #7df0a5;
+			}
+		}
+
+		&.category-Fire
+		{
+			.modifier-icon
+			{
+				color: #ff9a42;
+			}
+		}
+
+		&.category-Lightning
+		{
+			.modifier-icon
+			{
+				color: #9ce8ff;
+			}
+		}
+
+		&.category-Critical
+		{
+			.modifier-icon
+			{
+				color: #fff4a8;
+			}
+		}
+	}
+
+	.modifier-icon
+	{
+		font-family: Material Icons;
+		font-size: 28px;
+		color: #7ff3ff;
 	}
 
 	.modifier-count
 	{
 		position: absolute;
-		right: -5px;
-		bottom: -5px;
-		min-width: 22px;
-		height: 22px;
+		left: -7px;
+		bottom: -3px;
+		min-width: 20px;
+		height: 20px;
 		padding: 0 4px;
 		align-items: center;
 		justify-content: center;
@@ -73,8 +141,7 @@ GameModifierInventory
 		border: 1px solid #ffffff66;
 		border-radius: 4px;
 		font-family: Oxanium;
-		font-size: 14px;
-		letter-spacing: 0.5px;
+		font-size: 13px;
 		color: #fff;
 	}
 }

@@ -323,6 +323,12 @@ public sealed class GameEnemySpawner : Component
 		}
 
 		enemy.Enabled = true;
+		if (!component.TryPrepareArrival())
+		{
+			enemy.Destroy();
+			return null;
+		}
+
 		if (!enemy.NetworkSpawn())
 		{
 			enemy.Destroy();

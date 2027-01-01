@@ -10,6 +10,11 @@ This first playable uses its authored rescue/relay/pickup sequence instead of
 Survival's random world-event slots, so extra random rescue tasks cannot appear
 while the team is trying to evacuate. Regular enemies and supply crates remain.
 
+Extraction shares the current combat upgrades, force field, weapon replacement,
+and model-backed sentries with Survival. The pause menu blocks local objective
+interactions without pausing a multiplayer round; sentry controls appear once
+in the shared grenade HUD and use the dedicated deployment action.
+
 ## Play loop
 
 1. Follow the survivor marker and **Use** to rescue the stranded survivor. This

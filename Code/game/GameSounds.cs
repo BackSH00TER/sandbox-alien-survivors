@@ -1,3 +1,4 @@
+using System;
 using Sandbox;
 
 /// <summary>Plays sound effects on this peer, limiting repeats so a large horde stays readable.</summary>
@@ -12,6 +13,7 @@ public static class GameSounds
 	public const string PlayerDeath = "sounds/player_death.sound";
 	public const string PlayerRevive = "sounds/player_revive.sound";
 	public const string Explosion = "sounds/explosion.sound";
+	public const string PlasmaRupture = "sounds/plasma_rupture.sound";
 	public const string GrenadeThrow = "sounds/grenade_throw.sound";
 	public const string GrenadeBounce = "sounds/grenade_bounce.sound";
 	public const string GrenadeStick = "sounds/grenade_stick.sound";
@@ -24,12 +26,33 @@ public static class GameSounds
 	public const string Click = "sounds/ui_click.sound";
 
 	private const float MinimumRepeatSeconds = 0.05f;
+	// Half the fastest attack interval, so small timing differences do not drop real shots.
+	private const float MinimumAttackRepeatSeconds = 0.025f;
 	private static readonly SoundThrottle Throttle = new(MinimumRepeatSeconds);
+	private static readonly SoundThrottle AttackThrottle = new(MinimumAttackRepeatSeconds);
 
 	/// <summary>Play a sound on this peer only. Sounds authored as UI ignore the position.</summary>
 	public static void Play(string path, Vector3 position = default)
 	{
 		if (Throttle.TryPlay(path, RealTime.Now))
+		{
+			Sound.Play(path, position);
+		}
+	}
+
+	/// <summary>Play a weapon attack on this peer only. Each attacker is limited separately, so players cannot silence each other.</summary>
+	public static void PlayAttack(
+		string path,
+		Vector3 position,
+		Guid attackerId
+	)
+	{
+		var canPlay = AttackThrottle.TryPlay(
+			sound: path,
+			now: RealTime.Now,
+			source: attackerId
+		);
+		if (canPlay)
 		{
 			Sound.Play(path, position);
 		}

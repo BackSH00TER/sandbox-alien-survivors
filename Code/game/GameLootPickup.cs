@@ -1,22 +1,29 @@
 using Sandbox;
+using System.Collections.Generic;
 
 /// <summary>A catalog-defined loot item. Eligible consumables use the XP magnet and contact collection; weapons require an owner-only interaction. Unclaimed pickups disappear after <see cref="LifetimeSeconds"/>.</summary>
 public sealed class GameLootPickup : Component
 {
 	public const float WeaponPickupRange = 72f;
 	private const float ContactRange = 32f;
+	private const string CollectionCollisionTag = "alien_survivors_loot_collection";
 	/// <summary>How many of the final seconds of <see cref="LifetimeSeconds"/> the pickup blinks as a warning that it is about to disappear.</summary>
 	private const float BlinkSeconds = 8f;
 	[Property, Range(5f, 300f), Description("Total seconds an unclaimed pickup stays before it disappears.")] public float LifetimeSeconds { get; set; } = 45f;
 	[Sync(SyncFlags.FromHost)] public LootKind Kind { get; private set; }
 	[Sync(SyncFlags.FromHost)] public GameWeaponDefinition Weapon { get; private set; }
 	[Sync(SyncFlags.FromHost)] public bool Claimed { get; private set; }
+	/// <summary>The replacing player cannot collect this drop until leaving its interaction range once.</summary>
+	[Sync(SyncFlags.FromHost)] public GamePlayer Dropper { get; private set; }
 	/// <summary>True during the last <see cref="BlinkSeconds"/> before the pickup disappears. Set by the host so every client blinks it.</summary>
 	[Sync(SyncFlags.FromHost)] public bool IsBlinking { get; private set; }
 	public LootDefinition Definition => GameLootCatalog.Get(Kind);
 	public bool CanBeMagnetAttracted => Definition.CanBeMagnetAttracted;
 	public string DisplayName => Definition.Effect == LootEffect.Weapon ? Weapon?.DisplayName : Definition.Name;
 	private GameObject _visual;
+	private SphereCollider _collectionTrigger;
+	private readonly List<Collider> _touchingColliders = new();
+	private readonly HashSet<GamePlayer> _checkedPlayers = new();
 	private float _spawnedAt;
 
 	public static GameLootPickup Spawn(
@@ -66,6 +73,52 @@ public sealed class GameLootPickup : Component
 	{
 		_spawnedAt = Time.Now;
 		EnsureVisual();
+		EnsureCollectionTrigger();
+	}
+
+	private void EnsureCollectionTrigger()
+	{
+		if (!Networking.IsHost || IsProxy || Definition.Effect == LootEffect.Weapon)
+		{
+			return;
+		}
+
+		if (!Tags.Has(CollectionCollisionTag))
+		{
+			Tags.Add(CollectionCollisionTag);
+		}
+
+		if (!_collectionTrigger.IsValid())
+		{
+			_collectionTrigger = GameObject.GetOrAddComponent<SphereCollider>();
+			_collectionTrigger.Flags |= ComponentFlags.NotNetworked | ComponentFlags.NotSaved;
+			_collectionTrigger.ColliderFlags |= ColliderFlags.IgnoreTraces;
+			_collectionTrigger.IsTrigger = true;
+			_collectionTrigger.Radius = ContactRange;
+		}
+
+		if (!_collectionTrigger.Enabled)
+		{
+			_collectionTrigger.Enabled = true;
+		}
+	}
+
+	protected override void OnDisabled()
+	{
+		_touchingColliders.Clear();
+		_checkedPlayers.Clear();
+		if (_collectionTrigger.IsValid())
+		{
+			_collectionTrigger.Enabled = false;
+		}
+	}
+
+	protected override void OnDestroy()
+	{
+		if (_collectionTrigger.IsValid())
+		{
+			_collectionTrigger.Destroy();
+		}
 	}
 
 	private void EnsureVisual()
@@ -82,6 +135,13 @@ public sealed class GameLootPickup : Component
 			name: "Loot Visual"
 		);
 		_visual.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
+		if (Weapon?.WorldModel != null)
+		{
+			var renderer = _visual.AddComponent<ModelRenderer>();
+			renderer.Model = Weapon.WorldModel;
+			return;
+		}
+
 		foreach (var part in Definition.VisualParts)
 		{
 			AddPart(part);
@@ -99,6 +159,11 @@ public sealed class GameLootPickup : Component
 		var renderer = obj.AddComponent<ModelRenderer>();
 		renderer.Model = Model.Load(part.ModelPath);
 		renderer.Tint = part.Tint;
+		if (part.UsesModelSize)
+		{
+			return;
+		}
+
 		var modelWidth = part.ScaleToModelWidth ? renderer.Model.Bounds.Size.x : 50f;
 		obj.LocalScale = part.Size / modelWidth;
 	}
@@ -125,6 +190,12 @@ public sealed class GameLootPickup : Component
 			return;
 		}
 
+		if (Dropper.IsValid()
+			&& (WorldPosition - (Dropper.WorldPosition + Vector3.Up * 16f)).LengthSquared > WeaponPickupRange * WeaponPickupRange)
+		{
+			Dropper = null;
+		}
+
 		if (CanBeMagnetAttracted)
 		{
 			GamePickupMagnet.Attract(
@@ -135,7 +206,8 @@ public sealed class GameLootPickup : Component
 			);
 		}
 
-		TryCollectNearby();
+		EnsureCollectionTrigger();
+		TryCollectTouching();
 	}
 
 	// Returns true when the pickup ran out of time and was removed.
@@ -180,11 +252,27 @@ public sealed class GameLootPickup : Component
 		return definition.CanCollect(player, definition.Amount);
 	}
 
-	private void TryCollectNearby()
+	private void TryCollectTouching()
 	{
-		foreach (var player in Scene.GetAllComponents<GamePlayer>())
+		if (!_collectionTrigger.IsValid())
 		{
-			if (!CanCollect(player) || !CanReach(player, ContactRange))
+			return;
+		}
+
+		// Recheck resting contacts: eligibility, line of sight and center distance can change without a new enter.
+		_touchingColliders.Clear();
+		_checkedPlayers.Clear();
+		_collectionTrigger.GetTouching(_touchingColliders);
+		foreach (var collider in _touchingColliders)
+		{
+			if (!collider.IsValid())
+			{
+				continue;
+			}
+
+			var player = collider.Components.GetInAncestorsOrSelf<GamePlayer>();
+			if (!player.IsValid() || !_checkedPlayers.Add(player)
+				|| !CanCollect(player) || !CanReach(player, ContactRange))
 			{
 				continue;
 			}
@@ -220,25 +308,80 @@ public sealed class GameLootPickup : Component
 		}
 
 		return player.Scene.GetAllComponents<GameLootPickup>()
-			.Where(x => x.Definition.Effect == LootEffect.Weapon && x.Weapon != null && x.CanReach(player, WeaponPickupRange))
+			.Where(x => x.Definition.Effect == LootEffect.Weapon && x.CanEquip(player))
 			.OrderBy(x => (x.WorldPosition - player.WorldPosition).LengthSquared)
 			.FirstOrDefault();
 	}
 
 	internal bool TryEquip(GamePlayer player)
 	{
-		if (!Networking.IsHost || !GameInProgress() || Definition.Effect != LootEffect.Weapon
-			|| !CanReach(player, WeaponPickupRange) || Weapon == null || !Weapon.Validate())
+		if (!Networking.IsHost || IsProxy || !GameInProgress() || Definition.Effect != LootEffect.Weapon
+			|| !CanEquip(player) || !Weapon.Validate())
 		{
 			Log.Warning("Rejected an unavailable or out-of-range weapon pickup.");
 			return false;
 		}
 
 		Claimed = true;
-		player.EquipWeapon(Weapon);
+		var previousWeapon = player.EquippedWeapon;
+		GameLootPickup dropped = null;
+		if (previousWeapon != null && previousWeapon.Validate())
+		{
+			var definition = GameLootCatalog.All.FirstOrDefault(x => x.Effect == LootEffect.Weapon
+				&& x.WeaponResourcePath == previousWeapon.ResourcePath) ?? GameLootCatalog.Get(LootKind.DroppedWeapon);
+			var groundPosition = WorldPosition - Vector3.Up * 16f;
+			var ground = Scene.Trace.FromTo(WorldPosition + Vector3.Up * 20f, WorldPosition - Vector3.Up * 128f)
+				.IgnoreDynamic()
+				.IgnoreGameObjectHierarchy(GameObject)
+				.Run();
+			if (ground.Hit && !ground.StartedSolid && ground.Normal.z >= 0.5f)
+			{
+				groundPosition = ground.EndPosition;
+			}
+
+			dropped = Spawn(
+				groundPosition: groundPosition,
+				definition: definition,
+				weapon: previousWeapon
+			);
+			if (!dropped.IsValid())
+			{
+				Claimed = false;
+				Log.Error("Weapon replacement aborted because the previous weapon could not be dropped.");
+				return false;
+			}
+
+			dropped.Dropper = player;
+		}
+
+		if (!player.EquipWeapon(Weapon))
+		{
+			if (dropped.IsValid())
+			{
+				dropped.GameObject.Destroy();
+			}
+
+			Claimed = false;
+			Log.Error("Weapon replacement aborted because equipping failed.");
+			return false;
+		}
+
 		GameSounds.Broadcast(path: GameSounds.LootPickup, position: WorldPosition);
 		GameObject.Destroy();
 		return true;
+	}
+
+	private bool CanEquip(GamePlayer player)
+	{
+		if (!player.IsValid() || player.Scene != Scene || Dropper == player || Weapon == null
+			|| !CanReach(player, WeaponPickupRange))
+		{
+			return false;
+		}
+
+		var equipped = player.EquippedWeapon;
+		return equipped != Weapon && (equipped == null || string.IsNullOrEmpty(Weapon.ResourcePath)
+			|| equipped.ResourcePath != Weapon.ResourcePath);
 	}
 
 	private bool CanReach(GamePlayer player, float range)

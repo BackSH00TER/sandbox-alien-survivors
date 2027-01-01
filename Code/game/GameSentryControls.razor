@@ -4,21 +4,27 @@
 @namespace Sandbox
 
 <root>
-	@if (_deployment.IsValid() && _deployment.HasKit)
+	@if (_deployment.IsValid())
 	{
-		<div class="sentry-controls">
+		<div class="sentry-slot @(_deployment.HasKit ? "" : "empty")">
+			<GameButtonGlyph Action="DeploySentry" />
+			<div class="sentry-box">
+				<div class="sentry-type">
+					<div class="sentry-icon">precision_manufacturing</div>
+					<div class="sentry-label">SENTRY</div>
+				</div>
+				<div class="sentry-count">@(_deployment.HasKit ? 1 : 0)</div>
+			</div>
 			@if (_deployment.IsPlacing)
 			{
-				<div>SENTRY: @(_deployment.PlacementValid ? "READY" : "INVALID GROUND")</div>
-				<div><GameButtonGlyph class="sentry-key" Action="Use" /> confirm | <GameButtonGlyph class="sentry-key" Action="Reload" /> cancel</div>
-				@if (!string.IsNullOrEmpty(_deployment.PlacementError))
-				{
-					<div>@_deployment.PlacementError</div>
-				}
-			}
-			else
-			{
-				<div>Sentry kit: <GameButtonGlyph class="sentry-key" Action="Reload" /> to place</div>
+				<div class="sentry-controls">
+					<div>SENTRY: @(_deployment.PlacementValid ? "READY" : "INVALID GROUND")</div>
+					<div><GameButtonGlyph class="sentry-key" Action="Use" /> confirm | <GameButtonGlyph class="sentry-key" Action="DeploySentry" /> cancel</div>
+					@if (!string.IsNullOrEmpty(_deployment.PlacementError))
+					{
+						<div>@_deployment.PlacementError</div>
+					}
+				</div>
 			}
 		</div>
 	}
@@ -40,7 +46,7 @@
 
 		var player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => !player.IsProxy);
 		_deployment = player.IsValid() && !player.IsDead && !player.IsRoundOver
-			&& player.PendingModifierChoices <= 0 && !GameDebugPanel.IsEnabled && !Game.IsPaused
+			&& !GameDebugPanel.IsEnabled && !GamePauseMenu.IsOpen && !Game.IsPaused
 			? player.GetComponent<GameSentryDeployment>()
 			: null;
 	}

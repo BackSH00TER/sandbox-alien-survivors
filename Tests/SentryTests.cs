@@ -65,10 +65,26 @@ internal static class SentryTests
 		var inputStart = deployment.IndexOf("public void UpdateInput()", StringComparison.Ordinal);
 		var inputEnd = deployment.IndexOf("private void EnsurePreview()", StringComparison.Ordinal);
 		var input = deployment[inputStart..inputEnd];
-		var choiceGuard = input.IndexOf("_player.PendingModifierChoices > 0", StringComparison.Ordinal);
+		var deploy = input.IndexOf("Input.Pressed(\"DeploySentry\")", StringComparison.Ordinal);
 		var reload = input.IndexOf("Input.Pressed(\"Reload\")", StringComparison.Ordinal);
-		Check(choiceGuard >= 0 && reload > choiceGuard,
-			"Reload must not also start placement while R rerolls the modifier picker.");
+		Check(deploy >= 0 && reload > deploy
+			&& input.Contains("|| (_player.PendingModifierChoices <= 0 && Input.Pressed(\"Reload\"))", StringComparison.Ordinal)
+			&& !input.Contains("_player.PendingModifierChoices > 0", StringComparison.Ordinal),
+			"The dedicated action must allow placement with modifier choices open; the legacy Reload alias must not also toggle placement while rerolling.");
+		var controls = ReadSource("GameSentryControls.razor");
+		Check(controls.Contains("Action=\"DeploySentry\"", StringComparison.Ordinal)
+			&& !controls.Contains("PendingModifierChoices", StringComparison.Ordinal)
+			&& !controls.Contains("Action=\"Reload\"", StringComparison.Ordinal),
+			"Sentry prompts must remain visible during modifier choices and advertise the independent placement action.");
+		Check(ReadSource("GameGrenadeHud.razor").Contains("<GameSentryControls />", StringComparison.Ordinal)
+			&& !ReadSource("GameHUD.razor").Contains("<GameSentryControls />", StringComparison.Ordinal)
+			&& controls.Contains("@(_deployment.HasKit ? 1 : 0)", StringComparison.Ordinal)
+			&& controls.Contains("@(_deployment.HasKit ? \"\" : \"empty\")", StringComparison.Ordinal)
+			&& controls.Contains("value1: _deployment?.HasKit", StringComparison.Ordinal),
+			"The sentry slot must share the grenade HUD row once and refresh its carried count and empty state.");
+		var pauseGuard = input.IndexOf("GamePauseMenu.IsOpen", StringComparison.Ordinal);
+		Check(pauseGuard >= 0 && reload > pauseGuard,
+			"The pause menu must suppress placement even when a multiplayer round keeps running.");
 		var requestStart = deployment.IndexOf("[Rpc.Host(NetFlags.OwnerOnly)]", StringComparison.Ordinal);
 		var requestEnd = deployment.IndexOf("private void CancelPreview()", StringComparison.Ordinal);
 		Check(requestStart >= 0 && requestEnd > requestStart, "Placement must be an owner-only host RPC.");
@@ -104,9 +120,47 @@ internal static class SentryTests
 			"Disconnected/inactive owners, round end and zero health remove sentries.");
 		var death = sentry[deathStart..];
 		Check(death.Contains("GameObject.Destroy();", StringComparison.Ordinal)
-			&& !death.Contains("Spawn(", StringComparison.Ordinal)
+			&& !death.Contains("GameLootPickup.Spawn(", StringComparison.Ordinal)
+			&& !death.Contains("GameExperienceOrb.Spawn(", StringComparison.Ordinal)
 			&& !death.Contains("AddKit(", StringComparison.Ordinal),
 			"Sentry death removes the object without spawning a second reward or refund.");
+		Check(death.Contains("GameExplosionEffect.Apply(", StringComparison.Ordinal)
+			&& death.Contains("attacker: null,", StringComparison.Ordinal)
+			&& death.Contains("destroyOriginAfterExplosion: true", StringComparison.Ordinal)
+			&& death.Contains("blast.NetworkSpawn()", StringComparison.Ordinal),
+			"Damage destruction must leave a replicated neutral shared blast that can hurt enemies and players and cleans itself up.");
+		Check(!fixedUpdate.Contains("GameExplosionEffect.Apply(", StringComparison.Ordinal)
+			&& !sentry.Contains("override void OnDestroy()", StringComparison.Ordinal),
+			"Timer expiry, round cleanup and disconnect removal must not trigger destruction damage.");
+	}
+
+	internal static void DebugGrant()
+	{
+		var player = ReadSource("GamePlayer.cs").Replace("\r\n", "\n");
+		var isOwnerOnly = player.Contains("[Rpc.Host(NetFlags.OwnerOnly)]\n\tpublic void DebugGiveSentryKit()", StringComparison.Ordinal);
+		Check(isOwnerOnly, "A sentry debug grant must run on the host for the requesting owner.");
+
+		var tools = ReadSource("GameDebugTools.cs");
+		Check(tools.Contains("ILootCollector collector = player;", StringComparison.Ordinal)
+			&& tools.Contains("collector.AddSentryKit();", StringComparison.Ordinal),
+			"Debug grants must reuse inventory authority, active-round validation, carry limits and revision tracking.");
+
+		var panel = ReadSource("GameDebugPanel.razor");
+		Check(panel.Contains("disabled=\"@(!CanGiveSentryKit)\" onclick=@GiveSentryKit", StringComparison.Ordinal)
+			&& panel.Contains("_player.DebugGiveSentryKit();", StringComparison.Ordinal)
+			&& panel.Contains("_player.GetComponent<GameSentryDeployment>()?.HasKit != true", StringComparison.Ordinal)
+			&& panel.Contains("value8: CanGiveSentryKit", StringComparison.Ordinal),
+			"The grant button must disable when full and refresh when the carried kit changes.");
+	}
+
+	private static string ReadSource(string name)
+	{
+		var path = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "SentrySources",
+			path3: name
+		);
+		return File.ReadAllText(path);
 	}
 
 	private static void Check(bool condition, string message)

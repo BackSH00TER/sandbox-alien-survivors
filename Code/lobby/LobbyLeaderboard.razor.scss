@@ -1,0 +1,73 @@
+LobbyLeaderboard {
+	position: absolute;
+	top: 40px;
+	right: 36px;
+	width: 400px;
+	max-height: 78%;
+	padding: 20px;
+	flex-direction: column;
+	background-color: rgba(12, 20, 32, 0.94);
+	border-radius: 12px;
+	color: white;
+	font-family: Oxanium;
+	pointer-events: all;
+	overflow: scroll;
+
+	.board-title {
+		font-size: 28px;
+		font-weight: 700;
+		margin-bottom: 12px;
+	}
+
+	.board-tabs {
+		gap: 8px;
+		margin-bottom: 12px;
+
+		button {
+			padding: 8px 12px;
+			background-color: rgba(60, 85, 115, 0.8);
+			border-radius: 6px;
+			cursor: pointer;
+
+			&.selected {
+				background-color: rgb(50, 110, 200);
+			}
+		}
+	}
+
+	.board-caption {
+		font-size: 14px;
+		color: rgb(172, 190, 210);
+		margin-top: 12px;
+		margin-bottom: 6px;
+	}
+
+	.board-totals, .board-notice {
+		font-size: 16px;
+		margin-bottom: 6px;
+	}
+
+	.board-row {
+		padding: 7px 0;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		font-size: 17px;
+		flex-shrink: 0;
+	}
+
+	.board-rank {
+		width: 34px;
+		color: rgb(172, 190, 210);
+	}
+
+	.board-name {
+		flex-grow: 1;
+		flex-shrink: 1;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.board-value {
+		margin-left: 10px;
+	}
+}

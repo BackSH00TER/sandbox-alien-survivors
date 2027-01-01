@@ -1,9 +1,74 @@
 # Damage effects
 
-Fire, electric shock and explosion share `DamageEffectCatalog` and immutable
-`DamageEffectSettings`. Fire and shock are player-unlockable; explosion is
+Fire, electric shock, plasma and explosion share `DamageEffectCatalog` and immutable
+`DamageEffectSettings`. Fire, shock and plasma are player-unlockable; explosion is
 enemy-only. Only catalog entries with an owned `Unlock` participate in bullet
 rolls. Poison and ice remain reserved and are not implemented or offered yet.
+
+## Rare alien plasma
+
+Plasma is a separate `GameDamageType.Plasma` channel, not renamed fire or shock.
+It uses the existing single-effect bullet draw and host-side damage pipeline.
+All five alien-tech upgrades are **Rare**, sharing the existing 10% Rare bucket
+with More Choices; Common remains 90%. Items within a selected bucket remain uniform.
+Before unlocking plasma, its four tuning upgrades are ineligible. Unlocking it does
+not make other effects rarer until plasma actually joins that player's bullet draw.
+
+| Upgrade | Prerequisite | Benefit | Pick cap |
+| --- | --- | --- | --- |
+| Alien Plasma Rounds | None | 25% of selected plasma bullets add 15 impact damage and a 3-second charge; 3 live charges rupture for 30 bonus damage | 1 |
+| Plasma Containment | Alien Plasma Rounds | +25 percentage points application chance | 3 |
+| Focused Plasma | Alien Plasma Rounds | +5 plasma impact damage | 4 |
+| Unstable Core | Alien Plasma Rounds | +10 plasma rupture damage | 3 |
+| Persistent Charge | Alien Plasma Rounds | +1 second charge lifetime | 3 |
+
+Conservative starting values are tunable in `DamageEffectCatalog`; increments,
+caps, rarity, prerequisites and presentation live in `ModifierCatalog`. At the
+caps, plasma deals 35 extra damage with 100% application **when plasma is selected**.
+Its draw weight is 1, like fire and shock. With all three unlocked, each is selected
+one third of the time; a failed application does not retry another type.
+Plasma projectiles are white-hot energy bolts with a violet halo and short trail,
+not recolored metal bullets. One or two live charges orbit and pulse around the
+enemy. The third collapses a violet ring into a sharp white flash with an original
+alien crackle; it does not explode or damage nearby targets. Upgrade cards retain
+the Plasma category and existing blue Rare accents.
+
+The normal physical bullet hit is preserved. Plasma adds one separately armored
+impact to surviving enemy targets only, with the original attacker and Plasma stat
+credit. `GameEntity.PlasmaArmorCost` defaults to 1, like physical/fire/electric
+hits; normal partial armor overflow, invulnerability and death rules still apply.
+Each accepted plasma impact adds a charge only if the enemy survives the physical
+and plasma impact and can still take damage. Armor-blocked impacts can charge;
+invulnerable targets cannot. Charges expire independently, so another hit never
+refreshes old charges. Three live charges are consumed immediately for one
+single-target Plasma rupture. No delayed damage is paid on expiry.
+Charges are shared per target across players; the triggering hit's current
+rupture upgrades, captured crit multiplier and attacker determine the rupture
+damage and stat/kill credit. Each contributing hit keeps its own charge lifetime.
+Impact and rupture are separately armored hits, with normal overflow. A lethal
+impact cannot trigger an additional rupture. Death, disable and round end clear
+charges; host-synced charge counts drive local visuals on every peer.
+There is no armor bypass, burn, timed damage stack, spread, chain or area damage.
+Modifier ranks remain additive and capped: maximum 60 base rupture damage and
+6-second charges. These tunable defaults reward repeated hits without runaway damage.
+
+The bullet's captured critical multiplier scales both plasma impact and rupture damage, just as
+it scales fire and shock. Heavy Rounds and Power Shot still affect physical bullet
+damage, not the extra effect damage. Like other effects, plasma upgrades resolve
+on the host at impact; bullets retain their rolled effect type and original crit.
+No new weapon or enemy consumer is required.
+Effect and stat catalog backing fields rebuild on hotload so newly added damage
+types and modifier-history rows do not retain the previous catalog snapshot.
+
+Focused checks: run the existing test executable with `--filter plasma`; catalog,
+rarity, shot and existing fire/shock tests cover shared-pipeline regressions.
+
+The original rupture sound is a deterministic synthesized mono waveform, not a
+third-party recording. Regenerate it with ffmpeg from the repository root:
+
+```powershell
+ffmpeg -f lavfi -i "aevalsrc=0.3*sin(2*PI*(600*t+1800*t*t))*exp(-5*t)+0.15*sin(2*PI*2300*t)*sin(2*PI*73*t)*exp(-8*t)+0.25*sin(2*PI*(160*t-100*t*t))*exp(-9*t):s=44100:d=0.5" -af "afade=t=in:d=0.005,afade=t=out:st=0.45:d=0.05" -ac 1 -c:a pcm_s16le -y Assets\sounds\plasma_rupture.wav
+```
 
 ## Explosion behavior
 
@@ -40,7 +105,8 @@ dropships, never players, and draws enemy aggro. Its ring is blue; red rings are
 the ones players must avoid.
 
 Explosion has no player unlock or modifiers and cannot enter bullet rolls, so
-fire/shock selection probabilities, upgrade offers and projectile colors are unchanged.
+fire/shock selection probabilities and projectile colors are unchanged when plasma
+is not unlocked.
 
 ## Grenades
 
@@ -65,8 +131,9 @@ it still detonates in place if the target is removed first.
 ## Common combat and survival modifiers
 
 Existing Rapid Strikes (+50% base attack rate, capped at 5 picks) and
-Vitality (+100 maximum health and healing) retain their behavior. New modifiers
-are all Common; no damage-type conversion modifiers were added.
+Vitality (+100 maximum health and healing) retain their behavior. The combat and
+survival modifiers in this section are all Common; no damage-type conversion
+modifiers were added. Alien plasma upgrades above are Rare.
 These combat and survival upgrades use explicit `ModifierDefinition` initializers
 with individually editable `Rarity` values, currently set to `GameRarity.Common`.
 Long Reach has been removed; weapon range stays at the weapon's configured base.
@@ -164,7 +231,7 @@ managers. Solo death opens the summary scoreboard; in multiplayer the round ends
 only after every player dies, preserving revives while a teammate remains alive.
 Disable the flag only when debugging revives after the entire team is dead.
 
-Fire and electric shock are playable effects. Poison has a reserved damage-type
+Fire, electric shock and plasma are playable effects. Poison has a reserved damage-type
 entry; explosive and ice entries are preserved. Only entries in `DamageEffectCatalog`
 participate in bullet rolls. Other types are not implemented or offered yet.
 
@@ -324,7 +391,55 @@ weapon resources or optional spawn arguments.
 `GamePickupMagnet` owns the shared base attraction range, cubic speed curve and
 XP contact defaults; experience orbs no longer expose or pass per-orb magnet tuning.
 Loot retains its larger 32-unit contact radius and 16-unit target height.
-Loot expiration is unchanged.
+Consumables use a host-local sphere trigger to find touching player colliders,
+including colliders on child objects. The dedicated
+`alien_survivors_loot_collection` collision tag ignores everything by default;
+the collision settings allow only trigger contacts with the existing
+`alien_survivors_player` physics-shape tag. World geometry, enemies and other
+loot therefore do not create collection contacts. The redundant broad
+`solid`/`solid` and `trigger`/`solid` pairs are omitted: explicit pairs take
+precedence over tag defaults and would override the collection tag's exclusion.
+Ordinary solid and trigger contacts retain their corresponding tag defaults.
+The host reads contacts into reusable collider/player buffers rather than
+allocating a LINQ pipeline and
+deduplication set each physics step. The host checks only those contacts for
+the existing center-distance, line-of-sight and catalog eligibility rules;
+collider overlap alone does not enlarge the collection radius. Resting contacts
+are rechecked each physics step, so a full-health/full-counter player can become
+eligible without leaving and reentering. Multiple shapes resolve to one player,
+and only the first successful grant claims and removes the pickup. Physics
+contacts also cover pickups spawned inside a player. Weapons have no automatic
+collection trigger. The trigger is not replicated or saved and is disabled or
+removed with its pickup component. Magnet targeting still uses the shared magnet
+helper; this change removes the separate scene-wide contact-collection scan.
+Loot expiration and host-owned claim/destruction replication are unchanged.
+
+Trigger filtering does not remove all physics bookkeeping or guarantee a higher
+frame rate. The authored spawner uses five scattered crates with one to three
+drops each. A dense thousand-pickup grid is a synthetic stress test, not a
+forecast of ordinary crate gameplay; evaluate gameplay-scale cases separately.
+
+#### Native contact regression checks
+
+`Tests/Native/LootPickupChecks.cs` is an s&box `run_csharp` method body, not
+part of the deterministic test executable. Run it only in a dedicated playing
+host runtime for `local.alien_survivors` with an empty scene named
+`Trello86 Pickup Regression` and the current game code/resources loaded.
+It refuses an existing round, creates real player-prefab physics shapes and
+production pickups, waits for native contacts, and removes its fixtures in
+`finally`. Pass its absolute path to the engine's `run_csharp` tool (copy it
+to the tool's exchange directory when required).
+
+Checks cover player-only collision filtering against world/enemy/loot shapes
+and custom-tagged triggers, preserved ordinary trigger/solid defaults,
+spawn-inside and multiple child colliders, full-health/counter
+eligibility changes without reentry, single grants with overlapping players,
+line of sight, magnet movement, component cleanup, expiration and weapons.
+The outside-32-unit case invokes the production contact method synchronously
+after establishing a real overlap, before the next magnet step can move the
+pickup inside range. These checks do not prove remote-client replication,
+host migration or paused-round behavior; verify those separately in native
+multiplayer. Compiling this script or inspecting source is not a native pass.
 
 ### Central loot catalog
 
@@ -340,7 +455,7 @@ Crates use `GameLootCatalog.Roll`: the contextual revive-flare roll comes first,
 then a rarity bucket is drawn using `GameLootCatalog.Rarities`, then an item is
 drawn uniformly from that bucket. Configured chances are **Common 40%, Uncommon
 30%, Rare 15%, Epic 10%, Legendary 5%**. Health is Common; armor and reroll dice
-are Uncommon, and frag and sticky grenades (two per pickup) are Rare. The supply
+are Uncommon; frag and sticky grenades (two per pickup) and sentry kits are Rare. The supply
 pool excludes weapons and contextual flares. Epic and Legendary currently have no
 supply items, so they are excluded before drawing and the populated weights
 normalize to 40:30:15. This follows modifier
@@ -362,16 +477,16 @@ the review requests the five-tier table above and moves armor/dice into the same
 Uncommon pool, preserving equal chances for those two items. No higher-tier
 rewards were specified; empty-tier exclusion deliberately avoids adding weapons
 to supply crates or inventing new rewards. **Configured percentages are not
-effective draw percentages until every tier is populated.** With the current
+effective draw percentages until every tier is populated.** With that change's
 pool, health receives 4/7 (57.142857%) and armor/dice each receive 3/14
 (21.428571%) before flares. This supersedes the earlier one-third-each tuning.
 Compared with the original main baseline, armor increases from 10%, dice
 decreases from 45%, and health increases from 45%. Armor still grants five points;
 modifier/event rarity tables and weapon-only crates remain unchanged.
 
-Grenades have since filled the Rare tier, so the table below is historical. Before
+Grenades and sentry kits have since filled the Rare tier, so the table below is historical. Before
 flares, health now receives 8/17 (47.1%), armor and dice 3/17 (17.6%) each, and frag
-and sticky grenades 3/34 (8.8%) each.
+grenades, sticky grenades and sentry kits 1/17 (5.9%) each.
 
 | Per-item result | Before, no flare | After, no flare | Before, 25% flare | After, 25% flare |
 | --- | ---: | ---: | ---: | ---: |
@@ -382,7 +497,7 @@ and sticky grenades 3/34 (8.8%) each.
 | Rifle / shotgun / baseball bat | 0% | 0% | 0% | 0% |
 
 For any contextual flare chance `f`, armor and dice each receive
-`(1 - f) * 3 / 17`, each grenade `(1 - f) * 3 / 34`, and health `(1 - f) * 8 / 17`.
+`(1 - f) * 3 / 17`, each Rare item `(1 - f) / 17`, and health `(1 - f) * 8 / 17`.
 These are per-item rates, not
 the probability of at least one armor pickup in a multi-item crate. Supply crates
 still roll 1-3 items by default, plus their unchanged XP orbs. Weapon crates use

@@ -16,6 +16,8 @@ public sealed class CharacterLocomotion : Component
 	private IGameArmedPawn _pawn;
 	private Graph _playerGraph;
 	private Vector2 _playerMovement;
+	private float? _bodyYaw;
+	private float _turnSpeed;
 	private bool _missingAimAttachmentLogged;
 	private readonly List<BoneCollection.Bone> _upperBodyBones = new();
 	private readonly HashSet<int> _armBones = new();
@@ -95,6 +97,12 @@ public sealed class CharacterLocomotion : Component
 			var facing = PlayerModelOrientation.ToGraphFacingRotation(renderer.WorldRotation);
 			var localVelocity = facing.Inverse * velocity;
 			var target = PlayerMovementBlend.Target(localVelocity);
+			UpdateTurnSpeed(facing.Angles().yaw);
+			if (target == Vector2.Zero && !_pawn.IsDead)
+			{
+				target = PlayerMovementBlend.TurnInPlaceTarget(_turnSpeed);
+			}
+
 			_playerMovement = PlayerMovementBlend.Smooth(
 				current: _playerMovement,
 				target: target,
@@ -500,6 +508,17 @@ public sealed class CharacterLocomotion : Component
 		);
 	}
 
+	private void UpdateTurnSpeed(float bodyYaw)
+	{
+		var yawChange = MathX.DeltaDegrees(_bodyYaw ?? bodyYaw, bodyYaw);
+		_bodyYaw = bodyYaw;
+		_turnSpeed = PlayerMovementBlend.SmoothTurnSpeed(
+			current: _turnSpeed,
+			yawChange: yawChange,
+			delta: Time.Delta
+		);
+	}
+
 	private void CacheUpperBodyBones(BoneCollection bones)
 	{
 		_upperBodyBones.Clear();
@@ -557,6 +576,8 @@ public sealed class CharacterLocomotion : Component
 		ReleasePlayerGraph();
 		_renderer = null;
 		_playerMovement = Vector2.Zero;
+		_bodyYaw = null;
+		_turnSpeed = 0f;
 		_upperBodyBones.Clear();
 		_armBones.Clear();
 		_recoil = default;

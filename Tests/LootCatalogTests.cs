@@ -25,7 +25,7 @@ internal static class LootCatalogTests
 			{
 				Check(item.CanCollect != null && item.Collect != null, "Consumables must define eligibility and collection callbacks.");
 			}
-			if (item.Id != LootKind.Flare)
+			if (item.Id is not LootKind.Flare and not LootKind.DroppedWeapon)
 			{
 				Check(item.Rarity.HasValue && GameLootCatalog.Rarities.Any(rarity => rarity.Id == item.Rarity),
 					"Ordinary drops need a configured rarity bucket.");
@@ -140,6 +140,8 @@ internal static class LootCatalogTests
 		Check(Collected(collector, LootKind.Health) == "+10 Health", "Health text must show only what was missing.");
 		Check(Collected(collector, LootKind.RerollDice) == "+1 Reroll", "Dice text must show one reroll.");
 		Check(collector.Armor == 0, "Dice must never give armor.");
+		Check(Collected(collector, LootKind.SentryKit) == "+1 Sentry" && collector.HasSentryKit,
+			"Sentry collection must show its actual one-kit gain through the shared pickup text.");
 		Check(Collected(collector, LootKind.Armor) == "+5 Armor", "Armor text must show the base amount.");
 		collector.Armor = collector.MaxArmor - 2;
 		Check(Collected(collector, LootKind.Armor) == "+2 Armor", "Armor text must show only what fit under the cap.");
@@ -315,6 +317,7 @@ internal static class LootCatalogTests
 		}
 
 		Check(condition: counts[LootKind.Rifle] == 300 && counts[LootKind.Shotgun] == 300 && counts[LootKind.BaseballBat] == 300, message: "Weapon crate drops must choose weapons equally.");
+		Check(condition: counts[LootKind.DroppedWeapon] == 0, message: "Replacement-only weapons must never enter weapon crate rolls.");
 		var first = GameLootCatalog.RollWeapon(random: () => 0f);
 		var boundary = GameLootCatalog.RollWeapon(random: () => 0.5f);
 		var last = GameLootCatalog.RollWeapon(random: () => 1f);
@@ -334,23 +337,20 @@ internal static class LootCatalogTests
 			foreach (var part in item.VisualParts)
 			{
 				Check(!string.IsNullOrWhiteSpace(part.Name) && !string.IsNullOrWhiteSpace(part.ModelPath), "Visual parts need names and model paths.");
-				Check(part.Size.x > 0f && part.Size.y > 0f && part.Size.z > 0f, "Visual dimensions must be positive.");
+				Check(part.UsesModelSize || part.Size.x > 0f && part.Size.y > 0f && part.Size.z > 0f, "Visual dimensions must be positive.");
 			}
 		}
 
-		Check(GameLootCatalog.Get(LootKind.Health).VisualParts.Count == 3, "Medkit must retain its box and two cross parts.");
-		Check(GameLootCatalog.Get(LootKind.Armor).VisualParts.Count == 3, "Armor must retain its three parts.");
-		Check(GameLootCatalog.Get(LootKind.Flare).VisualParts.Count == 3, "Flare must retain its three parts.");
+		foreach (var kind in new[] { LootKind.Health, LootKind.Armor, LootKind.Flare, LootKind.RerollDice, LootKind.SentryKit })
+		{
+			var parts = GameLootCatalog.Get(kind).VisualParts;
+			Check(
+				condition: parts.Count == 1 && parts[0].UsesModelSize && parts[0].ModelPath.StartsWith("models/loot/mod_pickup_"),
+				message: $"{kind} must use its own model at its authored size."
+			);
+		}
 		Check(GameLootCatalog.Get(LootKind.Rifle).VisualParts.Count == 4 && GameLootCatalog.Get(LootKind.Shotgun).VisualParts.Count == 4,
 			"Weapon prototypes must retain their four parts.");
-		var pips = GameLootCatalog.Get(LootKind.RerollDice).VisualParts.Where(part => part.Name == "Die Pip").ToArray();
-		Check(pips.Length == 21 && pips.All(part => part.ScaleToModelWidth && part.Size.x == 3.5f), "Dice must retain 21 model-scaled pips.");
-		Check(pips.Count(part => part.Position.z == 11f) == 1 && pips.Count(part => part.Position.z == -11f) == 6,
-			"Die top and bottom must retain one and six pips.");
-		Check(pips.Count(part => part.Position.x == 11f) == 2 && pips.Count(part => part.Position.x == -11f) == 5,
-			"Die front and back must retain two and five pips.");
-		Check(pips.Count(part => part.Position.y == 11f) == 3 && pips.Count(part => part.Position.y == -11f) == 4,
-			"Die left and right must retain three and four pips.");
 	}
 
 	internal static void Invalid()

@@ -85,6 +85,23 @@
 				kind: "dropship"
 			);
 		}
+
+		foreach (var sentry in scene.GetAllComponents<GameSentry>())
+		{
+			if (!sentry.IsValid() || !sentry.Active || !sentry.CanTakeDamage)
+			{
+				continue;
+			}
+
+			var height = 48f * System.MathF.Abs(sentry.WorldScale.z) + 18f;
+			var position = sentry.WorldPosition + Vector3.Up * height;
+			AddTarget(
+				entity: sentry,
+				position: position,
+				label: "SENTRY",
+				kind: "sentry"
+			);
+		}
 	}
 
 	private void AddTarget(

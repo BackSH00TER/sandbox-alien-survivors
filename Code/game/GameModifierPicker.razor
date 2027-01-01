@@ -8,76 +8,63 @@
 	{
 		GamePlayer player = _player;
 		int offerId = player.ModifierOfferId;
-		<div class="modifier-heading">Choose an upgrade</div>
-		@if (ControllerInput.IsInUse)
-		{
-			<div class="modifier-hint">
-				<ControllerGlyph class="hint-glyph" Action="SlotPrev" />
-				<ControllerGlyph class="hint-glyph" Action="SlotNext" />
-				<div class="hint-label">Choose a card</div>
-				<ControllerGlyph class="hint-glyph" Action="MenuConfirm" />
-				<div class="hint-label">Unlock</div>
-			</div>
-		}
-		else
-		{
-			<div class="modifier-hint">Press 1-@(player.ModifierOptions.Count) or click a card. Unlock effects to roll their upgrades.</div>
-		}
+		ModifierStatSources sources = player.ModifierStatSources;
 		<div class="modifier-options">
 			@for (int index = 0; index < player.ModifierOptions.Count; index++)
 			{
 				GameModifier option = player.ModifierOptions[index];
 				ModifierDefinition definition = ModifierCatalog.Get(option);
-				RarityBucket rarity = ModifierCatalog.GetRarity(definition.Rarity);
 				int ownedPicks = player.ModifierStacks(option);
-				string maxPicks = definition.MaxPicks == int.MaxValue ? "∞" : definition.MaxPicks.ToString();
-				<button class="modifier-card rarity-@rarity.Id category-@definition.Category" @onclick="@(() => Select(player, offerId, option))">
-					<div class="modifier-rarity">@rarity.Name</div>
-					<div class="modifier-count" tooltip="Owned / maximum">@ownedPicks / @maxPicks</div>
+				ModifierStatPreview stat = ModifierStatPreview.Create(
+					modifier: option,
+					stacks: player.ModifierStacks,
+					sources: sources
+				);
+				<button class="modifier-card rarity-@definition.Rarity category-@definition.Category"
+						tooltip="@definition.Description" @onclick="@(() => Select(player, offerId, option))">
 					<div class="modifier-type">
 						<div class="modifier-icon">@definition.Icon</div>
-						@if (definition.Category != ModifierCategory.Other)
+					</div>
+					<div class="modifier-rarity">@definition.Rarity</div>
+					<div class="modifier-pips">
+						@for (int pip = 0; pip < PipCount(definition: definition, ownedPicks: ownedPicks); pip++)
 						{
-							<div class="modifier-category">@definition.Category</div>
+							<div class="pip @PipClass(pip: pip, ownedPicks: ownedPicks)"></div>
 						}
 					</div>
 					<div class="modifier-name">@definition.Name</div>
-					<div class="modifier-description">@definition.Description</div>
-					<div class="modifier-footer">
-						<div class="modifier-key">
-							@if (ControllerInput.IsInUse)
-							{
-								<div class="modifier-unlock">
-									<ControllerGlyph class="modifier-glyph" Action="MenuConfirm" />
-									Unlock
-								</div>
-							}
-							else
-							{
-								@(index + 1)
-							}
-						</div>
+					<div class="modifier-stat">
+						<div class="stat-before">@stat.Before</div>
+						<div class="stat-arrow">arrow_forward</div>
+						<div class="stat-after">@stat.After</div>
+					</div>
+					<div class="modifier-stat-label">@stat.Label @stat.Detail</div>
+					<div class="modifier-key">
+						@if (ControllerInput.IsInUse)
+						{
+							<ControllerGlyph class="modifier-glyph" Action="MenuConfirm" />
+						}
+						else
+						{
+							@(index + 1)
+						}
 					</div>
 				</button>
 			}
+			<button class="reroll-button @(!player.CanRerollModifiers ? "unavailable" : "")" tooltip="Reroll"
+					disabled="@(!player.CanRerollModifiers)" @onclick="@(() => Reroll(player, offerId))">
+				<GameButtonGlyph class="reroll-glyph" Action="RerollModifiers" />
+				<div class="reroll-icon">casino</div>
+				<div class="reroll-count">@player.RerollDice</div>
+			</button>
 		</div>
-		<button class="reroll-button @(!player.CanRerollModifiers ? "unavailable" : "")"
-				disabled="@(!player.CanRerollModifiers)" @onclick="@(() => Reroll(player, offerId))">
-			@if (ControllerInput.IsInUse)
-			{
-				<ControllerGlyph class="reroll-glyph" Action="RerollModifiers" />
-			}
-			@($"{(ControllerInput.IsInUse ? "" : "R: ")}Reroll (1 die) | {player.RerollDice} available")
-		</button>
-		@if (player.PendingModifierChoices > 1)
-		{
-			<div class="modifier-hint">@player.PendingModifierChoices upgrades waiting</div>
-		}
 	}
 </root>
 
 @code
 {
+	private const int MaximumPips = 5;
+
 	private readonly ControllerFocus _focus = new();
 	private GamePlayer _player;
 	private int _focusedOfferId;
@@ -86,7 +73,7 @@
 	{
 		base.Tick();
 		_player = Game.ActiveScene.GetAllComponents<GamePlayer>().FirstOrDefault(x => !x.IsProxy);
-		if (!_player.IsValid() || _player.PendingModifierChoices <= 0)
+		if (!_player.IsValid() || _player.PendingModifierChoices <= 0 || GamePauseMenu.IsOpen)
 		{
 			_focus.Clear();
 			return;
@@ -154,6 +141,27 @@
 		}
 	}
 
+	// Uncapped upgrades have no total to fill, so once owned they show the ranks reached plus the next one.
+	private static int PipCount(ModifierDefinition definition, int ownedPicks)
+	{
+		if (definition.MaxPicks <= MaximumPips)
+		{
+			return definition.MaxPicks;
+		}
+
+		return ownedPicks == 0 ? 0 : System.Math.Min(ownedPicks + 1, MaximumPips);
+	}
+
+	private static string PipClass(int pip, int ownedPicks)
+	{
+		if (pip < ownedPicks)
+		{
+			return "filled";
+		}
+
+		return pip == ownedPicks ? "next" : "";
+	}
+
 	private static void Select(
 		GamePlayer player,
 		int offerId,
@@ -183,7 +191,7 @@
 			value3: _player.ModifierOfferId,
 			value4: _player.RerollDice,
 			value5: _player.CanRerollModifiers,
-			value6: ControllerInput.IsInUse
+			value6: (ControllerInput.IsInUse, _player.ModifierStatSources)
 		);
 		foreach (var option in _player.ModifierOptions)
 		{

@@ -1,0 +1,12 @@
+"Layer0"
+{
+	"shader" "shaders/complex.shader"
+	"F_TRANSLUCENT" "1"
+	"F_SELF_ILLUM" "1"
+	"TextureColor" "[1.000000 1.000000 1.000000 1.000000]"
+	"TextureSelfIllumMask" "[1.000000 1.000000 1.000000 0.000000]"
+	"g_flSelfIllumScale" "0.200"
+	"g_flSelfIllumAlbedoFactor" "1.000"
+	"g_flRoughnessScaleFactor" "1.000"
+	"g_flMetalness" "0.000"
+}

@@ -14,7 +14,6 @@ public sealed class GameSentry : GameEntity
 	public override bool CanBeTargetedByEnemies => CanTakeDamage;
 	public override float EnemyTargetRadius => SentryRules.FootprintRadius;
 	private GameObject _head;
-	private GameObject _barrel;
 	private GameEnemy _target;
 	private float _nextThink;
 	private float _nextShot;
@@ -39,7 +38,7 @@ public sealed class GameSentry : GameEntity
 		);
 		var sentry = obj.AddComponent<GameSentry>();
 		sentry.Deployer = deployer;
-		sentry.MaxHealth = 100f;
+		sentry.MaxHealth = 300f;
 		sentry.Age = 0f;
 		var options = new NetworkSpawnOptions
 		{
@@ -74,71 +73,49 @@ public sealed class GameSentry : GameEntity
 			return;
 		}
 
-		var baseSize = new Vector3(
-			x: 40f,
-			y: 40f,
-			z: 10f
-		);
-		CreatePart(
+		CreateBase(parent: GameObject);
+		_head = CreateHead(parent: GameObject).GameObject;
+	}
+
+	/// <summary>Shows the planted tripod, which never turns. Also used by the placement preview.</summary>
+	internal static ModelRenderer CreateBase(GameObject parent)
+	{
+		return CreatePart(
+			parent: parent,
 			name: "Sentry Base",
-			position: Vector3.Up * 5f,
-			size: baseSize,
-			color: Color.Gray
-		);
-		var stemSize = new Vector3(
-			x: 12f,
-			y: 12f,
-			z: 24f
-		);
-		CreatePart(
-			name: "Sentry Stem",
-			position: Vector3.Up * 20f,
-			size: stemSize,
-			color: Color.Gray
-		);
-		var headSize = new Vector3(
-			x: 36f,
-			y: 24f,
-			z: 18f
-		);
-		_head = CreatePart(
-			name: "Sentry Head",
-			position: Vector3.Up * GameWeaponProjectile.CollisionHeight,
-			size: headSize,
-			color: Color.Cyan
-		);
-		var barrelSize = new Vector3(
-			x: 36f,
-			y: 8f,
-			z: 8f
-		);
-		_barrel = CreatePart(
-			name: "Sentry Barrel",
-			position: Vector3.Up * GameWeaponProjectile.CollisionHeight + Vector3.Forward * 24f,
-			size: barrelSize,
-			color: Color.Gray
+			modelPath: "models/sentry/mod_sentry_base.vmdl",
+			position: Vector3.Zero
 		);
 	}
 
-	private GameObject CreatePart(
+	/// <summary>Shows the turret head, which turns around the point where shots start.</summary>
+	internal static ModelRenderer CreateHead(GameObject parent)
+	{
+		return CreatePart(
+			parent: parent,
+			name: "Sentry Head",
+			modelPath: "models/sentry/mod_sentry_head.vmdl",
+			position: Vector3.Up * GameWeaponProjectile.CollisionHeight
+		);
+	}
+
+	private static ModelRenderer CreatePart(
+		GameObject parent,
 		string name,
-		Vector3 position,
-		Vector3 size,
-		Color color
+		string modelPath,
+		Vector3 position
 	)
 	{
 		var obj = new GameObject(
-			parent: GameObject,
+			parent: parent,
 			enabled: true,
 			name: name
 		);
 		obj.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 		obj.LocalPosition = position;
-		obj.LocalScale = size / 50f;
 		var renderer = obj.AddComponent<ModelRenderer>();
-		renderer.Model = Model.Load("models/dev/box.vmdl");
-		renderer.Tint = color;
-		return obj;
+		renderer.Model = Model.Load(modelPath);
+		return renderer;
 	}
 
 	protected override void OnUpdate()
@@ -147,11 +124,6 @@ public sealed class GameSentry : GameEntity
 		if (_head.IsValid())
 		{
 			_head.WorldRotation = AimRotation;
-		}
-		if (_barrel.IsValid())
-		{
-			_barrel.WorldRotation = AimRotation;
-			_barrel.WorldPosition = WorldPosition + Vector3.Up * GameWeaponProjectile.CollisionHeight + AimRotation.Forward * 24f;
 		}
 	}
 
@@ -207,6 +179,32 @@ public sealed class GameSentry : GameEntity
 
 	protected override void OnHealthDepleted()
 	{
+		var blast = new GameObject(true, "Sentry Destruction Blast");
+		blast.WorldPosition = WorldPosition;
+		var settings = new DamageEffectSettings(
+			type: GameDamageType.Explosive,
+			applicationChance: 1f,
+			duration: 0.1f,
+			damagePerSecond: 0f,
+			maxStacks: 1,
+			spreadChance: 0f,
+			spreadRadius: 0f,
+			instantDamage: DamageEffectCatalog.DefaultExplosionBlastDamage,
+			blastRadius: DamageEffectCatalog.DefaultExplosionBlastRadius
+		);
+		// A neutral blast intentionally hurts players too, unlike a player-owned grenade.
+		GameExplosionEffect.Apply(
+			origin: blast,
+			settings: settings,
+			attacker: null,
+			destroyOriginAfterExplosion: true
+		);
+		if (!blast.NetworkSpawn())
+		{
+			blast.Destroy();
+			Log.Error("Failed to network-spawn sentry destruction blast.");
+		}
+
 		GameObject.Destroy();
 	}
 }

@@ -126,6 +126,7 @@ public sealed class GameManager : Component, IGameEventWorld
 		roundObject.NetworkMode = NetworkMode.Object;
 		_round = roundObject.AddComponent<GameRoundState>();
 		_round.Mode = GameModeSelection.Selected;
+		_round.RoundId = System.Guid.NewGuid();
 		_round.RoundClock = 0f;
 		if (_round.Mode == GameMode.Extraction)
 		{
@@ -288,6 +289,13 @@ public sealed class GameManager : Component, IGameEventWorld
 		}
 
 		RecordRoundMoment(BossDefeatedMoment);
+		var participants = Scene.GetAllComponents<GamePlayer>()
+			.Where(player => player.Active && player.GameObject.Network.Owner is { IsActive: true })
+			.Select(player => (ulong)player.GameObject.Network.Owner.SteamId)
+			.Distinct();
+		Round.CompletionPlayers.AddRange(participants);
+		Round.GlobalBossKillReporterSteamId = (ulong)Game.SteamId;
+		Round.BossDefeated = true;
 		GameSounds.Broadcast(path: GameSounds.RoundWon, position: WorldPosition);
 		EndGame();
 	}

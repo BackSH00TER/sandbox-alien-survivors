@@ -1,0 +1,71 @@
+GamePauseMenu
+{
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 200;
+	align-items: center;
+	justify-content: center;
+	font-family: Oxanium;
+	font-weight: 600;
+	color: #fff;
+	pointer-events: none;
+
+	&.open
+	{
+		background-color: #05070bd9;
+		pointer-events: all;
+	}
+
+	.pause-panel
+	{
+		flex-direction: column;
+		align-items: stretch;
+		width: 400px;
+		gap: 14px;
+		padding: 32px 40px;
+		background-color: #11151d;
+		border-radius: 12px;
+	}
+
+	.pause-title
+	{
+		justify-content: center;
+		margin-bottom: 10px;
+		font-size: 44px;
+	}
+
+	.pause-hint
+	{
+		justify-content: center;
+		text-align: center;
+		margin-bottom: 10px;
+		font-size: 15px;
+		color: #a9b2c0;
+	}
+
+	.pause-button
+	{
+		justify-content: center;
+		padding: 14px 28px;
+		font-size: 18px;
+		background-color: #242b38;
+		border-radius: 8px;
+		pointer-events: all;
+		cursor: pointer;
+
+		&.primary
+		{
+			background-color: #4de38a;
+			color: #101218;
+		}
+
+		&:hover, &.controller-focus
+		{
+			background-color: #fff;
+			color: #101218;
+		}
+	}
+}
