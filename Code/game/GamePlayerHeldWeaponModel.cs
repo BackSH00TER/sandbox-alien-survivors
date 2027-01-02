@@ -83,7 +83,7 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 	private bool UpdateModel()
 	{
-		if (!_entity.IsValid() || _pawn == null || !_pawn.Controller.Renderer.IsValid())
+		if (GameObject.IsDestroyed || !_entity.IsValid() || _pawn == null || !_pawn.Controller.Renderer.IsValid())
 		{
 			return false;
 		}
@@ -109,7 +109,8 @@ public sealed class GamePlayerHeldWeaponModel : Component
 			return false;
 		}
 
-		if (_pawn.IsDead || _entity is GameSurvivor { IsDowned: true })
+		if (_pawn.IsDead || _entity is GameSurvivor { IsDowned: true } or GameSurvivor { IsPickupBoarded: true }
+			or GamePlayer { IsInExtractionTransport: true })
 		{
 			_model.Enabled = false;
 			return false;

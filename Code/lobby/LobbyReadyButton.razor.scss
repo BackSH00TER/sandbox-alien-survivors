@@ -18,6 +18,12 @@ LobbyReadyButton {
         background-repeat: no-repeat;
     }
 
+    .mode-label {
+        margin-bottom: 14px;
+        color: white;
+        font-size: 26px;
+    }
+
     .start-button {
         pointer-events: all;
         cursor: pointer;

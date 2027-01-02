@@ -13,13 +13,15 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 	[Sync(SyncFlags.FromHost)] public GamePlayer Leader { get; private set; }
 	[Sync(SyncFlags.FromHost)] public ulong LeaderSteamId { get; private set; }
 	[Sync(SyncFlags.FromHost)] public int FormationSlot { get; private set; }
+	[Sync(SyncFlags.FromHost)] private bool IsExtracted { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool WaitingForLeader { get; set; }
 	[Sync(SyncFlags.FromHost)] private TimeSince SinceLeaderMissing { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool WasRescued { get; set; }
 	public bool IsRecruited => LeaderSteamId != 0;
 	public bool IsDead => Health <= 0f;
 	public bool IsDowned => !IsRecruited && !IsDead;
-	public override bool CanTakeDamage => IsRecruited && CanDie && !IsDead;
+	[Sync(SyncFlags.FromHost)] public bool IsPickupBoarded { get; private set; }
+	public override bool CanTakeDamage => IsRecruited && CanDie && !IsDead && !IsPickupBoarded;
 	public override bool CanBeTargetedByEnemies => CanTakeDamage;
 	public override float EnemyTargetRadius => Controller.BodyRadius;
 	private NavMeshAgent _navigation;
@@ -42,6 +44,11 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 			return null;
 		}
 
+		if (!TryGroundedSpawnPosition(candidate: position, position: out position))
+		{
+			Log.Warning("Survivor spawning requires terrain-grounded feet and clear space for its resting body.");
+			return null;
+		}
 		// Reuse the authored human rig/controller without ever starting a player, camera or stats component.
 		var config = new CloneConfig
 		{
@@ -88,6 +95,39 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 		}
 
 		return survivor;
+	}
+
+	internal static bool TryGroundedSpawnPosition(Vector3 candidate, out Vector3 position)
+	{
+		var scene = Game.ActiveScene;
+		var ground = scene.Trace.FromTo(
+			from: candidate + Vector3.Up * 80f,
+			to: candidate - Vector3.Up * 120f
+		).IgnoreDynamic().Run();
+		position = ground.EndPosition + Vector3.Up * 2f;
+		if (!ground.Hit || ground.StartedSolid || ground.Normal.z < 0.9f)
+		{
+			return false;
+		}
+
+		var bounds = new BBox(
+			mins: new Vector3(
+				x: -110f,
+				y: -110f,
+				z: 2f
+			),
+			maxs: new Vector3(
+				x: 110f,
+				y: 110f,
+				z: 100f
+			)
+		);
+		var clearance = scene.Trace.Box(
+			bbox: bounds,
+			from: position,
+			to: position
+		).IgnoreDynamic().Run();
+		return !clearance.Hit && !clearance.StartedSolid;
 	}
 
 	protected override void OnStart()
@@ -143,6 +183,7 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 	{
 		if (!Active || IsDead || IsRecruited || !player.IsValid() || !player.Active
 			|| player.Scene != Scene || player.IsDead || player.IsRoundOver
+			|| player.IsInExtractionTransport
 			|| !RoundManager.IsValid() || RoundManager.State != GameState.InProgress
 			|| (WorldPosition - player.WorldPosition).LengthSquared > RescueRange * RescueRange)
 		{
@@ -197,20 +238,109 @@ public sealed class GameSurvivor : GameEntity, IGameArmedPawn
 		return true;
 	}
 
+	/// <summary>Consumes a follower without killing it. The host caller validates the zone and records totals.</summary>
+	public bool TryExtract(GamePlayer expectedLeader)
+	{
+		if (!Networking.IsHost || !this.IsValid() || IsProxy || IsExtracted || !Active || IsDead
+			|| !IsRecruited || !RoundManager.IsValid() || RoundManager.State != GameState.InProgress
+			|| !expectedLeader.IsValid() || !expectedLeader.Active || expectedLeader.IsDead
+			|| expectedLeader.Scene != Scene)
+		{
+			Log.Warning("Rejected extraction of an unavailable survivor or leader outside an active host round.");
+			return false;
+		}
+
+		ulong expectedSteamId = expectedLeader.GameObject.Network.Owner?.SteamId ?? 0UL;
+		if (expectedSteamId == 0 || expectedSteamId != LeaderSteamId)
+		{
+			Log.Warning("Survivor extraction requires the recruited leader's connected owner.");
+			return false;
+		}
+
+		IsExtracted = true;
+		GameObject.Destroy();
+		return true;
+	}
+
+	internal void SetPickupBoarded(
+		GameExtraction extraction,
+		GamePlayer expectedLeader,
+		bool boarded
+	)
+	{
+		if (!Networking.IsHost || !extraction.IsValid() || extraction.Scene != Scene
+			|| !IsRecruited || IsDead || !Active)
+		{
+			Log.Warning("Survivor boarding requires its living connected leader and host extraction controller.");
+			return;
+		}
+
+		if (boarded && (!expectedLeader.IsValid() || expectedLeader.GameObject.Network.Owner?.SteamId != LeaderSteamId
+			|| extraction.Phase != ExtractionPhase.Boarding || !extraction.IsBoarded(expectedLeader)
+			|| (!IsPickupBoarded && !extraction.InBoardingZone(WorldPosition))))
+		{
+			Log.Warning("Survivors must reach the pickup beside an aboard leader before boarding.");
+			return;
+		}
+
+		IsPickupBoarded = boarded;
+		StopNavigation();
+		if (!boarded)
+		{
+			WorldPosition = expectedLeader.IsValid()
+				? expectedLeader.WorldPosition + Vector3.Backward * 35f
+				: extraction.LandingPosition + Vector3.Left * 135f + Vector3.Up * 2f;
+		}
+	}
+
 	protected override void OnFixedUpdate()
 	{
+		if (Networking.IsHost && (!RoundManager.IsValid() || RoundManager.State != GameState.InProgress || IsDead))
+		{
+			GameObject.Destroy();
+			return;
+		}
+
+		if (IsPickupBoarded && RoundManager.IsValid() && RoundManager.Extraction.IsValid())
+		{
+			if (Networking.IsHost && Time.Now >= _nextThink)
+			{
+				_nextThink = Time.Now + ThinkInterval;
+				UpdateLeader();
+				if (!IsRecruited)
+				{
+					IsPickupBoarded = false;
+					WorldPosition = RoundManager.Extraction.LandingPosition + Vector3.Left * 135f + Vector3.Up * 2f;
+				}
+			}
+
+			if (!IsPickupBoarded)
+			{
+				Controller.Enabled = true;
+				Controller.Body.MotionEnabled = true;
+				Controller.ColliderObject.Enabled = true;
+				return;
+			}
+			Controller.Enabled = false;
+			Controller.Body.MotionEnabled = false;
+			Controller.ColliderObject.Enabled = false;
+			Controller.WishVelocity = Vector3.Zero;
+			if (!IsProxy || Networking.IsHost)
+			{
+				WorldPosition = RoundManager.Extraction.SurvivorCabinPosition(this);
+			}
+			return;
+		}
+
+		Controller.Enabled = true;
+		Controller.Body.MotionEnabled = true;
+		Controller.ColliderObject.Enabled = true;
 		if (!Networking.IsHost || IsProxy)
 		{
 			return;
 		}
 
 		Controller.WishVelocity = Vector3.Zero;
-		if (!RoundManager.IsValid() || RoundManager.State != GameState.InProgress || IsDead)
-		{
-			GameObject.Destroy();
-			return;
-		}
-
 		if (!IsRecruited)
 		{
 			return;

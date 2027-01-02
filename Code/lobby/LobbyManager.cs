@@ -7,7 +7,18 @@ using Sandbox;
 /// </summary>
 public sealed class LobbyManager : Component
 {
-	[Group("Scene Transition")] [Property] public string GameScene { get; set; }
+	[Group("Scene Transition")][Property] public string GameScene { get; set; }
+	public GameMode SelectedMode => GameModeSelection.Selected;
+
+	public void SelectMode(GameMode mode)
+	{
+		if (!Networking.IsHost)
+		{
+			return;
+		}
+
+		GameModeSelection.Select(mode);
+	}
 
 	/// <summary>Number of players currently in the lobby.</summary>
 	public int PlayerCount => Scene.GetAllComponents<LobbyPlayerReadyState>().Count();

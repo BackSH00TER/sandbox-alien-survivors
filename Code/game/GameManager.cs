@@ -12,6 +12,14 @@ public sealed class GameManager : Component, IGameEventWorld
 
 	[Group("Game Settings"), Description("Ends the game as soon as every player is dead, since nobody is left to fire a revive flare. Turn off while debugging revives.")][Property] public bool ShouldEndWhenAllDead { get; set; } = true;
 	public GameState State => Round.IsValid() ? Round.State : GameState.InProgress;
+	public GameMode Mode => Round.IsValid() ? Round.Mode : GameModeSelection.Selected;
+	public GameExtraction Extraction => Round.IsValid() ? Round.GetComponent<GameExtraction>() : null;
+	[Group("Extraction"), Property, Range(1f, 60f)] public float RelayWorkSeconds { get; set; } = 8f;
+	[Group("Extraction"), Property, Range(5f, 180f)] public float PickupArrivalSeconds { get; set; } = 45f;
+	[Group("Extraction"), Property, Range(5f, 120f)] public float BoardingWindowSeconds { get; set; } = 25f;
+	[Group("Extraction"), Property, Range(100f, 400f)] public float BoardingRadius { get; set; } = 180f;
+	[Group("Extraction"), Property, Range(300f, 3000f)] public float MinimumObjectiveTravel { get; set; } = 900f;
+	[Group("Extraction"), Property, Range(200f, 1500f)] public float MinimumSiteSeparation { get; set; } = 600f;
 
 	[Group("Scene Transition")][Property] public string LobbyScene { get; set; }
 	[Group("Scene Transition")][Property] public string GameScene { get; set; } = "scenes/game.scene";
@@ -20,7 +28,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	public bool TimelineReady => Round.IsValid();
 	public IReadOnlyList<GameStatMoment> RoundMoments => Round.IsValid() ? Round.RoundMoments : [];
 	public IReadOnlyList<GameScheduledEvent> ScheduledEvents => Round.IsValid() ? Round.ScheduledEvents : [];
-	private const float RejoinGraceSeconds = 15f;
+	internal const float RejoinGraceSeconds = 15f;
 	private GameRoundState _round;
 	private bool _isChangingScene;
 	private GameEventSchedule _eventSchedule;
@@ -73,6 +81,17 @@ public sealed class GameManager : Component, IGameEventWorld
 					events.Add(timelineEvent);
 				}
 			}
+			var extraction = Extraction;
+			if (extraction.IsValid() && extraction.Phase is ExtractionPhase.Inbound or ExtractionPhase.Boarding)
+			{
+				var inbound = extraction.Phase == ExtractionPhase.Inbound;
+				var pickupEvent = new GameTimelineEvent(
+					Seconds: extraction.PhaseEndsAt,
+					Icon: inbound ? "flight_land" : "flight_takeoff",
+					Label: inbound ? "Rescue pickup arrives" : "Rescue pickup departs"
+				);
+				events.Add(pickupEvent);
+			}
 			return events.OrderBy(timelineEvent => timelineEvent.Seconds);
 		}
 	}
@@ -88,7 +107,7 @@ public sealed class GameManager : Component, IGameEventWorld
 	/// <summary>Set up host-only state, continuing the current round when a previous host left it running.</summary>
 	private void PrepareHost()
 	{
-		_eventSchedule = new GameEventSchedule();
+		_eventSchedule = GameModeRules.CreateSchedule(Mode);
 		_weatherSchedule = new GameEventSchedule(category: GameEventCategory.Weather);
 		_eventActions = GameEventActions.Create(GameObject);
 		if (Round.IsValid())
@@ -112,14 +131,26 @@ public sealed class GameManager : Component, IGameEventWorld
 		);
 		roundObject.NetworkMode = NetworkMode.Object;
 		_round = roundObject.AddComponent<GameRoundState>();
+		_round.Mode = GameModeSelection.Selected;
 		_round.RoundId = System.Guid.NewGuid();
 		_round.RoundClock = 0f;
+		if (_round.Mode == GameMode.Extraction)
+		{
+			var extraction = roundObject.AddComponent<GameExtraction>();
+			extraction.RelayWorkSeconds = RelayWorkSeconds;
+			extraction.PickupArrivalSeconds = PickupArrivalSeconds;
+			extraction.BoardingWindowSeconds = BoardingWindowSeconds;
+			extraction.BoardingRadius = BoardingRadius;
+			extraction.MinimumObjectiveTravel = MinimumObjectiveTravel;
+			extraction.MinimumSiteSeparation = MinimumSiteSeparation;
+		}
 		RecordRoundMoment("Round started");
 		ScheduleEvents();
 
 		var spawnOptions = new NetworkSpawnOptions
 		{
-			AlwaysTransmit = true
+			AlwaysTransmit = true,
+			OrphanedMode = NetworkOrphaned.Host
 		};
 		if (!roundObject.NetworkSpawn(spawnOptions))
 		{
@@ -149,6 +180,11 @@ public sealed class GameManager : Component, IGameEventWorld
 
 		if (ShouldEndWhenAllDead && AreAllPlayersDead())
 		{
+			if (Mode == GameMode.Extraction && Extraction.IsValid())
+			{
+				Extraction.Fail();
+				return;
+			}
 			GameSounds.Broadcast(path: GameSounds.RoundLost, position: WorldPosition);
 			EndGame();
 			return;
@@ -159,7 +195,11 @@ public sealed class GameManager : Component, IGameEventWorld
 
 	private void ScheduleEvents()
 	{
-		ScheduleEvents(schedule: _eventSchedule, rollSeconds: Round.SlotRollSeconds);
+		if (Mode != GameMode.Extraction)
+		{
+			ScheduleEvents(schedule: _eventSchedule, rollSeconds: Round.SlotRollSeconds);
+		}
+
 		ScheduleEvents(schedule: _weatherSchedule, rollSeconds: Round.WeatherSlotRollSeconds);
 	}
 
@@ -239,6 +279,11 @@ public sealed class GameManager : Component, IGameEventWorld
 			return false;
 		}
 
+		if (Mode == GameMode.Extraction && kind == GameEventKind.Boss)
+		{
+			return false;
+		}
+
 		if (!_eventActions.TryGetValue(kind, out var action))
 		{
 			Log.Error($"No runtime action is registered for world event '{kind}'.");
@@ -285,6 +330,11 @@ public sealed class GameManager : Component, IGameEventWorld
 			return;
 		}
 
+		if (Mode == GameMode.Extraction)
+		{
+			return;
+		}
+
 		if (!Round.BossSpawned || !enemy.IsValid() || enemy != Round.Boss || enemy.Health > 0f)
 		{
 			Log.Warning("Rejected a boss defeat for an enemy that is not the defeated match boss.");
@@ -313,6 +363,19 @@ public sealed class GameManager : Component, IGameEventWorld
 	private bool IsLivingPlayerRejoining()
 	{
 		return Round.DepartedPlayers.Values.Any(record => record.Health > 0f && record.SinceLeft < RejoinGraceSeconds);
+	}
+
+	public void FinishExtraction(ExtractionOutcome outcome)
+	{
+		if (!Networking.IsHost || State != GameState.InProgress || Mode != GameMode.Extraction
+			|| outcome == ExtractionOutcome.None || !Extraction.IsValid() || Extraction.Outcome != outcome)
+		{
+			return;
+		}
+
+		var sound = outcome == ExtractionOutcome.Failed ? GameSounds.RoundLost : GameSounds.RoundWon;
+		GameSounds.Broadcast(path: sound, position: WorldPosition);
+		EndGame();
 	}
 
 	private void EndGame()
@@ -347,6 +410,7 @@ public sealed class GameManager : Component, IGameEventWorld
 
 	public void StartNewGame()
 	{
+		GameModeSelection.Select(Mode);
 		ChangeToScene(GameScene, "game");
 	}
 

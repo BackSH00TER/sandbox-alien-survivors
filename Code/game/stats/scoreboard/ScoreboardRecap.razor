@@ -15,7 +15,7 @@
 	else
 	{
 		<div class="recap-summary">
-			<ScoreboardStandings Round="@Round" />
+			<ScoreboardStandings Round="@Round" Extraction="@Extraction" />
 			<div class="recap-awards">
 				@foreach (var player in Round.Players)
 				{
@@ -39,6 +39,7 @@
 	private bool _showTimeline;
 
 	public ScoreboardRound Round { get; set; }
+	public GameExtraction Extraction { get; set; }
 
 	protected override int BuildHash() => System.HashCode.Combine(Round.Version, _showTimeline);
 }

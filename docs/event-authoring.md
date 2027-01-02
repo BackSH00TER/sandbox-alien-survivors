@@ -17,6 +17,11 @@ not the ID or label, selects the random pool and reservation scope. Set
 Optionally set `ArrivalMoment` to preserve a specific successful-start message;
 otherwise the manager records `"<label> arrived"`.
 
+Rain, wind, snow, and overcast retain main's IDs 5, 6, 7, and 8. The extraction
+branch's rescue event uses ID 9 after integration, avoiding collisions with weather.
+Restart pre-integration extraction rounds rather than hotloading an in-flight
+schedule containing the old rescue IDs 5 or 8.
+
 The weapon airdrop is an existing example:
 
 ```csharp
@@ -384,7 +389,7 @@ registry preserves inspector overrides and copies them onto each new survivor.
 Waiting/unclaimed survivors are protected regardless of `CanDie`. Mortal
 recruited companions can be targeted by enemy melee and ranged attacks and
 damaged by enemy death explosions. At zero health they are removed, record
-"Companion lost", and cannot be revived. Set `CanDie = false` for an invulnerable
+"Survivor lost", and cannot be revived. Set `CanDie = false` for an invulnerable
 formation. Player/companion bullets never damage other survivors or players;
 companions target only `GameEnemy`, not crates or dropships. Existing player
 projectile and enemy-projectile targeting otherwise remain unchanged.

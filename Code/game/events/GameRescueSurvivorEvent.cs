@@ -43,11 +43,22 @@ public sealed class GameRescueSurvivorEvent : Component, IGameEventAction
 			return false;
 		}
 
-		for (var attempt = 0; attempt < 4; attempt++)
+		for (var attempt = 0; attempt < 8; attempt++)
 		{
 			if (!spawner.TryFindPosition(out var position))
 			{
 				break;
+			}
+
+			if (manager.Mode == GameMode.Extraction && (!manager.Extraction.IsValid()
+				|| !manager.Extraction.CanPlaceSurvivor(position)))
+			{
+				continue;
+			}
+
+			if (!GameSurvivor.TryGroundedSpawnPosition(candidate: position, position: out var grounded))
+			{
+				continue;
 			}
 
 			var path = Scene.NavMesh.CalculatePath(new CalculatePathRequest
@@ -63,7 +74,7 @@ public sealed class GameRescueSurvivorEvent : Component, IGameEventAction
 
 			var weaponIndex = Game.Random.Int(0, weapons.Length - 1);
 			var survivor = GameSurvivor.Spawn(
-				position: position,
+				position: grounded,
 				weapon: weapons[weaponIndex],
 				canDie: CanDie,
 				health: SurvivorHealth
@@ -85,7 +96,7 @@ public sealed class GameRescueSurvivorEvent : Component, IGameEventAction
 	{
 		if (!_placementFailureLogged)
 		{
-			Log.Warning("Rescue event needs an active crate spawner, living player and clear reachable navmesh ground; the scheduler will retry.");
+			Log.Warning("Rescue event needs clear reachable ground and, in Extraction, separated objective sites; the scheduler will retry.");
 			_placementFailureLogged = true;
 		}
 	}

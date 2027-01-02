@@ -114,7 +114,8 @@ contains the weapon airdrop, and Rare contains the alien dropship and survivor
 rescue. Each gameplay opportunity has a 57.5% quiet chance, a 6.25% dropship chance,
 a 6.25% rescue chance, and a 30% weapon airdrop chance.
 Removing fog does not change the combined gameplay rarity weights or
-cadence. Weather Common independently selects quiet or thick fog equally.
+cadence. Weather Common independently selects quiet, thick fog, rain, wind, snow,
+or overcast equally.
 `GameEventDefinition.IsWeather` selects the pool; adding weather never dilutes
 gameplay rarities. Only `None`, the quiet outcome, is shared.
 These are draw probabilities before reserved-time filtering; conflicting arrivals

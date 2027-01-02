@@ -7,6 +7,9 @@
 	<LobbyLeaderboard />
 	@if (Networking.IsHost)
 	{
+		<button class="start-button mode-button" onclick=@ToggleMode>
+			@($"Mode: {Manager?.SelectedMode ?? GameMode.Survival}")
+		</button>
 		<button class="start-button @(AreAllPlayersReady ? "" : "is-disabled")" onclick=@StartGame>
 			@if (ControllerInput.IsInUse)
 			{
@@ -14,6 +17,10 @@
 			}
 			@($"Start Game ({ReadyCount}/{PlayerCount})")
 		</button>
+	}
+	@if (!Networking.IsHost)
+	{
+		<div class="mode-label">@($"Mode: {Manager?.SelectedMode ?? GameMode.Survival}")</div>
 	}
 	<button class="ready-button @(IsLocalPlayerReady ? "is-ready" : "")" onclick=@ToggleReady>
 		@if (ControllerInput.IsInUse)
@@ -69,6 +76,12 @@
 		Manager?.StartGame();
 	}
 
+	private void ToggleMode()
+	{
+		var mode = Manager?.SelectedMode == GameMode.Extraction ? GameMode.Survival : GameMode.Extraction;
+		Manager?.SelectMode(mode);
+	}
+
 	private void ToggleReady()
 	{
 		LobbyPlayerReadyState state = LocalState;
@@ -86,6 +99,7 @@
 		value2: ReadyCount,
 		value3: PlayerCount,
 		value4: Networking.IsHost,
-		value5: ControllerInput.IsInUse
+		value5: ControllerInput.IsInUse,
+		value6: Manager?.SelectedMode
 	);
 }

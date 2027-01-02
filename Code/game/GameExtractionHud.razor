@@ -1,0 +1,167 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@if (_extraction.IsValid())
+	{
+		<div class="extraction-status">
+			<div class="extraction-heading">EXTRACTION</div>
+			@for (var step = ExtractionPhase.Rescue; step <= ExtractionPhase.Boarding; step++)
+			{
+				var state = ExtractionRules.ObjectiveState(
+					objective: step,
+					phase: _extraction.Phase,
+					departurePhase: _extraction.DeparturePhase,
+					outcome: _extraction.Outcome,
+					relayRepaired: _extraction.RelayProgress >= 1f
+				);
+				<div class="objective @state.ToString().ToLowerInvariant()">
+					<div class="objective-circle">@StateIcon(state)</div>
+					<div class="objective-body">
+						<div>@StepLabel(step)</div>
+						@if (state == ExtractionObjectiveState.Current)
+						{
+							var detail = StepDetail(step);
+							@if (!string.IsNullOrEmpty(detail))
+							{
+								<div class="objective-detail">@detail</div>
+							}
+						}
+					</div>
+					<div class="objective-state">@StateLabel(state)</div>
+				</div>
+			}
+			@if (_extraction.Phase == ExtractionPhase.Departed)
+			{
+				<div class="extraction-result">@_extraction.Outcome</div>
+			}
+			@if (_extraction.CanInteract(_player))
+			{
+				<div class="extraction-use">
+					<GameButtonGlyph Action="Use" />
+					@InteractionText
+				</div>
+			}
+			@if (_extraction.Phase == ExtractionPhase.Boarding)
+			{
+				<div class="boarding-warning">@(_extraction.IsBoarded(_player) ? "Safe aboard. Waiting for teammates until departure." : "Reach pickup and board. Survivors follow you aboard.")</div>
+			}
+		</div>
+		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase == ExtractionPhase.Relay)"
+							 TargetPosition="@(_extraction.RelayPosition + Vector3.Up * 100f)"
+							 OriginPosition="@(_player.IsValid() ? _player.WorldPosition : Vector3.Zero)"
+							 Label="RELAY"
+							 MarkerColor="#62ddff" />
+		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase is ExtractionPhase.Inbound or ExtractionPhase.Boarding)"
+							 TargetPosition="@(_extraction.LandingPosition + Vector3.Up * 120f)"
+							 OriginPosition="@(_player.IsValid() ? _player.WorldPosition : Vector3.Zero)"
+							 Label="@PickupLabel"
+							 MarkerColor="#62ffb0" />
+	}
+</root>
+
+@code
+{
+	private GameExtraction _extraction;
+	private GamePlayer _player;
+	private int _version;
+
+	private static string StepLabel(ExtractionPhase step)
+	{
+		return step switch
+		{
+			ExtractionPhase.Rescue => "Rescue survivors",
+			ExtractionPhase.Relay => "Repair communications",
+			ExtractionPhase.Ready => "Call for extraction",
+			ExtractionPhase.Inbound => "Survive",
+			_ => "Extract"
+		};
+	}
+
+	private static string StateLabel(ExtractionObjectiveState state)
+	{
+		return state switch
+		{
+			ExtractionObjectiveState.Complete => "DONE",
+			ExtractionObjectiveState.Current => "NOW",
+			ExtractionObjectiveState.Failed => "FAILED",
+			_ => "NEXT"
+		};
+	}
+
+	private static string StateIcon(ExtractionObjectiveState state)
+	{
+		return state switch
+		{
+			ExtractionObjectiveState.Complete => "✓",
+			ExtractionObjectiveState.Failed => "×",
+			_ => ""
+		};
+	}
+
+	private string StepDetail(ExtractionPhase step)
+	{
+		return step switch
+		{
+			ExtractionPhase.Rescue => _extraction.RescueEventStarted ? $"{_extraction.RescuedFollowers} / {_extraction.RequiredRescuedSurvivors} alive" : "Locating survivors…",
+			ExtractionPhase.Relay => $"{_extraction.RelayProgress * 100f:0}%",
+			ExtractionPhase.Inbound => $"Pickup in {System.MathF.Ceiling(_extraction.SecondsRemaining):0}s",
+			ExtractionPhase.Boarding => $"Departs in {System.MathF.Ceiling(_extraction.SecondsRemaining):0}s\nPlayers {_extraction.BoardedPlayers}/{_extraction.Players.Count} · Survivors {_extraction.BoardedFollowers}/{_extraction.RescuedFollowers} aboard",
+			ExtractionPhase.Ready => "Use the repaired radio to call pickup",
+			_ => ""
+		};
+	}
+
+	private string PickupLabel => _extraction.Phase switch
+	{
+		ExtractionPhase.Inbound => $"PICKUP ETA {_extraction.SecondsRemaining:0}s",
+		ExtractionPhase.Boarding => $"BOARD / DEPARTS {_extraction.SecondsRemaining:0}s",
+		_ => "PICKUP ZONE"
+	};
+
+	private string InteractionText => _extraction.Phase switch
+	{
+		ExtractionPhase.Relay => "Hold to repair",
+		ExtractionPhase.Ready => "Call extraction",
+		_ => _extraction.IsBoarded(_player) ? "Leave pickup" : "Board pickup"
+	};
+
+	public override void Tick()
+	{
+		base.Tick();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid())
+		{
+			_extraction = null;
+			return;
+		}
+
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		_extraction = manager.IsValid() && manager.Mode == GameMode.Extraction ? manager.Extraction : null;
+		_player = scene.GetAllComponents<GamePlayer>().FirstOrDefault(player => !player.IsProxy);
+		if (_extraction.IsValid())
+		{
+			var canInteract = _extraction.CanInteract(_player);
+			var isBoarded = _extraction.IsBoarded(_player);
+			var playerPosition = _player.IsValid() ? _player.WorldPosition : Vector3.Zero;
+			_version = System.HashCode.Combine(
+				value1: _extraction.Phase,
+				value2: (int)_extraction.SecondsRemaining,
+				value3: (int)(_extraction.RelayProgress * 100f),
+				value4: (_extraction.RescuedFollowers, _extraction.TotalSurvivors, _extraction.ExtractedSurvivors, _extraction.RequiredRescuedSurvivors),
+				value5: (_extraction.BoardedPlayers, _extraction.BoardedFollowers),
+				value6: canInteract,
+				value7: (isBoarded, playerPosition),
+				value8: (_extraction.Outcome, _extraction.DeparturePhase, _extraction.ObjectivesPlaced, _extraction.RescueEventStarted,
+					_extraction.RelayPosition, _extraction.LandingPosition, _extraction.Players.Count)
+			);
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(_extraction, _version);
+	}
+}

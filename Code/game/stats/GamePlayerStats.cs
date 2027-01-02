@@ -43,6 +43,7 @@ public sealed class GamePlayerStats : Component
 	{
 		return new ScoreboardPlayer
 		{
+			SteamId = OwnerSteamId,
 			Name = PlayerName,
 			IsLocal = !IsProxy,
 			Totals = Values.ToDictionary(pair => pair.Key, pair => pair.Value),

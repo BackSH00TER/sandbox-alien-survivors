@@ -20,6 +20,7 @@
 	private Vector3 _originPosition;
 	private GamePlayer _player;
 	private float _nextSearch;
+	private GameManager _manager;
 
 	public override void Tick()
 	{
@@ -28,6 +29,19 @@
 		if (!scene.IsValid())
 		{
 			_targets.Clear();
+			return;
+		}
+
+		if (!_manager.IsValid())
+		{
+			_manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		}
+
+		if (_manager.IsValid() && _manager.Mode == GameMode.Extraction
+			&& _manager.Extraction.IsValid() && _manager.Extraction.Phase != ExtractionPhase.Rescue)
+		{
+			_targets.Clear();
+			_nextSearch = Time.Now;
 			return;
 		}
 

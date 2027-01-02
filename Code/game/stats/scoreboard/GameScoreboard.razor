@@ -8,18 +8,35 @@
 	{
 		<div class="board">
 			<div class="board-header">
-				<div class="result @(_round.IsWon ? "won" : "lost")">@(_round.IsWon ? "Victory" : "Overrun")</div>
-				<div class="rescued-survivors">
-					<div class="icon">person</div>
-					<div>@(_round.Moments.Count(moment => moment.Label == GameSurvivor.RescuedMoment)) Survivors rescued</div>
-				</div>
+				<div class="result @(_round.IsWon ? "won" : "lost")">@ResultTitle</div>
+				@if (!ExtractionResult.IsValid())
+				{
+					<div class="rescued-survivors">
+						<div class="icon">person</div>
+						<div>@(_round.Moments.Count(moment => moment.Label == GameSurvivor.RescuedMoment)) Survivors rescued</div>
+					</div>
+				}
 				<div class="duration">
 					<div class="icon">schedule</div>
 					<div>@ScoreboardRound.FormatTime(_round.Duration)</div>
 				</div>
 			</div>
 
-			<ScoreboardRecap Round="@_round" />
+			@if (ExtractionResult.IsValid())
+			{
+				<div class="extraction-recap">
+					<div class="extraction-stat">
+						<div class="stat-label">Players escaped</div>
+						<div class="stat-value">@($"{ExtractionResult.ExtractedPlayers} / {ExtractionResult.Players.Count}")</div>
+					</div>
+					<div class="extraction-stat">
+						<div class="stat-label">Survivors saved</div>
+						<div class="stat-value">@($"{ExtractionResult.ExtractedSurvivors} / {ExtractionResult.TotalSurvivors}")</div>
+					</div>
+				</div>
+			}
+
+			<ScoreboardRecap Round="@_round" Extraction="@ExtractionResult" />
 
 			<div class="board-actions">
 				@if (ScoreboardPreview.IsActive)
@@ -47,6 +64,15 @@
 	private readonly ControllerFocus _focus = new();
 	private readonly RealTimeSince _sinceShown = 0f;
 	private ScoreboardRound _round;
+	private GameExtraction ExtractionResult => !ScoreboardPreview.IsActive ? FindGameManager()?.Extraction : null;
+	private string ResultTitle => ExtractionResult.IsValid()
+		? ExtractionResult.Outcome switch
+		{
+			ExtractionOutcome.Complete => "Extraction complete",
+			ExtractionOutcome.Partial => "Partial extraction",
+			_ => "Extraction failed"
+		}
+		: (_round.IsWon ? "Victory" : "Overrun");
 
 	private static GameManager FindGameManager() => Game.ActiveScene.GetAllComponents<GameManager>().FirstOrDefault();
 
@@ -92,6 +118,18 @@
 		var stats = Game.ActiveScene.GetAllComponents<GamePlayerStats>().ToList();
 		var hash = new System.HashCode();
 		hash.Add(manager?.RoundMoments.Count);
+		var extraction = ExtractionResult;
+		hash.Add(extraction?.Outcome);
+		hash.Add(extraction?.ExtractedSurvivors);
+		hash.Add(extraction?.TotalSurvivors);
+		if (extraction.IsValid())
+		{
+			foreach (var seat in extraction.Players)
+			{
+				hash.Add(seat);
+			}
+		}
+
 		foreach (var player in stats)
 		{
 			hash.Add(player);
@@ -115,7 +153,9 @@
 			players: stats.Select(player => player.ToScoreboardPlayer()),
 			moments: moments,
 			duration: stats.Select(player => player.HistoryDuration).DefaultIfEmpty(0f).Max(),
-			isWon: moments.Any(moment => moment.Label == GameManager.BossDefeatedMoment),
+			isWon: extraction.IsValid()
+				? extraction.Outcome is ExtractionOutcome.Complete or ExtractionOutcome.Partial
+				: moments.Any(moment => moment.Label == GameManager.BossDefeatedMoment),
 			version: version
 		);
 	}

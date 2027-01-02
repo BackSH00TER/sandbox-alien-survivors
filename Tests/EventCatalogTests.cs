@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 internal static class EventCatalogTests
@@ -29,6 +30,19 @@ internal static class EventCatalogTests
 		}
 
 		var world = new TestWorld();
+		var actionPath = Path.Combine(
+			path1: AppContext.BaseDirectory,
+			path2: "WeatherSources",
+			path3: "GameEventActions.cs"
+		);
+		var actionSource = File.ReadAllText(actionPath);
+		foreach (var kind in expectedIds.Where(kind => kind != GameEventKind.None))
+		{
+			var registration = $"[GameEventKind.{kind}]";
+			var registrations = actionSource.Split(separator: registration, options: StringSplitOptions.None).Length - 1;
+			Check(registrations == 1, "Each executable event needs exactly one runtime action registration.");
+		}
+
 		var quiet = GameEventCatalog.Get(GameEventKind.None);
 		Check(quiet.TryStart(world) && world.Attempts == 0, "Quiet intervals must not spawn anything.");
 		foreach (var kind in expectedIds.Where(kind => kind != GameEventKind.None))
@@ -894,8 +908,9 @@ internal static class EventCatalogTests
 
 		public bool TryStartEvent(GameEventKind kind)
 		{
-			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss or GameEventKind.ThickFog
-				or GameEventKind.Rain or GameEventKind.Wind or GameEventKind.Snow or GameEventKind.Overcast or GameEventKind.RescueSurvivor,
+			Check(kind is GameEventKind.Dropship or GameEventKind.WeaponAirdrop or GameEventKind.Boss
+				or GameEventKind.ThickFog or GameEventKind.RescueSurvivor
+				or GameEventKind.Rain or GameEventKind.Wind or GameEventKind.Snow or GameEventKind.Overcast,
 				"Only executable event kinds may reach the world dispatcher.");
 			LastKind = kind;
 			Attempts++;

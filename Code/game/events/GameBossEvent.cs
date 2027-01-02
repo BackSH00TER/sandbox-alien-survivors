@@ -12,6 +12,11 @@ public sealed class GameBossEvent : Component, IGameEventAction
 		}
 
 		var round = manager.Round;
+		if (manager.Mode != GameMode.Survival)
+		{
+			return false;
+		}
+
 		if (round.BossSpawned)
 		{
 			Log.Error("The match boss has already spawned.");

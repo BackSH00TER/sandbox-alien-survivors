@@ -1,0 +1,135 @@
+GameExtractionHud
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+
+	.extraction-status
+	{
+		position: absolute;
+		z-index: 1;
+		top: 125px;
+		left: 28px;
+		width: 400px;
+		padding: 12px;
+		border-left: 3px solid #62ddff;
+		background-color: rgba(8, 18, 24, 0.88);
+		color: white;
+		font-size: 20px;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.extraction-heading
+	{
+		color: #62ddff;
+		font-size: 18px;
+		font-weight: 800;
+		margin-bottom: 4px;
+	}
+
+	.objective
+	{
+		align-items: center;
+		gap: 9px;
+		padding: 7px 6px;
+		color: #98a8b4;
+		border-radius: 4px;
+	}
+
+	.objective-circle
+	{
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
+		border: 2px solid #728491;
+		border-radius: 50%;
+		align-items: center;
+		justify-content: center;
+		font-size: 15px;
+		font-weight: 800;
+	}
+
+	.objective-body
+	{
+		flex-grow: 1;
+		flex-direction: column;
+		gap: 3px;
+	}
+
+	.objective-state
+	{
+		font-size: 12px;
+		font-weight: 700;
+	}
+
+	.objective-detail
+	{
+		font-size: 16px;
+		font-weight: 600;
+		white-space: pre-line;
+	}
+
+	.complete
+	{
+		color: #91aa9e;
+
+		.objective-circle
+		{
+			border-color: #91aa9e;
+		}
+	}
+
+	.current
+	{
+		color: white;
+		font-weight: 800;
+		background-color: rgba(98, 221, 255, 0.15);
+
+		.objective-circle
+		{
+			border-color: #62ddff;
+			background-color: #62ddff;
+		}
+
+		.objective-state
+		{
+			color: #62ddff;
+		}
+	}
+
+	.failed
+	{
+		color: #ff8c9c;
+		font-weight: 800;
+	}
+
+	.extraction-result
+	{
+		font-weight: 800;
+	}
+
+	.boarding-warning
+	{
+		font-size: 14px;
+		color: #d3e0e7;
+	}
+
+	.extraction-use
+	{
+		align-items: center;
+		gap: 8px;
+		color: #62ffb0;
+		margin-top: 5px;
+		font-weight: 700;
+
+		GameButtonGlyph
+		{
+			width: 28px;
+			height: 28px;
+			background-size: contain;
+			background-repeat: no-repeat;
+		}
+	}
+}
