@@ -47,6 +47,24 @@ world-event schedules. Events use their scheduled time until they
 successfully spawn, then their actual arrival time. Failed spawns retry once
 per second and do not record a successful occurrence.
 
+## Player upgrade progression
+
+A fresh round starts players at level 1 with no pending modifier choice or offer.
+The first choice is earned by reaching level 2 through XP, not by spawning.
+Each subsequent level-up queues one choice; XP crossing multiple thresholds keeps
+all earned choices and any leftover XP. Normal offer sizes, rerolls, controller
+navigation, pause behavior and host-authoritative selection remain unchanged.
+Rejoining the same round restores saved XP, level, upgrades and outstanding
+choices without adding or discarding a choice. Starting a new game loads a fresh
+scene and round state rather than carrying those records into the next round.
+
+Run `Tests/Native/ProgressionChecks.cs` through the native editor's `run_csharp`
+tool in an isolated, fresh playing host round. It checks actual prefab startup,
+the first XP threshold, multiple level-ups, stale selection rejection, departure
+and owner restoration with both pending and consumed choices, and re-enabling.
+It also starts a new game and checks the fresh round and player state.
+This exercises component restoration locally, not a second client's transport.
+
 ## World events
 
 For implementation steps and validation requirements, see
