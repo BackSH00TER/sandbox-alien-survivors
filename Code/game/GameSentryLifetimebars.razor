@@ -58,7 +58,9 @@
 			var position = sentry.WorldPosition;
 			var forwardDistance = (position - camera.WorldPosition).Dot(camera.WorldRotation.Forward);
 			var screenPosition = camera.PointToScreenNormal(position);
-			var isOnScreen = GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance);
+			var isOnScreen = GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance)
+				&& screenPosition.x > 0f && screenPosition.x < 1f
+				&& screenPosition.y > 0f && screenPosition.y < 1f;
 			if (!isOnScreen)
 			{
 				continue;

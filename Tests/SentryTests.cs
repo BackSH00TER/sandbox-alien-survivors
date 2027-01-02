@@ -95,6 +95,8 @@ internal static class SentryTests
 			&& hud.Contains("manager.State != GameState.InProgress", StringComparison.Ordinal)
 			&& hud.Contains("if (!hasRemainingLife)", StringComparison.Ordinal)
 			&& hud.Contains("if (!isOnScreen)", StringComparison.Ordinal)
+			&& hud.Contains("screenPosition.x > 0f && screenPosition.x < 1f", StringComparison.Ordinal)
+			&& hud.Contains("screenPosition.y > 0f && screenPosition.y < 1f", StringComparison.Ordinal)
 			&& hud.Contains("GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance)", StringComparison.Ordinal),
 			"Rebuild the lifetime HUD each tick, hiding destroyed, depleted, inactive, offscreen and ended-round targets.");
 		Check(hud.Contains("var position = sentry.WorldPosition;", StringComparison.Ordinal)
