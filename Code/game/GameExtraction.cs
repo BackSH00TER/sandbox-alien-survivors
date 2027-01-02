@@ -21,6 +21,10 @@ public sealed partial class GameExtraction : Component
 	[Sync(SyncFlags.FromHost)] public int RescuedFollowers { get; private set; }
 	[Sync(SyncFlags.FromHost)] public int TotalSurvivors { get; private set; }
 	[Sync(SyncFlags.FromHost)] public int ExtractedSurvivors { get; private set; }
+	[Sync(SyncFlags.FromHost)] public int RequiredRescuedSurvivors { get; private set; }
+	[Sync(SyncFlags.FromHost)] public Vector3 RoundStartPosition { get; private set; }
+	[Property, Sync(SyncFlags.FromHost)] public float MinimumObjectiveTravel { get; set; } = 900f;
+	[Property, Sync(SyncFlags.FromHost)] public float MinimumSiteSeparation { get; set; } = 600f;
 	[Sync(SyncFlags.FromHost)] public NetList<ExtractionPlayerSeat> Players { get; private set; } = new();
 
 	private const float InteractionRadius = 110f;
@@ -46,6 +50,20 @@ public sealed partial class GameExtraction : Component
 	public float SecondsRemaining => Manager.IsValid() ? System.MathF.Max(0f, PhaseEndsAt - Manager.ElapsedSeconds) : 0f;
 	public int BoardedPlayers => Players.Count(player => player.Boarded);
 	public int ExtractedPlayers => Players.Count(player => player.Extracted);
+	public Vector3 TransportPosition
+	{
+		get
+		{
+			var height = Phase == ExtractionPhase.Inbound ? (SecondsRemaining / 6f).Clamp(0f, 1f) * 650f : 0f;
+			if (Phase == ExtractionPhase.Departed && Manager.IsValid())
+			{
+				var clock = GetComponent<GameRoundState>().RoundClock.Relative;
+				height = System.MathF.Max(0f, clock - Manager.ElapsedSeconds) * 180f;
+			}
+
+			return LandingPosition + Vector3.Up * height;
+		}
+	}
 	public float SpawnIntervalMultiplier
 	{
 		get
@@ -60,6 +78,14 @@ public sealed partial class GameExtraction : Component
 	{
 		if (!Networking.IsHost)
 		{
+			return;
+		}
+
+		if (!float.IsFinite(MinimumObjectiveTravel) || MinimumObjectiveTravel < 300f
+			|| !float.IsFinite(MinimumSiteSeparation) || MinimumSiteSeparation < 200f)
+		{
+			Log.Error("Extraction travel must be at least 300 units and site separation at least 200 units.");
+			Enabled = false;
 			return;
 		}
 
@@ -91,6 +117,18 @@ public sealed partial class GameExtraction : Component
 		}
 
 		TrackPlayers();
+		if (RequiredRescuedSurvivors == 0)
+		{
+			var firstPlayer = Scene.GetAllComponents<GamePlayer>().FirstOrDefault(IsLiving);
+			if (!firstPlayer.IsValid())
+			{
+				return;
+			}
+
+			var roundStartPlayers = System.Math.Max(1, Connection.All.Count);
+			RequiredRescuedSurvivors = ExtractionRules.RequiredSurvivors(roundStartPlayers);
+			RoundStartPosition = firstPlayer.WorldPosition;
+		}
 		if (!ObjectivesPlaced)
 		{
 			TryPlaceObjectives();
@@ -98,9 +136,20 @@ public sealed partial class GameExtraction : Component
 		}
 
 		UpdateSurvivors();
-		if (Phase == ExtractionPhase.Rescue && RescuedFollowers > 0)
+		if (Phase <= ExtractionPhase.Ready)
 		{
-			SetPhase(ExtractionPhase.Relay, "Survivor rescued — repair the relay");
+			var preparation = ExtractionRules.PreparationPhase(
+				livingRescued: RescuedFollowers,
+				required: RequiredRescuedSurvivors,
+				relayProgress: RelayProgress
+			);
+			if (preparation != Phase)
+			{
+				var moment = preparation == ExtractionPhase.Rescue
+					? "Rescue replacement survivors before calling pickup"
+					: "Rescue requirement met";
+				SetPhase(preparation, moment);
+			}
 		}
 
 		if (Phase == ExtractionPhase.Relay)
@@ -182,7 +231,7 @@ public sealed partial class GameExtraction : Component
 		var trace = Scene.Trace.FromTo(
 			from: player.WorldPosition + Vector3.Up * 40f,
 			to: RelayPosition + Vector3.Up * 40f
-		).IgnoreGameObjectHierarchy(player.GameObject).IgnoreDynamic().Run();
+		).IgnoreGameObjectHierarchy(player.GameObject).WithoutTags(RelayCollisionTag).IgnoreDynamic().Run();
 		return !trace.Hit && !trace.StartedSolid;
 	}
 
@@ -217,7 +266,8 @@ public sealed partial class GameExtraction : Component
 		}
 
 		return (Phase is ExtractionPhase.Relay or ExtractionPhase.Ready && NearRelay(player))
-			|| (Phase == ExtractionPhase.Boarding && SecondsRemaining > 0f && InBoardingZone(player.WorldPosition));
+			|| (Phase == ExtractionPhase.Boarding && SecondsRemaining > 0f
+				&& (IsBoarded(player) || InBoardingZone(player.WorldPosition)));
 	}
 
 	/// <summary>Called only by the player's owner-authorized RPC; all state and range are rechecked here.</summary>
@@ -234,6 +284,13 @@ public sealed partial class GameExtraction : Component
 		}
 		else if (pressed && Phase == ExtractionPhase.Ready)
 		{
+			UpdateSurvivors();
+			if (RescuedFollowers < RequiredRescuedSurvivors)
+			{
+				SetPhase(ExtractionPhase.Rescue, "Rescue replacement survivors before calling pickup");
+				return;
+			}
+
 			PickupCalledAt = Manager.ElapsedSeconds;
 			PhaseEndsAt = PickupCalledAt + System.MathF.Max(5f, PickupArrivalSeconds);
 			SetPhase(ExtractionPhase.Inbound, "Pickup called — incoming swarm");
@@ -247,7 +304,22 @@ public sealed partial class GameExtraction : Component
 				var seat = Players[i];
 				if (seat.SteamId == id)
 				{
+					var exit = player.WorldPosition;
+					if (seat.Boarded && !TryFindBoardingExit(player: player, position: out exit))
+					{
+						Log.Warning("Pickup exit is obstructed; remain aboard until the door is clear.");
+						return;
+					}
+
 					Players[i] = seat with { Boarded = !seat.Boarded };
+					if (seat.Boarded)
+					{
+						player.WorldPosition = exit;
+					}
+					else
+					{
+						player.WorldPosition = PlayerCabinPosition(player);
+					}
 					return;
 				}
 			}
@@ -268,11 +340,77 @@ public sealed partial class GameExtraction : Component
 				continue;
 			}
 
-			if (seat.Boarded && (!player.IsValid() || !InBoardingZone(player.WorldPosition)))
+			if (seat.Boarded && !player.IsValid())
 			{
 				Players[i] = seat with { Boarded = false };
 			}
+			else if (seat.Boarded)
+			{
+				player.WorldPosition = PlayerCabinPosition(player);
+			}
 		}
+	}
+
+	public Vector3 PlayerCabinPosition(GamePlayer player)
+	{
+		var index = System.Math.Max(0, Players.ToList().FindIndex(seat => seat.SteamId == PlayerId(player)));
+		return TransportPosition + new Vector3(
+			x: (index % 4 - 1.5f) * 26f,
+			y: index % 2 == 0 ? 25f : -25f,
+			z: 58f
+		);
+	}
+
+	internal Vector3 SurvivorCabinPosition(GameSurvivor survivor)
+	{
+		var index = System.Math.Max(0, Survivors.ToList().FindIndex(seat => seat.Id == survivor.GameObject.Id));
+		return TransportPosition + new Vector3(
+			x: (index % 4 - 1.5f) * 22f,
+			y: index % 2 == 0 ? 48f : -48f,
+			z: 58f
+		);
+	}
+
+	private bool TryFindBoardingExit(GamePlayer player, out Vector3 position)
+	{
+		foreach (var side in new[] { 1f, -1f })
+		{
+			var candidate = LandingPosition + Vector3.Left * (side * 135f);
+			var ground = Scene.Trace.FromTo(
+				from: candidate + Vector3.Up * 80f,
+				to: candidate - Vector3.Up * 80f
+			).IgnoreGameObjectHierarchy(player.GameObject).IgnoreDynamic().Run();
+			if (!ground.Hit || ground.StartedSolid)
+			{
+				continue;
+			}
+
+			candidate = ground.EndPosition + Vector3.Up * 2f;
+			var clearance = Scene.Trace.Box(
+				bbox: new BBox(
+					mins: new Vector3(
+						x: -16f,
+						y: -16f,
+						z: 2f
+					),
+					maxs: new Vector3(
+						x: 16f,
+						y: 16f,
+						z: 72f
+					)
+				),
+				from: candidate,
+				to: candidate
+			).IgnoreGameObjectHierarchy(player.GameObject).Run();
+			if (!clearance.Hit && !clearance.StartedSolid)
+			{
+				position = candidate;
+				return true;
+			}
+		}
+
+		position = default;
+		return false;
 	}
 
 	private void SetPhase(ExtractionPhase phase, string moment)

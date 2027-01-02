@@ -18,6 +18,8 @@ public sealed class GameManager : Component, IGameEventWorld
 	[Group("Extraction"), Property, Range(5f, 180f)] public float PickupArrivalSeconds { get; set; } = 45f;
 	[Group("Extraction"), Property, Range(5f, 120f)] public float BoardingWindowSeconds { get; set; } = 25f;
 	[Group("Extraction"), Property, Range(100f, 400f)] public float BoardingRadius { get; set; } = 180f;
+	[Group("Extraction"), Property, Range(300f, 3000f)] public float MinimumObjectiveTravel { get; set; } = 900f;
+	[Group("Extraction"), Property, Range(200f, 1500f)] public float MinimumSiteSeparation { get; set; } = 600f;
 
 	[Group("Scene Transition")][Property] public string LobbyScene { get; set; }
 	[Group("Scene Transition")][Property] public string GameScene { get; set; } = "scenes/game.scene";
@@ -139,6 +141,8 @@ public sealed class GameManager : Component, IGameEventWorld
 			extraction.PickupArrivalSeconds = PickupArrivalSeconds;
 			extraction.BoardingWindowSeconds = BoardingWindowSeconds;
 			extraction.BoardingRadius = BoardingRadius;
+			extraction.MinimumObjectiveTravel = MinimumObjectiveTravel;
+			extraction.MinimumSiteSeparation = MinimumSiteSeparation;
 		}
 		RecordRoundMoment("Round started");
 		ScheduleEvents();

@@ -3,6 +3,10 @@ using Sandbox.Navigation;
 
 public sealed partial class GameExtraction
 {
+	internal const string RelayCollisionTag = "extraction_relay";
+	private GameObject _relayCollision;
+	private bool _objectivePlacementFailureLogged;
+
 	private void TryPlaceObjectives()
 	{
 		if (Manager.ElapsedSeconds < _nextPlacementAttempt)
@@ -18,33 +22,85 @@ public sealed partial class GameExtraction
 		}
 
 		if (!TryFindObjectivePosition(
-			origin: player.WorldPosition,
-			minimumDistance: 500f,
-			maximumDistance: 900f,
+			origin: RoundStartPosition,
+			minimumDistance: MinimumObjectiveTravel,
+			maximumDistance: MinimumObjectiveTravel + 900f,
 			landing: false,
 			position: out var relay
 		))
 		{
+			LogObjectivePlacementFailure();
 			return;
 		}
 
 		if (!TryFindObjectivePosition(
 			origin: relay,
-			minimumDistance: 450f,
-			maximumDistance: 850f,
+			minimumDistance: MinimumObjectiveTravel,
+			maximumDistance: MinimumObjectiveTravel + 900f,
 			landing: true,
 			position: out var landing
 		))
 		{
+			LogObjectivePlacementFailure();
+			return;
+		}
+
+		if ((landing - RoundStartPosition).WithZ(0f).Length < MinimumSiteSeparation)
+		{
+			LogObjectivePlacementFailure();
 			return;
 		}
 
 		RelayPosition = relay;
 		LandingPosition = landing;
 		ObjectivesPlaced = true;
-		Manager.RecordRoundMoment("Extraction objectives located — rescue a survivor");
+		_objectivePlacementFailureLogged = false;
+		CreateRelayCollision();
+		Manager.RecordRoundMoment("Extraction objectives located — rescue survivors");
 	}
 
+	private void LogObjectivePlacementFailure()
+	{
+		if (!_objectivePlacementFailureLogged)
+		{
+			Log.Warning("Extraction requires separated, reachable relay and pickup sites on clear terrain; retrying placement.");
+			_objectivePlacementFailureLogged = true;
+		}
+	}
+
+	private void CreateRelayCollision()
+	{
+		_relayCollision = new GameObject(
+			parent: GameObject,
+			enabled: true,
+			name: "Radio relay collision"
+		);
+		_relayCollision.WorldPosition = RelayPosition;
+		_relayCollision.Tags.Add(RelayCollisionTag);
+		var collider = _relayCollision.AddComponent<BoxCollider>();
+		collider.Center = Vector3.Up * 28f;
+		collider.Scale = new Vector3(
+			x: 44f,
+			y: 36f,
+			z: 56f
+		);
+	}
+
+	internal bool CanPlaceSurvivor(Vector3 position)
+	{
+		var existing = Scene.GetAllComponents<GameSurvivor>()
+			.Where(survivor => survivor.Active && !survivor.IsDead)
+			.Select(survivor => (survivor.WorldPosition - position).WithZ(0f).Length)
+			.DefaultIfEmpty(float.MaxValue).Min();
+		return ObjectivesPlaced && ExtractionRules.SeparatedSite(
+			fromStart: (position - RoundStartPosition).WithZ(0f).Length,
+			fromRelay: (position - RelayPosition).WithZ(0f).Length,
+			fromPickup: (position - LandingPosition).WithZ(0f).Length,
+			fromSurvivor: existing,
+			minimumTravel: MinimumObjectiveTravel,
+			minimumSeparation: MinimumSiteSeparation
+		);
+	}
 	private bool TryFindObjectivePosition(
 		Vector3 origin,
 		float minimumDistance,
@@ -83,7 +139,7 @@ public sealed partial class GameExtraction
 			}
 
 			candidate = path.Points[0].Position;
-			if ((candidate - origin).WithZ(0f).Length < minimumDistance * 0.75f)
+			if ((candidate - origin).WithZ(0f).Length < minimumDistance)
 			{
 				continue;
 			}

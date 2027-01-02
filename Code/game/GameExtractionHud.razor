@@ -14,7 +14,8 @@
 					objective: step,
 					phase: _extraction.Phase,
 					departurePhase: _extraction.DeparturePhase,
-					outcome: _extraction.Outcome
+					outcome: _extraction.Outcome,
+					relayRepaired: _extraction.RelayProgress >= 1f
 				);
 				<div class="objective @state.ToString().ToLowerInvariant()">
 					<div class="objective-circle">@StateIcon(state)</div>
@@ -45,15 +46,15 @@
 			}
 			@if (_extraction.Phase == ExtractionPhase.Boarding)
 			{
-				<div class="boarding-warning">Stay in zone until departure. Survivors auto-board.</div>
+				<div class="boarding-warning">@(_extraction.IsBoarded(_player) ? "Safe aboard. Waiting for teammates until departure." : "Reach pickup and board. Survivors follow you aboard.")</div>
 			}
 		</div>
-		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase is ExtractionPhase.Relay or ExtractionPhase.Ready)"
+		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase == ExtractionPhase.Relay)"
 							 TargetPosition="@(_extraction.RelayPosition + Vector3.Up * 100f)"
 							 OriginPosition="@(_player.IsValid() ? _player.WorldPosition : Vector3.Zero)"
 							 Label="RELAY"
 							 MarkerColor="#62ddff" />
-		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase >= ExtractionPhase.Ready)"
+		<GameObjectiveMarker Visible="@(_extraction.ObjectivesPlaced && _extraction.Phase is ExtractionPhase.Inbound or ExtractionPhase.Boarding)"
 							 TargetPosition="@(_extraction.LandingPosition + Vector3.Up * 120f)"
 							 OriginPosition="@(_player.IsValid() ? _player.WorldPosition : Vector3.Zero)"
 							 Label="@PickupLabel"
@@ -104,10 +105,11 @@
 	{
 		return step switch
 		{
-			ExtractionPhase.Rescue => _extraction.RescueEventStarted ? $"{_extraction.RescuedFollowers} / 1 required" : "Locating survivors…",
+			ExtractionPhase.Rescue => _extraction.RescueEventStarted ? $"{_extraction.RescuedFollowers} / {_extraction.RequiredRescuedSurvivors} alive" : "Locating survivors…",
 			ExtractionPhase.Relay => $"{_extraction.RelayProgress * 100f:0}%",
 			ExtractionPhase.Inbound => $"Pickup in {System.MathF.Ceiling(_extraction.SecondsRemaining):0}s",
 			ExtractionPhase.Boarding => $"Departs in {System.MathF.Ceiling(_extraction.SecondsRemaining):0}s\nPlayers {_extraction.BoardedPlayers}/{_extraction.Players.Count} · Survivors {_extraction.BoardedFollowers}/{_extraction.RescuedFollowers} aboard",
+			ExtractionPhase.Ready => "Use the repaired radio to call pickup",
 			_ => ""
 		};
 	}
@@ -148,7 +150,7 @@
 				value1: _extraction.Phase,
 				value2: (int)_extraction.SecondsRemaining,
 				value3: (int)(_extraction.RelayProgress * 100f),
-				value4: (_extraction.RescuedFollowers, _extraction.TotalSurvivors, _extraction.ExtractedSurvivors),
+				value4: (_extraction.RescuedFollowers, _extraction.TotalSurvivors, _extraction.ExtractedSurvivors, _extraction.RequiredRescuedSurvivors),
 				value5: (_extraction.BoardedPlayers, _extraction.BoardedFollowers),
 				value6: canInteract,
 				value7: (isBoarded, playerPosition),

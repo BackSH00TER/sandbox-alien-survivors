@@ -8,7 +8,7 @@
 	@if (Networking.IsHost)
 	{
 		<button class="start-button mode-button" onclick=@ToggleMode>
-			Mode: @(Manager?.SelectedMode ?? GameMode.Survival) (change)
+			@($"Mode: {Manager?.SelectedMode ?? GameMode.Survival}")
 		</button>
 		<button class="start-button @(AreAllPlayersReady ? "" : "is-disabled")" onclick=@StartGame>
 			@if (ControllerInput.IsInUse)
@@ -20,7 +20,7 @@
 	}
 	@if (!Networking.IsHost)
 	{
-		<div class="mode-label">Mode: @(Manager?.SelectedMode ?? GameMode.Survival)</div>
+		<div class="mode-label">@($"Mode: {Manager?.SelectedMode ?? GameMode.Survival}")</div>
 	}
 	<button class="ready-button @(IsLocalPlayerReady ? "is-ready" : "")" onclick=@ToggleReady>
 		@if (ControllerInput.IsInUse)

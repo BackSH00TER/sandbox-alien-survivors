@@ -69,13 +69,25 @@ GameScoreboard
 
 	.extraction-recap
 	{
-		flex-direction: column;
 		flex-shrink: 0;
-		gap: 5px;
-		padding-bottom: 15px;
-		max-height: 180px;
-		overflow: scroll;
-		pointer-events: all;
+		flex-wrap: wrap;
+		gap: 16px;
+		margin-bottom: 24px;
+	}
+
+	.extraction-stat
+	{
+		flex-direction: column;
+		flex-grow: 1;
+		flex-basis: 220px;
+		min-width: 0;
+		gap: 8px;
+		padding: 16px 20px;
+		background-color: #1d3a2b;
+		border-radius: 8px;
+
+		.stat-label { font-size: 16px; color: #c7d5cf; }
+		.stat-value { font-size: 30px; color: #fff; }
 	}
 
 	.result
@@ -205,6 +217,15 @@ GameScoreboard
 		.name
 		{
 			flex-grow: 1;
+		}
+
+		.escape-status
+		{
+			width: 140px;
+			font-size: 14px;
+			color: #a9b2c0;
+			&.escaped { color: #4de38a; }
+			&.left-behind { color: #ff7c91; }
 		}
 
 		.number

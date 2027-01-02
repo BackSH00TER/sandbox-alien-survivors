@@ -52,16 +52,76 @@ public static class GameModeRules
 /// <summary>Shared, engine-independent rules used by the authoritative extraction controller.</summary>
 public static class ExtractionRules
 {
+	public static int RequiredSurvivors(int roundStartPlayers)
+	{
+		if (roundStartPlayers < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(roundStartPlayers));
+		}
+
+		return Math.Max(2, roundStartPlayers);
+	}
+
+	public static ExtractionPhase PreparationPhase(
+		int livingRescued,
+		int required,
+		float relayProgress
+	)
+	{
+		if (livingRescued < 0 || required < 2 || !float.IsFinite(relayProgress))
+		{
+			throw new ArgumentOutOfRangeException(nameof(required));
+		}
+
+		if (livingRescued < required)
+		{
+			return ExtractionPhase.Rescue;
+		}
+
+		return relayProgress >= 1f ? ExtractionPhase.Ready : ExtractionPhase.Relay;
+	}
+
+	public static bool PickupVisible(ExtractionPhase phase, bool called)
+	{
+		return called && phase is ExtractionPhase.Inbound or ExtractionPhase.Boarding or ExtractionPhase.Departed;
+	}
+
+	public static bool SeparatedSite(
+		float fromStart,
+		float fromRelay,
+		float fromPickup,
+		float fromSurvivor,
+		float minimumTravel,
+		float minimumSeparation
+	)
+	{
+		if (!float.IsFinite(fromStart) || !float.IsFinite(fromRelay) || !float.IsFinite(fromPickup)
+			|| !float.IsFinite(fromSurvivor) || !float.IsFinite(minimumTravel)
+			|| !float.IsFinite(minimumSeparation) || minimumTravel <= 0f || minimumSeparation <= 0f)
+		{
+			throw new ArgumentOutOfRangeException(nameof(minimumSeparation));
+		}
+
+		return fromStart >= minimumTravel && fromRelay >= minimumSeparation
+			&& fromPickup >= minimumSeparation && fromSurvivor >= minimumSeparation;
+	}
+
 	public static ExtractionObjectiveState ObjectiveState(
 		ExtractionPhase objective,
 		ExtractionPhase phase,
 		ExtractionPhase departurePhase,
-		ExtractionOutcome outcome
+		ExtractionOutcome outcome,
+		bool relayRepaired = false
 	)
 	{
 		if (objective < ExtractionPhase.Rescue || objective > ExtractionPhase.Boarding)
 		{
 			throw new ArgumentOutOfRangeException(nameof(objective));
+		}
+
+		if (objective == ExtractionPhase.Relay && relayRepaired)
+		{
+			return ExtractionObjectiveState.Complete;
 		}
 
 		if (phase == ExtractionPhase.Departed)

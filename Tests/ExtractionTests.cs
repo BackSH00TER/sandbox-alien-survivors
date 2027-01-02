@@ -3,6 +3,88 @@ using System.Linq;
 
 internal static class ExtractionTests
 {
+	public static void Population()
+	{
+		foreach (var players in new[] { 1, 2, 3, 5 })
+		{
+			var required = ExtractionRules.RequiredSurvivors(players);
+			Check(required == Math.Max(2, players), "The fixed round-start requirement must scale above two, never below it.");
+			var insufficient = ExtractionRules.PreparationPhase(
+				livingRescued: required - 1,
+				required: required,
+				relayProgress: 1f
+			);
+			Check(insufficient == ExtractionPhase.Rescue, "A death before the call must reopen rescue even with a repaired radio.");
+			var repairState = ExtractionRules.ObjectiveState(
+				objective: ExtractionPhase.Relay,
+				phase: insufficient,
+				departurePhase: ExtractionPhase.Rescue,
+				outcome: ExtractionOutcome.None,
+				relayRepaired: true
+			);
+			Check(repairState == ExtractionObjectiveState.Complete, "Reopened rescue must not make the retained repair task look unfinished.");
+			var callState = ExtractionRules.ObjectiveState(
+				objective: ExtractionPhase.Ready,
+				phase: insufficient,
+				departurePhase: ExtractionPhase.Rescue,
+				outcome: ExtractionOutcome.None,
+				relayRepaired: true
+			);
+			Check(callState == ExtractionObjectiveState.Upcoming, "A repaired radio must not advertise calling until living replacements are rescued.");
+			var recovered = ExtractionRules.PreparationPhase(
+				livingRescued: required,
+				required: required,
+				relayProgress: 1f
+			);
+			Check(recovered == ExtractionPhase.Ready, "A replacement survivor must restore the call without losing relay work.");
+			var extra = ExtractionRules.PreparationPhase(
+				livingRescued: required + 2,
+				required: required,
+				relayProgress: 0.5f
+			);
+			Check(extra == ExtractionPhase.Relay, "Optional extra rescues must not bypass unfinished repairs.");
+		}
+	}
+
+	public static void PickupVisibility()
+	{
+		foreach (var phase in Enum.GetValues<ExtractionPhase>())
+		{
+			Check(!ExtractionRules.PickupVisible(phase, false), "Late joins and failures before the call must not reveal a landing circle.");
+			var visible = ExtractionRules.PickupVisible(phase, true);
+			Check(visible == (phase >= ExtractionPhase.Inbound), "Only a called transport should be visible; reset preparation must hide it.");
+		}
+	}
+
+	public static void SiteSeparation()
+	{
+		Check(Separated(start: 900f, relay: 600f, pickup: 600f, survivor: 600f),
+			"Exact minimum travel and separation boundaries must be accepted.");
+		Check(!Separated(start: 899f, relay: 600f, pickup: 600f, survivor: 600f),
+			"A rescue at the spawn must be rejected even on valid terrain.");
+		Check(!Separated(start: 900f, relay: 599f, pickup: 600f, survivor: 600f)
+			&& !Separated(start: 900f, relay: 600f, pickup: 599f, survivor: 600f)
+			&& !Separated(start: 900f, relay: 600f, pickup: 600f, survivor: 599f),
+			"Relay, pickup and other rescues must each independently enforce separation.");
+	}
+
+	private static bool Separated(
+		float start,
+		float relay,
+		float pickup,
+		float survivor
+	)
+	{
+		return ExtractionRules.SeparatedSite(
+			fromStart: start,
+			fromRelay: relay,
+			fromPickup: pickup,
+			fromSurvivor: survivor,
+			minimumTravel: 900f,
+			minimumSeparation: 600f
+		);
+	}
+
 	public static void Checklist()
 	{
 		for (var phase = ExtractionPhase.Rescue; phase <= ExtractionPhase.Boarding; phase++)

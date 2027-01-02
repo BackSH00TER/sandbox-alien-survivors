@@ -279,7 +279,9 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	}
 
 	public bool IsDead => Health <= 0f;
-	public override bool CanBeTargetedByEnemies => !IsDead;
+	public bool IsInExtractionTransport => RoundManager.IsValid() && RoundManager.Extraction.IsValid()
+		&& RoundManager.Extraction.IsBoarded(this);
+	public override bool CanBeTargetedByEnemies => !IsDead && !IsInExtractionTransport;
 	public override float EnemyTargetRadius => Controller.BodyRadius;
 
 	bool ILootCollector.HasDeadTeammate => Scene.GetAllComponents<GamePlayer>().Any(player => player.IsDead);
@@ -299,7 +301,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		}
 	}
 	// Dead, god mode and the post-revive grace period all block damage.
-	public override bool CanTakeDamage => !IsDead && !GodMode && Time.Now >= _invulnerableUntil;
+	public override bool CanTakeDamage => !IsDead && !IsInExtractionTransport && !GodMode && Time.Now >= _invulnerableUntil;
 
 	/// <summary>Debug only: while true this player takes no damage.</summary>
 	[Sync(SyncFlags.FromHost)]
@@ -486,6 +488,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	{
 		base.OnUpdate();
 		UpdateDeadState();
+		UpdateExtractionBoarding();
 		UpdateForceField();
 		if (IsProxy)
 		{
@@ -510,7 +513,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		}
 
 		var deployment = GetComponent<GameSentryDeployment>();
-		if (deployment.IsValid())
+		if (deployment.IsValid() && !IsInExtractionTransport)
 		{
 			deployment.UpdateInput();
 		}
@@ -519,7 +522,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 			var extraction = RoundManager.IsValid() ? RoundManager.Extraction : null;
 			var extractionInteraction = extraction.IsValid() && extraction.CanInteract(this);
 			var usePressed = Input.Pressed("Use");
-			var survivor = usePressed ? GameSurvivor.FindNearestRescue(this) : null;
+			var survivor = usePressed && !IsInExtractionTransport ? GameSurvivor.FindNearestRescue(this) : null;
 			if (survivor.IsValid())
 			{
 				RescueSurvivor(survivor);
@@ -563,6 +566,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		camera.WorldPosition = WorldPosition + BaseCameraOffset / Zoom.Clamp(0.25f, 4f);
 		camera.WorldRotation = Rotation.LookAt(-BaseCameraOffset, Vector3.Up);
 
+		if (IsInExtractionTransport)
+		{
+			_pendingSwing = null;
+			return;
+		}
+
 		if (GamePauseMenu.IsOpen)
 		{
 			// With other players the round goes on behind the menu, so keep firing in the same direction.
@@ -577,6 +586,26 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 	}
 
 	private float _nextExtractionUse;
+	private bool _boardingApplied;
+
+	private void UpdateExtractionBoarding()
+	{
+		var boarded = IsInExtractionTransport;
+		if (boarded != _boardingApplied)
+		{
+			_boardingApplied = boarded;
+			Controller.Enabled = !boarded && !IsDead;
+			Controller.ColliderObject.Enabled = !boarded;
+			Controller.Body.MotionEnabled = !boarded && !IsDead;
+		}
+
+		if (boarded)
+		{
+			Controller.WishVelocity = Vector3.Zero;
+			Controller.Body.Velocity = Vector3.Zero;
+			WorldPosition = RoundManager.Extraction.PlayerCabinPosition(this);
+		}
+	}
 
 	[Rpc.Host(NetFlags.OwnerOnly)]
 	private void UseExtractionObjective(ExtractionPhase expectedPhase, bool pressed)
@@ -815,7 +844,7 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		var moveSpeedBonus = ModifierCatalog.Bonus(GameModifier.MoveSpeed, ModifierStacks);
 		Controller.WalkSpeed = _baseWalkSpeed * (1f + moveSpeedBonus);
 		Controller.RunSpeed = Controller.WalkSpeed;
-		if (IsStunned || IsRoundOver)
+		if (IsStunned || IsRoundOver || IsInExtractionTransport)
 		{
 			StopMovement();
 		}

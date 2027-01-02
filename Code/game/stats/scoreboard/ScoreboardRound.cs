@@ -4,6 +4,7 @@ using System.Linq;
 /// <summary>One player's results, in the form the scoreboard reads.</summary>
 public sealed class ScoreboardPlayer
 {
+	public ulong SteamId { get; init; }
 	public string Name { get; init; }
 	public bool IsLocal { get; init; }
 	public string Color { get; set; }

@@ -26,6 +26,8 @@ public sealed class CharacterLocomotion : Component
 	private readonly MeleeUpperBody _meleeUpperBody = new();
 	private readonly Dictionary<int, Transform> _posedBones = new();
 	private bool _canPoseMelee;
+	private Vector3 _standingModelPosition;
+	private bool _downedPoseApplied;
 
 	// Kick at full recoil for a weapon with a strength of 1.
 	private const float RecoilTorsoLean = 4f;
@@ -52,6 +54,10 @@ public sealed class CharacterLocomotion : Component
 	{
 		_armedEntity = GetComponent<GameEntity>();
 		_pawn = _armedEntity as IGameArmedPawn;
+		if (Controller.IsValid() && Controller.Renderer.IsValid())
+		{
+			_standingModelPosition = Controller.Renderer.LocalPosition;
+		}
 	}
 
 	protected override void OnUpdate()
@@ -86,7 +92,14 @@ public sealed class CharacterLocomotion : Component
 			renderer.Sequence.Looping = false;
 			renderer.Sequence.PlaybackRate = 0f;
 			renderer.Sequence.TimeNormalized = 1f;
+			_downedPoseApplied = true;
 			return;
+		}
+
+		if (_downedPoseApplied)
+		{
+			renderer.LocalPosition = _standingModelPosition;
+			_downedPoseApplied = false;
 		}
 
 		if (_renderer != renderer)
@@ -186,6 +199,21 @@ public sealed class CharacterLocomotion : Component
 
 	protected override void OnPreRender()
 	{
+		if (_armedEntity is GameSurvivor { IsDowned: true })
+		{
+			if (_downedPoseApplied)
+			{
+				var downedRenderer = Controller.Renderer;
+				// Controller updates restore the standing origin before rendering. Align the animated
+				// resting mesh, not the physics/nav feet, against the terrain-grounded root each frame.
+				var poseBottom = downedRenderer.Bounds.Mins.z - downedRenderer.WorldPosition.z;
+				var lift = 2f - poseBottom;
+				downedRenderer.LocalPosition = _standingModelPosition + Vector3.Up * lift;
+			}
+
+			return;
+		}
+
 		if (!TryGetUpperBodyAim(out var spineTransform, out var torsoRotation))
 		{
 			return;

@@ -9,10 +9,13 @@
 		<div class="board">
 			<div class="board-header">
 				<div class="result @(_round.IsWon ? "won" : "lost")">@ResultTitle</div>
-				<div class="rescued-survivors">
-					<div class="icon">person</div>
-					<div>@(_round.Moments.Count(moment => moment.Label == GameSurvivor.RescuedMoment)) Survivors rescued</div>
-				</div>
+				@if (!ExtractionResult.IsValid())
+				{
+					<div class="rescued-survivors">
+						<div class="icon">person</div>
+						<div>@(_round.Moments.Count(moment => moment.Label == GameSurvivor.RescuedMoment)) Survivors rescued</div>
+					</div>
+				}
 				<div class="duration">
 					<div class="icon">schedule</div>
 					<div>@ScoreboardRound.FormatTime(_round.Duration)</div>
@@ -22,16 +25,18 @@
 			@if (ExtractionResult.IsValid())
 			{
 				<div class="extraction-recap">
-					<div>Players extracted: @ExtractionResult.ExtractedPlayers / @ExtractionResult.Players.Count · Survivors extracted: @ExtractionResult.ExtractedSurvivors / @ExtractionResult.TotalSurvivors</div>
-					<div>Survivors dead / left behind: @(ExtractionResult.TotalSurvivors - ExtractionResult.ExtractedSurvivors)</div>
-					@foreach (var seat in ExtractionResult.Players)
-					{
-						<div class="@(seat.Extracted ? "local" : "caption")">@seat.Name — @(seat.Extracted ? "EXTRACTED" : "LEFT BEHIND")</div>
-					}
+					<div class="extraction-stat">
+						<div class="stat-label">Players escaped</div>
+						<div class="stat-value">@($"{ExtractionResult.ExtractedPlayers} / {ExtractionResult.Players.Count}")</div>
+					</div>
+					<div class="extraction-stat">
+						<div class="stat-label">Survivors saved</div>
+						<div class="stat-value">@($"{ExtractionResult.ExtractedSurvivors} / {ExtractionResult.TotalSurvivors}")</div>
+					</div>
 				</div>
 			}
 
-			<ScoreboardRecap Round="@_round" />
+			<ScoreboardRecap Round="@_round" Extraction="@ExtractionResult" />
 
 			<div class="board-actions">
 				@if (ScoreboardPreview.IsActive)

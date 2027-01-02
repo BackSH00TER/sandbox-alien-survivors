@@ -10,7 +10,6 @@ public sealed partial class GameExtraction
 {
 	[Sync(SyncFlags.FromHost)] public NetList<ExtractionSurvivorSeat> Survivors { get; private set; } = new();
 	[Sync(SyncFlags.FromHost)] public int BoardedFollowers { get; private set; }
-	private float _survivorsMissingSince = -1f;
 
 	private void UpdateSurvivors()
 	{
@@ -21,7 +20,9 @@ public sealed partial class GameExtraction
 			RescueEventStarted = true;
 		}
 
-		if (!RescueEventStarted && Manager.ElapsedSeconds >= _nextRescueAttempt)
+		var desiredPopulation = RequiredRescuedSurvivors + 1;
+		if (Phase <= ExtractionPhase.Ready && survivors.Count(survivor => !survivor.IsDead) < desiredPopulation
+			&& Manager.ElapsedSeconds >= _nextRescueAttempt)
 		{
 			_nextRescueAttempt = Manager.ElapsedSeconds + 2f;
 			// This is the survivor owner's event/factory, not a second extraction-specific population.
@@ -35,25 +36,26 @@ public sealed partial class GameExtraction
 		}
 
 		RescuedFollowers = survivors.Count(IsFollowing);
+		foreach (var survivor in survivors.Where(IsFollowing))
+		{
+			var leader = Scene.GetAllComponents<GamePlayer>().FirstOrDefault(player =>
+				player.GameObject.Network.Owner?.SteamId == survivor.LeaderSteamId);
+			if (!leader.IsValid() && survivor.IsPickupBoarded && Phase == ExtractionPhase.Boarding)
+			{
+				continue;
+			}
+
+			var shouldBoard = Phase == ExtractionPhase.Boarding && leader.IsValid() && IsBoarded(leader)
+				&& (survivor.IsPickupBoarded || InBoardingZone(survivor.WorldPosition));
+			if (shouldBoard != survivor.IsPickupBoarded)
+			{
+				survivor.SetPickupBoarded(extraction: this, expectedLeader: leader, boarded: shouldBoard);
+			}
+		}
+
 		BoardedFollowers = Phase == ExtractionPhase.Boarding
-			? survivors.Count(survivor => IsFollowing(survivor) && InBoardingZone(survivor.WorldPosition))
+			? survivors.Count(survivor => IsFollowing(survivor) && survivor.IsPickupBoarded)
 			: 0;
-		if (Phase == ExtractionPhase.Rescue && RescueEventStarted && TotalSurvivors > 0
-			&& !survivors.Any(survivor => !survivor.IsDead))
-		{
-			if (_survivorsMissingSince < 0f)
-			{
-				_survivorsMissingSince = Manager.ElapsedSeconds;
-			}
-			else if (Manager.ElapsedSeconds - _survivorsMissingSince >= GameManager.RejoinGraceSeconds)
-			{
-				Fail();
-			}
-		}
-		else
-		{
-			_survivorsMissingSince = -1f;
-		}
 	}
 
 	private void TrackSurvivors()
@@ -85,7 +87,7 @@ public sealed partial class GameExtraction
 		{
 			var seat = Survivors[i];
 			var survivor = survivors.FirstOrDefault(candidate => candidate.GameObject.Id == seat.Id);
-			if (seat.Extracted || !IsFollowing(survivor) || !InBoardingZone(survivor.WorldPosition))
+			if (seat.Extracted || !IsFollowing(survivor) || !survivor.IsPickupBoarded)
 			{
 				continue;
 			}

@@ -5,6 +5,9 @@ using System.Linq;
 var tests = new (string Name, Action Run)[]
 {
 	("extraction checklist tracks current and reset phase snapshots", ExtractionTests.Checklist),
+	("extraction scales living rescues and reopens rescue without losing relay work", ExtractionTests.Population),
+	("extraction pickup visuals stay hidden until called across reset snapshots", ExtractionTests.PickupVisibility),
+	("extraction rescue sites enforce each travel and separation boundary", ExtractionTests.SiteSeparation),
 	("extraction checklist retains completed work across departure and failure", ExtractionTests.ChecklistDeparture),
 	("extraction relay holds progress without suppressing combat", ExtractionTests.Relay),
 	("extraction boarding requires physical ground-level zone presence", ExtractionTests.Zone),
