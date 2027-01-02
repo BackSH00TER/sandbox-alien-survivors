@@ -252,34 +252,43 @@ rain, wind and snow do not change gameplay timing or add event-specific manager 
 [GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
 10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
 Each peer builds at most 256 rain streaks and 16 wind wisps using native
-`LineRenderer`s, plus at most 32 ground-traced, non-colliding puddle overlays for rain.
-Puddles grow over the first 40 seconds and dry over the final 15 seconds.
-At full wetness their width and height range from 128 to 256 world units.
-The 64-unit base footprint is multiplied by the growth scale in world units.
-Local native plane renderers and an alpha-masked shader keep the wet patches
-bounded and reversible without changing the receiving map materials or baking impacts.
-The bounded presentation region follows the camera's ground focus, refreshing
-puddle traces only when that focus moves more than 650 units.
-Their procedural alpha mask renders dark, shallow cosmetic wet patches;
-these are cosmetic overlays, not simulated water or changes to the map materials.
+`LineRenderer`s. Rain sheen and shallow pooled-water detail share the actual
+static receiving meshes: no separately traced planes, opaque dark disks or extra
+puddle depth writes. The world-space pattern stays anchored while the camera moves
+and crosses model seams. Pools only appear on nearly level ground, roads, paths
+and driveways, not rooftops or walls. They are cosmetic, not simulated water.
 No player, alien or crate is moved, damaged or retuned.
 
 Rain also adds a reversible wet sheen across exposed ground, roads, paths,
 driveways and rooftops using [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs)
 and the [wet shader](../Assets/shaders/weather_wet.shader). The same accumulated
 wetness clock controls the sheen and puddles: buildup takes 40 seconds and drying
-occupies the final 15 seconds. A translucent, low-roughness PBR pass darkens the
-ground slightly while leaving its original textures visible and adding light/
-environment highlights. This is not planar reflection or simulated water.
+occupies the final 15 seconds. A depth-tested additive PBR pass contributes only
+reflected light, preserving the original ground colours and texture instead of
+alpha-blending black over them. The subtle continuous sheen becomes smoother in
+pooled pockets. Actual scene lights and environment probes supply highlights;
+there is no self-illumination, planar reflection or unsupported screen-space
+reflection from a translucent surface. The bounded exposure region follows the
+camera's ground focus and fades at its edges rather than revealing a hard square.
 Sheltered lower surfaces and vertical walls are excluded using the same bounded
 sky-exposure map as snow. Original materials are not modified; cleanup restores
 the dry map by removing the local overlays.
 
+The tracked `weather_wet.shader_c` must be rebuilt alongside shader source changes:
+this renderer can require precompiled shaders, so a successful C# build or
+`Shader.Load` alone is not shader/render validation. Run the installed
+`ShaderCompiler -slang -rebuild -only weather_wet -assets <rain-build-assets>`
+from the engine root, with only the rain shader staged under that build folder's
+`shaders` directory. Copy the cooked `weather_wet.shader_c` beside its source.
+Keep build staging in the task's own worktree; do not rebuild unrelated shaders.
+
 For the staged single-host wetness regression, rename only an initialized,
 isolated runtime scene to `Trello165 Weather Surfaces` and execute
 [WeatherSurfaceChecks](../Tests/Native/WeatherSurfaceChecks.cs) with `run_csharp`.
-It checks partial/full/drying wetness, preserved puddles, no added collision,
-rain expiry, snow restart, round-end cleanup and unchanged original materials.
+It checks partial/full/drying wetness, mesh-conforming coverage without detached
+puddle planes, no added collision,
+rain expiry, snow restart, round-end/disable/re-enable/destruction cleanup and
+unchanged original materials.
 Stop play afterward without saving. Inspect matching dry/wet camera captures
 separately; reflective highlights vary with the actual light and viewing angle.
 

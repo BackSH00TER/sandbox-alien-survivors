@@ -138,6 +138,11 @@ public sealed class GameWeatherSurface : Component
 			overlay.Model = renderer.Model;
 			overlay.MaterialOverride = _material;
 			overlay.RenderType = ModelRenderer.ShadowRenderType.Off;
+			var groundSurface = path == "models/dev/plane.vmdl"
+				|| path.StartsWith("models/suburbs/mod_suburbs_street_", StringComparison.Ordinal)
+				|| path == "models/suburbs/mod_suburbs_driveway.vmdl"
+				|| path == "models/suburbs/mod_suburbs_path.vmdl";
+			overlay.Attributes.Set("SurfacePuddles", wet && groundSurface ? 1f : 0f);
 			overlay.Enabled = false;
 			_overlays.Add(overlay);
 		}

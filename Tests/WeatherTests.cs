@@ -89,9 +89,12 @@ internal static class WeatherTests
 			&& surface.Contains("overlay.GameObject.Destroy();") && surface.Contains("_exposure?.Dispose();"),
 			"Wet sheen must use reversible local overlays, preserve the receiving materials and release exposure resources with the weather.");
 		Check(wetShader.Contains("abs(i.Position.z - surfaceHeight)") && wetShader.Contains("normalize(i.Normal).z")
-			&& wetShader.Contains("Blend(BlendMode.Alpha), NoDepthWrite") && wetShader.Contains("ShaderFlag(\"overlay\")")
-			&& wetShader.Contains("o.Roughness = lerp(0.4, 0.12, wetness);"),
-			"Wet sheen must be depth-tested, restricted to exposed upward surfaces, preserve visible ground texture and become glossier as wetness builds.");
+			&& wetShader.Contains("Blend(BlendMode.Additive), NoDepthWrite") && wetShader.Contains("ShaderFlag(\"overlay\")")
+			&& wetShader.Contains("o.DiffuseScale = 0;") && wetShader.Contains("o.Additive = true;")
+			&& wetShader.Contains("o.ScreenReflections = false;")
+			&& surface.Contains("overlay.Attributes.Set(\"SurfacePuddles\"")
+			&& !state.Contains("name: \"Rain Puddle\""),
+			"Wet sheen must add reflected light without repainting the ground; pooled water must share exposed receiving geometry, not detached depth-writing planes or unsupported screen reflections.");
 	}
 
 	internal static void SnowExposure()
