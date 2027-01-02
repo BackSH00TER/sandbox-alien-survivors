@@ -1,5 +1,17 @@
 # Crate map coverage
 
+## Crate audio
+
+Surviving health-damaging attacks play a quiet spatial wooden impact; lethal
+attacks play only the existing break sound. Host-authoritative damage emits one
+broadcast, with the existing effect repeat limit. Weapon-crate descent and
+landing audio use the merged parachute delivery described below, independently
+of the impact hook. Airborne crates cannot take health damage.
+Both kinds use the same `GameSupplyCrate.OnHealthDamaged` hook with `!isKill`
+and no Supply-only filter; the native fixture exercises actual Supply and Weapon
+spawns separately. No second weapon-crate damage implementation is needed.
+See [sound coverage and source/licensing audit](sound-effects.md).
+
 ## Parachute delivery
 
 Initial and replacement supply crates now descend with a rendered cream/green

@@ -18,6 +18,11 @@ public static class GameSounds
 	public const string GrenadeBounce = "sounds/grenade_bounce.sound";
 	public const string GrenadeStick = "sounds/grenade_stick.sound";
 	public const string CrateBreak = "sounds/crate_break.sound";
+	public const string CrateHit = "sounds/crate_hit.sound";
+	public const string FlareLaunch = "sounds/flare_launch.sound";
+	public const string FlareSizzle = "sounds/flare_sizzle.sound";
+	public const string FireIgnite = "sounds/fire_ignite.sound";
+	public const string ElectricShock = "sounds/electric_shock.sound";
 	public const string CrateFall = "sounds/crate_fall.sound";
 	public const string CrateLand = "sounds/crate_land.sound";
 	public const string LootPickup = "sounds/loot_pickup.sound";

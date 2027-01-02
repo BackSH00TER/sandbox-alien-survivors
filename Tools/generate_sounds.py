@@ -8,6 +8,7 @@ script leaves the files unchanged.
 """
 
 import array
+import argparse
 import json
 import math
 import random
@@ -234,12 +235,47 @@ def write_event(name, volume, pitch, is_2d):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+", help="Generate only the named events, without touching existing audio.")
+    args = parser.parse_args()
+    sounds = build(random.Random(149))
+    sounds.update(build_audit_sounds())
+    if args.only:
+        unknown = set(args.only) - sounds.keys()
+        if unknown:
+            parser.error(f"Unknown sound events: {', '.join(sorted(unknown))}")
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name, (samples, volume, pitch, is_2d) in build(random.Random(149)).items():
+    for name, (samples, volume, pitch, is_2d) in sounds.items():
+        if args.only and name not in args.only:
+            continue
         if name in NOT_WRITTEN:
             continue
         write_wave(OUTPUT / f"{name}.wav", samples)
         write_event(name, volume, pitch, is_2d)
+
+
+def build_audit_sounds():
+    """Original additions use an independent seed, preserving every existing sound."""
+    rng = random.Random(173)
+    vary = "0.95 1.05"
+    return {
+        "crate_hit": (mix(
+            (noise(rng, 0.08, 50, 2800, 600), 0.6, 0),
+            (tone(0.16, 180, 100, 22), 1.0, 0),
+        ), 0.28, vary, False),
+        "flare_launch": (mix(
+            (tone(0.2, 120, 55, 18), 1.0, 0),
+            (noise(rng, 0.35, 10, 600, 4000, 250), 0.6, 0),
+        ), 0.38, vary, False),
+        "flare_sizzle": (noise(rng, 2.0, 0, 6500, 6500, 1800), 0.12, "1", False),
+        "fire_ignite": (noise(rng, 0.35, 10, 800, 4500, 200), 0.22, vary, False),
+        "electric_shock": (mix(
+            (tone(0.16, 1800, 350, 22, "square", 0.12, 90), 0.8, 0),
+            (noise(rng, 0.1, 35, 11000, 2500, 1200), 0.5, 0),
+        ), 0.22, vary, False),
+        "rifle_report": (gunshot(rng, 0.13, 10000, 210, 38), 0.22, "0.92 1.08", False),
+        "shotgun_report": (gunshot(rng, 0.45, 4800, 100, 10), 0.45, "0.95 1.05", False),
+    }
 
 
 if __name__ == "__main__":

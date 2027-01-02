@@ -5,6 +5,11 @@ Fire, electric shock, plasma and explosion share `DamageEffectCatalog` and immut
 enemy-only. Only catalog entries with an owned `Unlock` participate in bullet
 rolls. Poison and ice remain reserved and are not implemented or offered yet.
 
+Fire now plays an ignition cue on the first live burn application, not every
+stack or damage tick. Shock arcs play a short electric cue at their endpoint,
+limited by the existing effect throttle. Plasma rupture and explosion audio
+remain unchanged. See [sound coverage and source/licensing audit](sound-effects.md).
+
 ## Rare alien plasma
 
 Plasma is a separate `GameDamageType.Plasma` channel, not renamed fire or shock.
