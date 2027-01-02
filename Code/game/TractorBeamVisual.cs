@@ -26,6 +26,8 @@ public sealed class TractorBeamVisual : Component
 	private float _height;
 	private float _diameter;
 	private float _progress;
+	private bool _keepShip;
+	private bool _keepBeam;
 	private bool _isDeparting;
 	private float _departStartTime;
 	private float _visibility = 1f;
@@ -49,10 +51,17 @@ public sealed class TractorBeamVisual : Component
 	}
 
 	/// <summary>Places the UFO and beam over a descent, where progress runs from 0 to 1.</summary>
-	public void Refresh(Vector3 groundPosition, float progress)
+	public void Refresh(
+		Vector3 groundPosition,
+		float progress,
+		bool keepShip = false,
+		bool keepBeam = false
+	)
 	{
 		WorldPosition = groundPosition + Vector3.Up * GroundClearance;
 		_progress = progress;
+		_keepShip = keepShip;
+		_keepBeam = keepBeam;
 	}
 
 	/// <summary>Sends the UFO away. The visual removes itself once it is gone.</summary>
@@ -96,13 +105,21 @@ public sealed class TractorBeamVisual : Component
 
 		var fadeIn = _progress / ArrivePortion;
 		var fadeOut = (1f - _progress) / FadeOutPortion;
-		var strength = _isDeparting ? 0f : System.MathF.Min(fadeIn, fadeOut).Clamp(0f, 1f);
+		var strength = System.MathF.Min(fadeIn, fadeOut).Clamp(0f, 1f);
+		if (_keepBeam)
+		{
+			strength = 1f;
+		}
+		if (_isDeparting)
+		{
+			strength = 0f;
+		}
 		sceneObject.Attributes.Set("BeamStrength", strength);
 	}
 
 	private void UpdateShip()
 	{
-		var arrival = (_progress / ArrivePortion).Clamp(0f, 1f);
+		var arrival = _keepShip ? 1f : (_progress / ArrivePortion).Clamp(0f, 1f);
 		var remaining = 1f - arrival;
 		var lift = remaining * remaining * ArriveHeight;
 		var size = arrival;

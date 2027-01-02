@@ -4,6 +4,8 @@ using System.Linq;
 
 var tests = new (string Name, Action Run)[]
 {
+	("UFO arrivals bound groups and separate visible beams", EnemyArrivalTests.GroupAndSpacing),
+	("UFO arrivals expire and reconstruct without replay", EnemyArrivalTests.ExpiryAndReset),
 	("daynight cycle wraps shared elapsed time and supports accelerated duration", DayNightCycleTests.Wrap),
 	("daynight cycle interpolates smoothly through dusk night dawn and wrap", DayNightCycleTests.Transitions),
 	("daynight cycle rejects invalid clock and tuning inputs", DayNightCycleTests.Invalid),

@@ -58,11 +58,24 @@ public class GameEnemy : GameEntity
 
 	[Sync(SyncFlags.FromHost)] private bool IsDescending { get; set; } = true;
 	[Sync(SyncFlags.FromHost)] private Vector3 LandingPosition { get; set; }
-	[Sync(SyncFlags.FromHost)] private float DescentStartTime { get; set; }
+	[Sync(SyncFlags.FromHost)] private TimeSince DescentClock { get; set; }
+	private float DescentStartTime
+	{
+		get => Time.Now - DescentClock.Relative;
+		set => DescentClock = Time.Now - value;
+	}
+	[Sync(SyncFlags.FromHost)] public GameEnemyTransport ArrivalTransport { get; set; }
+	public bool ArrivalPending => IsDescending;
+	public float ArrivalStartTime => DescentStartTime;
+	public Vector3 ArrivalLandingPosition => LandingPosition;
+	public float ArrivalProgress => ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
 	private TractorBeamVisual _spawnBeam;
 	private GameEnemyFlail _flail;
 	private bool _descentVisualsActive;
 	private bool _arrivalPrepared;
+	private readonly List<ModelRenderer> _waitingRenderers = new();
+	private bool _arrivalModelsRestored;
+	public bool SpawnInitializationPending { get; private set; }
 
 	[Sync(SyncFlags.FromHost)] private float NextPunchTime { get; set; }
 	[Sync(SyncFlags.FromHost)] private bool IsWindingUp { get; set; }
@@ -100,6 +113,7 @@ public class GameEnemy : GameEntity
 	protected override void OnStart()
 	{
 		base.OnStart();
+		SpawnInitializationPending = false;
 		var enemyRigidbody = Controller.Body;
 		if (!AddCollisionTag(enemyRigidbody, EnemyCollisionTag))
 		{
@@ -160,7 +174,14 @@ public class GameEnemy : GameEntity
 		IsDescending = DescendOnSpawn;
 		WorldPosition = DescendOnSpawn ? LandingPosition + Vector3.Up * SpawnHeight : LandingPosition;
 		_arrivalPrepared = true;
+		SpawnInitializationPending = Health <= 0f;
 		return true;
+	}
+
+	public void ScheduleArrival(GameEnemyTransport transport)
+	{
+		ArrivalTransport = transport;
+		DescentStartTime = transport.NextStart;
 	}
 
 	protected override void OnUpdate()
@@ -174,7 +195,46 @@ public class GameEnemy : GameEntity
 
 		if (IsDescending)
 		{
-			if (!_spawnBeam.IsValid())
+			var waiting = Time.Now < DescentStartTime;
+			if (!_arrivalModelsRestored && _waitingRenderers.Count == 0
+				&& (waiting || ArrivalTransport.IsValid()))
+			{
+				var renderers = GameObject.Components.GetAll<ModelRenderer>(
+					FindMode.InSelf | FindMode.InDescendants | FindMode.Enabled | FindMode.Disabled
+				);
+				_waitingRenderers.AddRange(renderers);
+			}
+
+			if (waiting)
+			{
+				foreach (var renderer in _waitingRenderers)
+				{
+					if (renderer.IsValid())
+					{
+						renderer.Enabled = false;
+					}
+				}
+
+				return;
+			}
+
+			foreach (var renderer in _waitingRenderers)
+			{
+				if (renderer.IsValid())
+				{
+					renderer.Enabled = true;
+				}
+			}
+			_waitingRenderers.Clear();
+			_arrivalModelsRestored = true;
+
+			if (ArrivalTransport.IsValid() && _spawnBeam.IsValid())
+			{
+				_spawnBeam.GameObject.Destroy();
+				_spawnBeam = null;
+			}
+
+			if (!ArrivalTransport.IsValid() && !_spawnBeam.IsValid())
 			{
 				_spawnBeam = TractorBeamVisual.Create(
 					scene: Scene,
@@ -184,10 +244,13 @@ public class GameEnemy : GameEntity
 			}
 
 			SetFlailing(true);
-			var progress = ((Time.Now - DescentStartTime) / System.MathF.Max(0.1f, SpawnDuration)).Clamp(0f, 1f);
+			var progress = ArrivalProgress;
 			_flail.Weight = EnemyFlailMotion.Weight(progress);
 			// Clients can receive the landing position after the beam appears, so it is applied every frame.
-			_spawnBeam.Refresh(groundPosition: LandingPosition, progress: progress);
+			if (_spawnBeam.IsValid())
+			{
+				_spawnBeam.Refresh(groundPosition: LandingPosition, progress: progress);
+			}
 		}
 		else if (_descentVisualsActive)
 		{

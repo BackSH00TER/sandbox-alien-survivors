@@ -33,6 +33,8 @@ public sealed class GameEnemySpawner : Component
 	private bool _invalidSpawnSettingsLogged;
 	private bool _invalidCapLogged;
 	private float _elapsedSpawnTime;
+	private GameEnemyTransport _transport;
+	private GameRoundState _spawnRound;
 
 	protected override void OnUpdate()
 	{
@@ -57,6 +59,14 @@ public sealed class GameEnemySpawner : Component
 		_invalidSpawnSettingsLogged = false;
 
 		var gameManager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
+		var round = gameManager.IsValid() ? gameManager.Round : null;
+		if (_spawnRound != round)
+		{
+			_spawnRound = round;
+			_spawnTimer = 0f;
+			_elapsedSpawnTime = 0f;
+			_transport = null;
+		}
 		if (gameManager != null && gameManager.State != GameState.InProgress)
 		{
 			return;
@@ -109,7 +119,23 @@ public sealed class GameEnemySpawner : Component
 			return null;
 		}
 
-		var foundPlayerSpawn = TryFindPositionNearPlayer(isBoss: isBoss, position: out var spawnPosition);
+		if (!isBoss && !_transport.IsValid())
+		{
+			_transport = Scene.GetAllComponents<GameEnemyTransport>()
+				.FirstOrDefault(transport => transport.Spawner == this && transport.Round == _spawnRound && transport.CanAccept);
+		}
+
+		var spawnPosition = Vector3.Zero;
+		var foundPlayerSpawn = !isBoss && _transport.IsValid() && _transport.CanAccept
+			&& TryReuseLandingPosition(position: out spawnPosition);
+		if (!foundPlayerSpawn)
+		{
+			foundPlayerSpawn = TryFindPositionNearPlayer(isBoss: isBoss, position: out spawnPosition);
+			if (!isBoss)
+			{
+				_transport = null;
+			}
+		}
 		if (!foundPlayerSpawn)
 		{
 			var distance = System.MathF.Max(0f, SpawnRadius) * System.MathF.Sqrt((float)_random.NextDouble());
@@ -133,8 +159,46 @@ public sealed class GameEnemySpawner : Component
 		var selectedPrefab = isBoss ? BossPrefab : SelectEnemyPrefab();
 		return SpawnAt(
 			spawnPosition: spawnPosition,
-			prefab: selectedPrefab
+			prefab: selectedPrefab,
+			groupArrival: !isBoss
 		);
+	}
+
+	private bool TryReuseLandingPosition(out Vector3 position)
+	{
+		position = _transport.LandingPosition;
+		if (!Scene.NavMesh.IsEnabled)
+		{
+			return false;
+		}
+
+		var players = Scene.GetAllComponents<GamePlayer>()
+			.Where(player => player.Active && !player.IsDead).ToArray();
+		var candidate = position;
+		if (players.Any(player => player.WorldPosition.Distance(candidate) < MinimumPlayerDistance))
+		{
+			return false;
+		}
+
+		foreach (var player in players)
+		{
+			if (player.WorldPosition.Distance(position) > MaximumPlayerDistance)
+			{
+				continue;
+			}
+
+			var path = Scene.NavMesh.CalculatePath(new Sandbox.Navigation.CalculatePathRequest
+			{
+				Start = position,
+				Target = player.WorldPosition
+			});
+			if (path.Status == Sandbox.Navigation.NavMeshPathStatus.Complete)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
@@ -253,14 +317,16 @@ public sealed class GameEnemySpawner : Component
 
 		_invalidCapLogged = false;
 		var liveEnemies = Scene.GetAllComponents<GameEnemy>()
-			.Count(enemy => enemy.Active && enemy.Health > 0f && enemy.Kind != GameEnemyKind.Boss);
+			.Count(enemy => enemy.Active && (enemy.Health > 0f || enemy.SpawnInitializationPending)
+				&& enemy.Kind != GameEnemyKind.Boss);
 		return liveEnemies < MaxEnemies;
 	}
 
 	private GameEnemy SpawnAt(
 		Vector3 spawnPosition,
 		GameObject prefab,
-		bool fromDropship = false
+		bool fromDropship = false,
+		bool groupArrival = false
 	)
 	{
 		if (!prefab.IsValid())
@@ -304,11 +370,56 @@ public sealed class GameEnemySpawner : Component
 			return null;
 		}
 
+		GameEnemyTransport transport = null;
+		if (groupArrival && component.DescendOnSpawn && !component.IsMiniboss && component.Kind != GameEnemyKind.Boss)
+		{
+			transport = _transport;
+			if (!transport.IsValid())
+			{
+				var transportObject = new GameObject(enabled: true, name: "Enemy UFO Transport");
+				transportObject.NetworkMode = NetworkMode.Object;
+				transport = transportObject.AddComponent<GameEnemyTransport>();
+				transport.Spawner = this;
+				transport.Round = _spawnRound;
+				transport.LandingPosition = component.ArrivalLandingPosition;
+				transport.BeamHeight = component.SpawnHeight + 80f;
+				transport.BeamDiameter = 130f * component.WorldScale.x;
+				transport.EndTime = Time.Now;
+				if (!transportObject.NetworkSpawn())
+				{
+					transportObject.Destroy();
+					transport = null;
+					Log.Error("Failed to network-spawn enemy UFO transport; enemy retains its individual arrival.");
+				}
+				else
+				{
+					transportObject.Network.SetOrphanedMode(NetworkOrphaned.Host);
+				}
+			}
+
+			if (transport.IsValid())
+			{
+				component.ScheduleArrival(transport);
+			}
+		}
+
 		if (!enemy.NetworkSpawn())
 		{
 			enemy.Destroy();
+			if (transport.IsValid() && transport.Passengers.Count == 0)
+			{
+				transport.GameObject.Destroy();
+			}
 			Log.Error("Failed to network-spawn enemy.");
 			return null;
+		}
+
+		if (transport.IsValid())
+		{
+			enemy.Network.SetOrphanedMode(NetworkOrphaned.Host);
+			transport.Passengers.Add(component);
+			transport.EndTime = component.ArrivalStartTime + System.MathF.Max(0.1f, component.SpawnDuration);
+			_transport = transport;
 		}
 
 		return component;
