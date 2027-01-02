@@ -133,7 +133,43 @@ await Task.Delay(150, cancellationToken);
 Check(!exploder.IsValid() && !recovered.IsValid(), "Disabling the source must cancel pending deliveries.");
 spawner.Enabled = true;
 Clear();
-return new { Passed = true, Group = 4, BeamGap = 0.25f, CapIncludesHidden = true, SameFrameCap = true, TransportLoss = true, RoundEnd = true, Reset = true, Species = true, BossSeparate = true, FailureConsumption = true, SourceCancellation = true };
+var beamVisual = TractorBeamVisual.Create(
+	scene: scene,
+	height: 380f,
+	diameter: 130f
+);
+await Task.Delay(100, cancellationToken);
+var beamRendererField = typeof(TractorBeamVisual).GetField("_beam", flags);
+var beamRenderer = (ModelRenderer)beamRendererField.GetValue(beamVisual);
+var renderBeam = typeof(TractorBeamVisual).GetMethod("OnPreRender", flags);
+foreach (var progress in new[] { 0f, 0.5f, 0.95f, 1f })
+{
+	beamVisual.Refresh(
+		groundPosition: ground.EndPosition,
+		progress: progress,
+		keepShip: true,
+		keepBeam: true
+	);
+	renderBeam.Invoke(beamVisual, null);
+	var strength = beamRenderer.SceneObject.Attributes.GetFloat("BeamStrength", 0f);
+	Check(strength == 1f, "Shared delivery beam must stay fully lit at arrival boundaries and between passengers.");
+}
+beamVisual.Refresh(groundPosition: ground.EndPosition, progress: 1f);
+renderBeam.Invoke(beamVisual, null);
+Check(beamRenderer.SceneObject.Attributes.GetFloat("BeamStrength", 1f) == 0f,
+	"Individual arrivals must retain their existing beam fade.");
+beamVisual.Refresh(
+	groundPosition: ground.EndPosition,
+	progress: 1f,
+	keepShip: true,
+	keepBeam: true
+);
+beamVisual.Depart();
+renderBeam.Invoke(beamVisual, null);
+Check(beamRenderer.SceneObject.Attributes.GetFloat("BeamStrength", 1f) == 0f,
+	"Shared beam must switch off when the UFO departs.");
+beamVisual.GameObject.Destroy();
+return new { Passed = true, Group = 4, BeamGap = 0.25f, CapIncludesHidden = true, SameFrameCap = true, TransportLoss = true, RoundEnd = true, Reset = true, Species = true, BossSeparate = true, FailureConsumption = true, SourceCancellation = true, ContinuousBeam = true };
 
 void Clear()
 {

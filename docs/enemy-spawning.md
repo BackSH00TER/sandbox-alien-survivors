@@ -32,6 +32,8 @@ seconds** after the previous descent finishes. With the default two-second
 descent, the fourth passenger starts at most 6.75 seconds after the first;
 relative to its own due time the delay is smaller. This intentional bounded
 landing delay does not change health, rewards or total spawn consumption.
+The shared beam stays continuously lit throughout the delivery, including
+the gaps between aliens, and switches off only when the UFO departs.
 
 The UFO reuses its first landing spot only while it still satisfies the
 250–450-unit living-player distance and complete navigation-path checks.
@@ -61,7 +63,8 @@ through the editor's `run_csharp` tool. It exercises the real spawn methods,
 shared transport identity, visible second passenger after local-reference
 reconstruction, ordinary/reinforcement cap checks including same-frame
 initialization, transport loss, round end, round-state replacement, species,
-separate boss arrival, failed-prefab consumption and source cancellation.
+separate boss arrival, failed-prefab consumption, source cancellation and
+continuous shared beam strength through arrival boundaries and departure.
 The failed-prefab case deliberately logs the missing-prefab error.
 It mutates only the runtime scene; stop play afterward.
 

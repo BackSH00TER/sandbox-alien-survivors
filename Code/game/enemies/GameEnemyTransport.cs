@@ -73,7 +73,8 @@ public sealed class GameEnemyTransport : Component
 			_visual.Refresh(
 				groundPosition: LandingPosition,
 				progress: progress,
-				keepShip: arrived
+				keepShip: arrived,
+				keepBeam: true
 			);
 		}
 
