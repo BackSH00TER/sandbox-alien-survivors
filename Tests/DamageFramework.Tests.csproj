@@ -68,6 +68,7 @@
     <Compile Include="..\Code\game\events\GameWeatherEnvelope.cs" Link="GameWeatherEnvelope.cs" />
     <Compile Include="..\Code\game\events\GameSnowExposure.cs" Link="GameSnowExposure.cs" />
     <Compile Include="..\Code\game\events\GameSnowMotion.cs" Link="GameSnowMotion.cs" />
+    <Compile Include="..\Code\game\events\GameRainMotion.cs" Link="GameRainMotion.cs" />
     <None Include="..\Code\game\events\GameWeather.cs;..\Code\game\events\GameWeatherState.cs;..\Code\game\events\GameEventActions.cs;..\Code\game\events\GameWeatherSurface.cs;..\Assets\shaders\weather_wet.shader" Link="WeatherSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Code\game\events\GameEventCatalog.cs" Link="GameEventCatalog.cs" />
     <Compile Include="..\Code\game\GameGrenadeCatalog.cs" Link="GameGrenadeCatalog.cs" />

@@ -253,6 +253,10 @@ rain, wind and snow do not change gameplay timing or add event-specific manager 
 10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
 Each peer builds at most 256 rain streaks and 16 wind wisps using native
 `LineRenderer`s, plus at most 32 ground-traced, non-colliding puddle overlays for rain.
+Rain streaks retain their world-space birth origin until they fade and recycle.
+Moving or teleporting the camera only changes where new drops are born; living
+drops do not translate or wrap sideways with it. The 720-unit-per-second fall speed, streak
+shape, wind drift, density envelope and weather lifecycle remain unchanged.
 Puddles grow over the first 40 seconds and dry over the final 15 seconds.
 At full wetness their width and height range from 128 to 256 world units.
 The 64-unit base footprint is multiplied by the growth scale in world units.
@@ -299,7 +303,7 @@ Density, drift, fall speed, terrain coating and the event clock remain unchanged
 The focused weather tests exercise moving-emitter invariance and faded recycling.
 [SnowMotionChecks](../Tests/Native/SnowMotionChecks.cs) runs the production native
 line updates with moving/teleporting cameras and stationary game-scene landmarks,
-then checks downward motion, density, disable/restart, all three weather expiries
+then checks both rain and snow motion, density, disable/restart, all three weather expiries
 and round-end cleanup in a disposable deserialized scene. This deterministic
 fixture does not automate player input or verify multiplayer transport.
 [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs) adds a reversible

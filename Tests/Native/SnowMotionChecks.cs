@@ -79,6 +79,40 @@ try
 	Check(flakes.Count == 0 && ((List<GameSnowMotion>)motionField.GetValue(state)).Count == 0,
 		"Disable cleanup must release native flakes and their birth state.");
 
+	phase = "moving rain camera";
+	state.Kind = GameEventKind.Rain;
+	build.Invoke(state, null);
+	var rain = (List<LineRenderer>)typeof(GameWeatherState).GetField("_rain", flags).GetValue(state);
+	update.Invoke(state, new object[] { 20f, 1f });
+	var rainInitial = rain.Select(line => line.VectorPoints[0]).ToArray();
+	var rainTail = rain[0].VectorPoints[2] - rainInitial[0];
+	var maximumRainShift = 0f;
+	foreach (var displacement in new[] { Vector3.Forward * 120f, Vector3.Left * -900f, Vector3.One * 10000f })
+	{
+		camera.WorldPosition = cameraStart + displacement;
+		update.Invoke(state, new object[] { 20f, 1f });
+		for (var index = 0; index < rain.Count; index++)
+		{
+			var shift = (rain[index].VectorPoints[0] - rainInitial[index]).Length;
+			maximumRainShift = MathF.Max(maximumRainShift, shift);
+			Check(shift < 0.01f, "Moving or teleporting the camera translated an existing native raindrop.");
+			var tail = rain[index].VectorPoints[2] - rain[index].VectorPoints[0];
+			Check((tail - rainTail).Length < 0.01f, "Camera movement stretched a rain streak.");
+		}
+	}
+	camera.WorldPosition = cameraStart;
+	update.Invoke(state, new object[] { 20.001f, 1f });
+	Check(MathF.Abs(rain[0].VectorPoints[0].z - rainInitial[0].z + 0.72f) < 0.01f,
+		"Native rain must retain its 720 world-unit-per-second fall speed.");
+	Check(rain.Count == 256, "Rain must retain its bounded native population.");
+	update.Invoke(state, new object[] { 20.002f, 0.2f });
+	Check(rain.Count(line => line.Enabled) == 52, "Light rain must preserve the density envelope.");
+	Check(landmarks.Select((renderer, index) => renderer.WorldPosition == landmarkPositions[index]).All(value => value),
+		"Rain camera motion must not move the world landmarks.");
+	cleanup.Invoke(state, null);
+	var rainMotion = (List<GameRainMotion>)typeof(GameWeatherState).GetField("_rainMotion", flags).GetValue(state);
+	Check(rain.Count == 0 && rainMotion.Count == 0, "Rain cleanup must release drops and their birth state.");
+
 	foreach (var kind in new[] { GameEventKind.Rain, GameEventKind.Wind, GameEventKind.Snow })
 	{
 		phase = $"{kind} expiry";
@@ -105,8 +139,9 @@ try
 	return new
 	{
 		MaximumWorldShift = maximumShift,
+		MaximumRainWorldShift = maximumRainShift,
 		Landmarks = landmarks.Length,
-		Passed = "moving camera, teleport, stationary landmarks, downward fall, no stretching, density, disable/restart, rain/wind/snow expiry, round end",
+		Passed = "snow/rain moving camera, teleport, stationary landmarks, downward fall, no stretching, density, disable/restart, rain/wind/snow expiry, round end",
 		Scope = "Native production components in a disposable deserialized game scene; deterministic method ticks, not multiplayer transport or player-input automation."
 	};
 }

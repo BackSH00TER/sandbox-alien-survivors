@@ -15,7 +15,7 @@ public sealed class GameWeatherState : Component
 	private const int PuddleCount = 32;
 	private const int SampleRate = 22050;
 	private readonly List<LineRenderer> _rain = new();
-	private readonly List<Vector3> _rainOffsets = new();
+	private readonly List<GameRainMotion> _rainMotion = new();
 	private readonly List<LineRenderer> _snowflakes = new();
 	private readonly List<GameSnowMotion> _snowMotion = new();
 	private GameWeatherSurface _surface;
@@ -109,7 +109,8 @@ public sealed class GameWeatherState : Component
 					y: Sample(index: index, salt: 2) * 900f,
 					z: Sample(index: index, salt: 3) * 240f
 				);
-				_rainOffsets.Add(offset);
+				var motion = new GameRainMotion(offset: offset);
+				_rainMotion.Add(motion);
 			}
 			BuildPuddles();
 		}
@@ -193,18 +194,13 @@ public sealed class GameWeatherState : Component
 		for (var index = 0; index < _rain.Count; index++)
 		{
 			var line = _rain[index];
+			var motion = _rainMotion[index];
+			var position = motion.PositionAt(age: age, emissionCenter: center);
 			line.Enabled = index < RainCount * strength;
 			if (!line.Enabled)
 			{
 				continue;
 			}
-			var offset = _rainOffsets[index];
-			var fall = (age * 720f + offset.z) % 240f;
-			var position = center + new Vector3(
-				x: ((offset.x + age * drift.x) % 900f) - 450f,
-				y: ((offset.y + age * drift.y) % 900f) - 450f,
-				z: 260f - fall
-			);
 			var tail = Vector3.Up * (12f + strength * 20f) - drift * 0.08f;
 			line.VectorPoints[0] = position;
 			line.VectorPoints[1] = position + tail * 0.5f;
@@ -213,7 +209,7 @@ public sealed class GameWeatherState : Component
 				r: 0.65f,
 				g: 0.8f,
 				b: 0.95f,
-				a: 0.3f + strength * 0.35f
+				a: (0.3f + strength * 0.35f) * motion.Opacity
 			);
 		}
 
@@ -365,7 +361,7 @@ public sealed class GameWeatherState : Component
 			_visualRoot.Destroy();
 		}
 		_rain.Clear();
-		_rainOffsets.Clear();
+		_rainMotion.Clear();
 		_snowflakes.Clear();
 		_snowMotion.Clear();
 		_surface = null;
