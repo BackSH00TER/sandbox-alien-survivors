@@ -1,5 +1,37 @@
 # Crate map coverage
 
+## Initial deliveries and cadence
+
+The host delivers **two supply crates initially**, once connected navigation
+coverage is ready, then **at most one every ten game seconds**. `InitialCrates`
+(default 2) and `DeliveryInterval` (default 10 seconds) use the spawner's existing
+editable property/range tuning pattern. Two is a small opening batch, and ten
+seconds is comfortably longer than the normal 3.3-second parachute descent;
+it also matches the existing default replacement delay.
+
+Previously, coverage expanded the reference density into the map-sized slot
+count, gave every new slot a zero ready time, and filled all ready slots in one
+update. The five-crate reference setting was not a five-crate map cap. The fix
+changes delivery timing, not the density formula, accepted ground, maximum of
+50 slots, loot, parachutes, or soft falling/landing sounds. Airborne crates reserve
+their slots immediately; landing never schedules another crate.
+
+A broken crate's slot still becomes eligible ten seconds after the host observes
+its destruction, independently of collecting its loot. Eligible replacements
+share the delivery cadence with the remaining initial fill, so simultaneous breaks
+do not cause simultaneous deliveries. Slots remain bounded by the existing desired
+cap; there is no extra delivery queue. Successful deliveries schedule the next
+deadline from the current game time, not an overdue deadline, so a frame hitch or
+long placement interruption cannot create a catch-up burst. Failed placement
+retains the existing one-second retry, with at most one attempt per retry tick.
+
+Only the host schedules. It waits for the manager's host round state, clears
+tracked deliveries/slots/timers on round end or a changed round identity, and
+starts a fresh limited batch on restart. A host taking over counts existing
+airborne and landed supply crates rather than creating a second initial batch.
+Clients and late joins retain the existing synchronized delivery-clock/landing
+presentation; they do not fill slots locally. Weapon-event aircraft are unchanged.
+
 ## Crate audio
 
 Surviving health-damaging attacks play a quiet spatial wooden impact; lethal
@@ -18,7 +50,9 @@ Initial and replacement supply crates now descend with a rendered cream/green
 canopy and suspension cords, using the approved supply-crate model. The host
 still reserves each existing slot and approved navigable ground point when
 spawning: delivery adds no crates, rerolls, pickup delay after breaking, or
-changes to map coverage, loot probabilities and replacement timing.
+changes to map coverage or loot probabilities. Supply launch timing follows the
+initial batch and shared cadence above; the original replacement eligibility
+delay remains intact.
 
 Normal delivery starts 300 units above the crate's resting center and descends
 at 90 units/second. A static box sweep of the entire canopy/crate envelope
@@ -180,8 +214,8 @@ corners. Actual placement also checks crate/player-height clearance and the
 existing 100-unit crate, airdrop and player separation. Weapon airdrops share
 this placement helper. Initial and replacement placements draw accepted cells
 without replacement before another pass. Failed placement retries after one
-second; the existing per-crate respawn delay, loot tuning and host authority
-are unchanged.
+second; per-crate respawn eligibility, loot tuning and host authority are unchanged.
+Actual launches additionally respect the shared supply cadence above.
 
 The serialized `MaxCrates` and `SpawnRadius` retain their names but define
 reference density, not a hard placement circle:
@@ -197,9 +231,23 @@ observed rebuild. Other geometry changes require rebuilding navigation.
 ## Validation
 
 ```powershell
-dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox installation>" -- --filter "crate coverage"
-dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox installation>" -- --filter "crate"
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox installation>" "-p:OutputPath=$PWD\.validation\tests" "-p:DocumentationFile=$PWD\.validation\tests\DamageFramework.Tests.xml" -- --filter "crate"
+dotnet build Code\alien_survivors.csproj "-p:OutputPath=$PWD\.validation\game" "-p:DocumentationFile=$PWD\.validation\game\alien_survivors.xml"
 ```
+
+For native cadence checks, start the real `game` scene in an isolated owned editor
+as host and run `Tests\Native\CrateCadenceChecks.cs` through `run_csharp`. This script
+resets that runtime's round and temporarily disables the all-dead ending; do not
+run it in another person's live round. It measures actual production spawn counts
+and times: two initial airborne crates, still two through 9.75 seconds, three by
+10.5 seconds, and four by 20.5 seconds. It fills the unchanged actual navigation
+cap using a runtime-only 0.1-second interval, checks two real lethal breaks and
+uncollected loot against the unchanged ten-second respawn delay, checks separate
+replacement timestamps, stalls the actual main thread for 1.5 seconds to reject
+catch-up bursts, and verifies ended/restarted and direct round-identity resets.
+Its `finally` ends the test round and restores tuning. Stop play to discard all
+runtime test objects. This is native host coverage, not a multiplayer, late-join,
+or host-migration test.
 
 The crate selector also covers steady descent without overshoot, exact shortened
 landing deadlines, negative peer-clock offsets, old deliveries and invalid speeds.
