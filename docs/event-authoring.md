@@ -252,7 +252,12 @@ rain, wind and snow do not change gameplay timing or add event-specific manager 
 [GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
 10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
 Each peer builds at most 256 rain streaks and 16 wind wisps using native
-`LineRenderer`s. Rain sheen and shallow pooled-water detail share the actual
+`LineRenderer`s.
+Rain streaks retain their world-space birth origin until they fade and recycle.
+Moving or teleporting the camera only changes where new drops are born; living
+drops do not translate or wrap sideways with it. The 720-unit-per-second fall speed,
+streak shape, wind drift, density envelope and weather lifecycle remain unchanged.
+Rain sheen and shallow pooled-water detail share the actual
 static receiving meshes: no separately traced planes, opaque dark disks or extra
 puddle depth writes. The world-space pattern stays anchored while the camera moves
 and crosses model seams. Pools only appear on nearly level ground, roads, paths
@@ -299,6 +304,18 @@ and the audio stream closed on expiry, round end, component disable or removal.
 Late joins derive current strength, puddle size and snow coverage from the replicated clock.
 
 Snow adds at most 192 slow, drifting flakes and a quieter wind sound.
+Each flake retains its world-space birth origin for its entire fall. The camera
+only selects where the next generation is born; moving or teleporting it never
+translates living flakes. Drift does not wrap midway through a fall. Flakes fade
+at their birth/death boundary before recycling near the current view, so camera
+teleports refill gradually rather than popping or stretching existing snow.
+Density, drift, fall speed, terrain coating and the event clock remain unchanged.
+The focused weather tests exercise moving-emitter invariance and faded recycling.
+[SnowMotionChecks](../Tests/Native/SnowMotionChecks.cs) runs the production native
+line updates with moving/teleporting cameras and stationary game-scene landmarks,
+then checks both rain and snow motion, density, disable/restart, all three weather expiries
+and round-end cleanup in a disposable deserialized scene. This deterministic
+fixture does not automate player input or verify multiplayer transport.
 [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs) adds a reversible
 [snow shader](../Assets/shaders/weather_snow.shader) pass to this map's ground,
 roads, paths, driveways, manholes and house models without replacing their materials.

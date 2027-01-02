@@ -14,9 +14,9 @@ public sealed class GameWeatherState : Component
 	private const int WispCount = 16;
 	private const int SampleRate = 22050;
 	private readonly List<LineRenderer> _rain = new();
-	private readonly List<Vector3> _rainOffsets = new();
+	private readonly List<GameRainMotion> _rainMotion = new();
 	private readonly List<LineRenderer> _snowflakes = new();
-	private readonly List<Vector3> _snowOffsets = new();
+	private readonly List<GameSnowMotion> _snowMotion = new();
 	private GameWeatherSurface _surface;
 	private readonly List<LineRenderer> _wisps = new();
 	private GameObject _visualRoot;
@@ -105,7 +105,8 @@ public sealed class GameWeatherState : Component
 					y: Sample(index: index, salt: 2) * 900f,
 					z: Sample(index: index, salt: 3) * 240f
 				);
-				_rainOffsets.Add(offset);
+				var motion = new GameRainMotion(offset: offset);
+				_rainMotion.Add(motion);
 			}
 		}
 
@@ -120,7 +121,8 @@ public sealed class GameWeatherState : Component
 					y: Sample(index: index, salt: 5) * 1400f,
 					z: Sample(index: index, salt: 6) * 500f
 				);
-				_snowOffsets.Add(offset);
+				var motion = new GameSnowMotion(offset: offset, index: index);
+				_snowMotion.Add(motion);
 			}
 		}
 
@@ -178,18 +180,13 @@ public sealed class GameWeatherState : Component
 		for (var index = 0; index < _rain.Count; index++)
 		{
 			var line = _rain[index];
+			var motion = _rainMotion[index];
+			var position = motion.PositionAt(age: age, emissionCenter: center);
 			line.Enabled = index < RainCount * strength;
 			if (!line.Enabled)
 			{
 				continue;
 			}
-			var offset = _rainOffsets[index];
-			var fall = (age * 720f + offset.z) % 240f;
-			var position = center + new Vector3(
-				x: ((offset.x + age * drift.x) % 900f) - 450f,
-				y: ((offset.y + age * drift.y) % 900f) - 450f,
-				z: 260f - fall
-			);
 			var tail = Vector3.Up * (12f + strength * 20f) - drift * 0.08f;
 			line.VectorPoints[0] = position;
 			line.VectorPoints[1] = position + tail * 0.5f;
@@ -198,29 +195,24 @@ public sealed class GameWeatherState : Component
 				r: 0.65f,
 				g: 0.8f,
 				b: 0.95f,
-				a: 0.3f + strength * 0.35f
+				a: (0.3f + strength * 0.35f) * motion.Opacity
 			);
 		}
 
 		for (var index = 0; index < _snowflakes.Count; index++)
 		{
 			var line = _snowflakes[index];
+			var motion = _snowMotion[index];
+			var position = motion.PositionAt(age: age, emissionCenter: center);
 			line.Enabled = index < SnowCount * strength;
 			if (!line.Enabled)
 			{
 				continue;
 			}
-			var offset = _snowOffsets[index];
-			var phase = age * (0.7f + index % 4 * 0.15f) + index;
-			var position = center + new Vector3(
-				x: ((offset.x + age * 28f) % 1400f) - 700f + MathF.Sin(phase) * 18f,
-				y: ((offset.y + age * 12f) % 1400f) - 700f + MathF.Cos(phase * 0.8f) * 14f,
-				z: 520f - (age * 65f + offset.z) % 500f
-			);
 			line.VectorPoints[0] = position;
 			line.VectorPoints[1] = position + Vector3.Up * 1.2f;
 			line.VectorPoints[2] = position + Vector3.Up * 2.4f;
-			line.Color = Color.White.WithAlpha(0.45f + strength * 0.45f);
+			line.Color = Color.White.WithAlpha((0.45f + strength * 0.45f) * motion.Opacity);
 		}
 
 		for (var index = 0; index < _wisps.Count; index++)
@@ -290,9 +282,9 @@ public sealed class GameWeatherState : Component
 			_visualRoot.Destroy();
 		}
 		_rain.Clear();
-		_rainOffsets.Clear();
+		_rainMotion.Clear();
 		_snowflakes.Clear();
-		_snowOffsets.Clear();
+		_snowMotion.Clear();
 		_surface = null;
 		_wisps.Clear();
 		_sound?.Stop();
