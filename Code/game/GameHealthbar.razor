@@ -15,6 +15,12 @@
 				<div class="fill" style="width: @(Percent(HealthFraction));"></div>
 				<div class="value">@(HealthText(Health)) / @(HealthText(MaxHealth))</div>
 			</div>
+			@if (Kind == "sentry" && LifetimeFraction is > 0f and <= 1f)
+			{
+				<div class="lifetime">
+					<div class="lifetime-fill" style="width: @(Percent(LifetimeFraction.Value));"></div>
+				</div>
+			}
 			<div class="target-armor">Armor: @Armor</div>
 		</div>
 	}
@@ -28,6 +34,7 @@
 	[Parameter] public int Armor { get; set; }
 	[Parameter] public string Label { get; set; }
 	[Parameter] public string Kind { get; set; } = "player";
+	[Parameter] public float? LifetimeFraction { get; set; }
 
 	private bool HasHealth => GameTargetHealthbarRules.TryGetHealthFraction(
 		health: Health,
@@ -68,7 +75,8 @@
 			value3: MaxHealth,
 			value4: Armor,
 			value5: Label,
-			value6: Kind
+			value6: Kind,
+			value7: LifetimeFraction
 		);
 	}
 }
