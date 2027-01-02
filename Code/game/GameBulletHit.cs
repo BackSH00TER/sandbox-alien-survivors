@@ -29,6 +29,7 @@ internal static class GameBulletHit
 		var enemy = target as GameEnemy;
 		// Capture visibility and the hit hierarchy before a lethal hit creates a corpse.
 		var splashTargets = enemy.IsValid() && splashDamage > 0f ? FindSplashTargets(enemy) : null;
+		var splashPosition = target.WorldPosition;
 		if (enemy.IsValid())
 		{
 			enemy.SetAggroTarget(shooter);
@@ -61,6 +62,7 @@ internal static class GameBulletHit
 
 		if (splashTargets != null)
 		{
+			shooter.PlaySplash(splashPosition);
 			ApplySplash(
 				shooter: shooter,
 				targets: splashTargets,

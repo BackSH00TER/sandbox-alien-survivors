@@ -42,6 +42,8 @@ var tests = new (string Name, Action Run)[]
 	("upgrade card numbers match gameplay", ModifierStatPreviewTests.ValuesMatchGameplay),
 	("new modifier progression, caps and prerequisites", ShotModifierTests.Progression),
 	("bullet procs capture independent immutable settings", ShotModifierTests.Bullets),
+	("splash damage remains a captured fraction through upgrades and the cap", ShotModifierTests.SplashDamage),
+	("splash dispatch is host-only once per impact with independent visible cleanup", ProjectileCollisionTests.SplashDispatch),
 	("bonus bullets widen the fan up to a limit", ShotModifierTests.BulletFan),
 	("bonus volleys roll once per trigger and cap their chance", ShotModifierTests.Volleys),
 	("cursor aim finds the bullet plane", PlayerAimTests.Points),

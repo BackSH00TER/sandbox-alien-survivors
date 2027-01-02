@@ -195,7 +195,7 @@ rarity weights or modifier eligibility.
 | Regeneration | +2 health/second while alive and the round is in progress |
 | Armor Salvager | +50% base armor pickup amount, rounded up |
 | Splash Rounds | +50 percentage points splash chance per bullet; capped at 2 picks |
-| Bigger Splash | Requires Splash Rounds; +50 percentage points splash damage |
+| Bigger Splash | Requires Splash Rounds; +12.5 percentage points of bullet damage as splash, capped at 4 picks (75%) |
 | Piercing Rounds | +25 percentage points piercing chance per bullet; capped at 4 picks |
 | Deep Penetration | Requires Piercing Rounds; +1 additional pierced enemy |
 | Slowing Rounds | One-time unlock; direct hits slow movement by 50% for 2 seconds |
@@ -233,13 +233,32 @@ picks they have. A pickup only fills what is missing, and players at the cap lea
 armor for teammates. The first Armor Salvager pick turns a 5-armor pickup into 8.
 
 Splash and piercing each roll once independently when a bullet spawns and capture
-their settings for its lifetime. Splash deals 100% of that bullet's damage by
+their settings for its lifetime. Splash deals 25% of that bullet's damage by
 default to **other enemies** within 120 units of each direct enemy hit, using
 Explosive damage and respecting walls. It does not trigger effects, slowing,
 additional splash, or additional bullets. Heavy Rounds and Power Shots
 increase bullet damage and therefore splash damage, not fire/shock effect damage.
 
-Splash has no area marker; damage numbers and hit flashes show which enemies it hit.
+Each accepted direct enemy impact with splash produces one brief expanding blue
+ring and light flash at the captured impact position, matching player blast colors.
+The host broadcasts this cosmetic event once; clients do not also predict it.
+It survives a lethal direct hit, appears even with no secondary victims, expires
+after 0.4 seconds, and clears on round end or scene teardown. Late joiners do not
+replay past splashes. This visual does not apply damage.
+
+The former 100% default and additive upgrades were not fractional tuning. The
+conservative default is now 25%; Bigger Splash retains its 50% **base splash**
+increase per pick (12.5 percentage points of bullet damage), capped at 75% so
+secondary hits stay below the source hit. Critical and power-shot multipliers
+are already included in the source bullet damage, not rolled again per victim.
+
+`Tests/Native/SplashChecks.cs` exercises real host upgrade selection, a spawned
+weapon projectile, measured secondary health loss, explosive armor overflow,
+native wall traces, radius boundaries, lethal and solo impacts, and visible
+effect expiration in an isolated playing `game` scene. The deterministic
+runner's `--filter splash` checks captured fractions, upgrades and dispatch
+contracts. Remote-client and late-join playback require a separate multiplayer
+session; a local host run does not verify those endpoints.
 
 A successful piercing bullet can initially hit two enemies (one additional
 target); each Deep Penetration pick adds another. It retains full bullet damage
