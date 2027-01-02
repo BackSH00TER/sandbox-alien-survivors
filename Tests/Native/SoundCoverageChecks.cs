@@ -69,7 +69,8 @@ try
 			groundPosition: position,
 			rifle: rifle,
 			shotgun: shotgun,
-			kind: kind
+			kind: kind,
+			deliveryHeight: 0f
 		);
 		Check(crate.IsValid(), $"Production {kind} crate must spawn.");
 		created.Add(crate.GameObject);

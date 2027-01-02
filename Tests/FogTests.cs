@@ -52,6 +52,34 @@ internal static class FogTests
 		}
 	}
 
+	internal static void Overcast()
+	{
+		foreach (var age in new[] { -1f, 0f, 60f, 61f })
+		{
+			Check(GameOvercastClouds.ShadowStrengthAt(age) == 0f, "Outside its lifetime overcast must leave lighting unmodified.");
+		}
+		var fadeIn = GameOvercastClouds.ShadowStrengthAt(10f);
+		var plateau = GameOvercastClouds.ShadowStrengthAt(30f);
+		var lateJoinFadeOut = GameOvercastClouds.ShadowStrengthAt(50f);
+		Check(fadeIn > 0f && fadeIn < plateau && fadeIn == lateJoinFadeOut && plateau <= 0.6f,
+			"Replicated ages must produce gentle symmetric transitions, including joins during fade-out.");
+
+		var pixels = GameOvercastClouds.CreatePixels();
+		var shades = pixels.Where((_, index) => index % 4 == 0).Select(value => (int)value).ToArray();
+		Check(shades.Max() - shades.Min() >= 150, "The projected cloud texture must have visible spatial contrast, not uniform dimming.");
+		var size = GameOvercastClouds.TextureSize;
+		for (var row = 0; row < size; row++)
+		{
+			for (var column = 0; column < size; column++)
+			{
+				var index = row * size + column;
+				var next = row * size + (column + 1) % size;
+				Check(Math.Abs(shades[index] - shades[next]) <= 20, "Cloud projection must stay smooth across the tiling seam and between texels.");
+			}
+		}
+		Check(pixels.SequenceEqual(GameOvercastClouds.CreatePixels()), "Every peer must build identical cloud transmission from replicated state.");
+	}
+
 	internal static void Replication()
 	{
 		var scenePath = Path.Combine(

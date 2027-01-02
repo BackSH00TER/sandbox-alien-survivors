@@ -3,6 +3,7 @@ using Sandbox;
 public abstract class GameEntity : Component
 {
 	internal const string PlayerCollisionTag = "alien_survivors_player";
+	internal const string SurvivorCollisionTag = "alien_survivors_survivor";
 	internal const string EnemyCollisionTag = "alien_survivors_enemy";
 	internal const string EnemyRagdollCollisionTag = "alien_survivors_enemy_ragdoll";
 

@@ -9,7 +9,12 @@ public enum GameEventKind
 	Dropship = 1,
 	WeaponAirdrop = 2,
 	Boss = 3,
-	ThickFog = 4
+	ThickFog = 4,
+	Rain = 5,
+	Wind = 6,
+	Snow = 7,
+	Overcast = 8,
+	RescueSurvivor = 9
 }
 
 public enum GameEventCategory
@@ -96,6 +101,55 @@ public static class GameEventCatalog
 			Rarity = GameRarity.Common,
 			ArrivalMoment = "Thick fog rolled in",
 			TryStart = world => world.TryStartEvent(GameEventKind.ThickFog)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Rain,
+			IsWeather = true,
+			Label = "Rain",
+			Icon = "rainy",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Rain rolled in",
+			TryStart = world => world.TryStartEvent(GameEventKind.Rain)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Wind,
+			IsWeather = true,
+			Label = "Wind",
+			Icon = "air",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Wind picked up",
+			TryStart = world => world.TryStartEvent(GameEventKind.Wind)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Snow,
+			IsWeather = true,
+			Label = "Snow",
+			Icon = "ac_unit",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Snow began falling",
+			TryStart = world => world.TryStartEvent(GameEventKind.Snow)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.Overcast,
+			IsWeather = true,
+			Label = "Overcast",
+			Icon = "cloud",
+			Rarity = GameRarity.Common,
+			ArrivalMoment = "Clouds rolled in",
+			TryStart = world => world.TryStartEvent(GameEventKind.Overcast)
+		},
+		new GameEventDefinition
+		{
+			Id = GameEventKind.RescueSurvivor,
+			Label = "Rescue survivor",
+			Icon = "person_add",
+			Rarity = GameRarity.Rare,
+			ArrivalMoment = "Survivor needs rescue",
+			TryStart = world => world.TryStartEvent(GameEventKind.RescueSurvivor)
 		}
 	});
 

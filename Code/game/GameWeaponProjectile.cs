@@ -71,6 +71,30 @@ public sealed class GameWeaponProjectile : Component
 		);
 	}
 
+	public static void SpawnCompanion(
+		GameSurvivor shooter,
+		GameWeaponDefinition weapon,
+		Vector3 position,
+		Vector3 direction
+	)
+	{
+		if (!Networking.IsHost || !shooter.IsValid() || !shooter.IsRecruited || shooter.IsDead)
+		{
+			Log.Error("Companion shots require a living recruited survivor on the host.");
+			return;
+		}
+
+		SpawnAlly(
+			shooter: shooter,
+			position: position,
+			direction: direction,
+			damage: weapon.Damage,
+			speed: weapon.ProjectileSpeed,
+			radius: weapon.ProjectileRadius,
+			range: weapon.Range
+		);
+	}
+
 	public static void SpawnAlly(
 		GameEntity shooter,
 		Vector3 position,
@@ -333,6 +357,7 @@ public sealed class GameWeaponProjectile : Component
 		{
 			// Enemy movement bodies are far slimmer than their models, so player shots also test the enemy hitboxes.
 			trace = trace.WithoutTags(GameEntity.PlayerCollisionTag).UseHitboxes();
+			trace = trace.WithoutTags(GameEntity.SurvivorCollisionTag);
 		}
 
 		return trace;

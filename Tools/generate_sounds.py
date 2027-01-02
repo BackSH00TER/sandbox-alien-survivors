@@ -98,6 +98,18 @@ def gunshot(rng, seconds, bright, body, decay):
     )
 
 
+def crate_air_whoosh():
+    seconds = 5.0
+    samples = noise(random.Random(174), seconds, 0.0, 1800, 1800, 280)
+    for i, value in enumerate(samples):
+        t = i / RATE
+        airflow = 0.92 + 0.045 * math.sin(2 * math.pi * 0.22 * t)
+        airflow += 0.035 * math.sin(2 * math.pi * 0.61 * t)
+        ramp = min(1.0, t / 0.15, (seconds - t) / 0.15)
+        samples[i] = value * airflow * ramp
+    return samples
+
+
 def build(rng):
     """Returns name -> (samples, volume, pitch range, is 2D)."""
     vary = "0.92 1.08"
@@ -178,6 +190,7 @@ def build(rng):
             (tone(1.0, 700, 2600, 1.2, "saw", 0.08, 28), 0.35, 0.04),
             (noise(grenade_rng, 0.9, 1.5, 7000, 9000, 2500), 0.35, 0.04),
         ), 0.40, "0.97 1.03", False),
+        "crate_fall": (crate_air_whoosh(), 0.10, "1", False),
     }
 
 

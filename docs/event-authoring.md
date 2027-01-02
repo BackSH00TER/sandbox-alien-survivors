@@ -81,15 +81,17 @@ more events; it does not add another guaranteed event or increase that rarity's
 weight. `None` is an explicit Common quiet outcome, not a failed spawn.
 Unpopulated rarities are excluded and their weights redistribute across populated
 rarities. With the current defaults, Uncommon contains weapon airdrops with a
-30% chance per opportunity; Rare contains enemy dropships at 12.5%.
+30% chance per opportunity; Rare splits its 12.5% equally between enemy dropships
+and survivor rescues (6.25% each).
 Common is now entirely quiet (57.5%); weather no longer consumes gameplay draws.
-The weapon airdrop (30%) and dropship (12.5%) probabilities, gameplay cadence,
-and boss reservation remain unchanged. Weapon airdrops use a separate rarity
+The combined Rare weight, gameplay cadence and boss reservation remain unchanged.
+Weapon airdrops use a separate rarity
 bucket so increasing their chance does not also increase enemy dropships.
 
 The host runs another `GameEventSchedule(category: GameEventCategory.Weather)`
 using `DefaultWeatherSlots`. It has its own 90-180 second cadence and Common
-pool: quiet or thick fog, equally likely. `None` is the only shared outcome;
+pool: quiet, thick fog, rain, wind, snow and overcast, equally likely at one sixth each.
+`None` is the only shared outcome;
 weather cannot select gameplay events and gameplay cannot select weather.
 Adding Common weather divides only the weather pool, not gameplay probabilities.
 Both schedules publish to the existing replicated timeline and record successful
@@ -176,6 +178,41 @@ geometry; the native fog itself remains scene-authored. Missing/disabled height
 fog and invalid opacity settings are reported explicitly and fail through the
 shared retry path.
 
+### Overcast and moving cloud shadows
+
+[GameOvercast](../Code/game/events/GameOvercast.cs) uses the same weather capacity
+and dispatcher, with stable ID 8 (rain, wind and snow use IDs 5-7).
+It network-spawns [GameOvercastState](../Code/game/events/GameOvercastState.cs)
+with `AlwaysTransmit`; the state itself builds a local native `LightModulator`
+on every peer, including late joins. No scene controller reference is required.
+Its infinite horizontal plane filters directional light reaching the map with
+the engine's `CloudShadows` shader effect and a small seamless transmission texture.
+The texture is generated once per occurrence, not uploaded every frame. This is
+spatially varying light on receivers, not a sky-only effect or global brightness change.
+
+The replicated age drives both the shader's cloud-time offset (with its camera
+clock speed frozen) and the shared 60-second weather envelope: 20 seconds in,
+20 at peak, 20 out. Maximum modulation strength is 0.55 to preserve readability;
+indirect light and lights below the plane remain unchanged. An active directional
+light is required; missing lighting and failed network spawns fail explicitly.
+Expiry, round end, state/controller disable and destruction remove the local
+plane and dispose its texture. Restarting creates fresh state/presentation.
+
+Overcast never writes sun rotation, intensity, color, sky tint or fog opacity.
+Day/night remains the sole baseline writer; native cloud transmission composes
+with its current light, and removing the plane reveals the current baseline
+without restoring stale captured day values. There are no weather damage,
+physics, wind forces or gameplay modifiers.
+
+The focused `--filter weather` checks cover acquisition, unchanged gameplay
+draws, spatial texture contrast/seams and fade boundaries. In an isolated host
+playing the game scene renamed to `Trello172 Overcast`, run
+[OvercastChecks](../Tests/Native/OvercastChecks.cs) through `run_csharp` for actual
+dispatcher, overlap, shader-state, expiry, disable/re-enable and round-end checks.
+The fixture freezes day/night so its deliberate baseline-change assertions isolate weather.
+This native script does not substitute for rendered ground-shadow inspection
+or a two-peer late-join test.
+
 Run the scheduling regressions with `--filter event` and `--filter weather`.
 Run the focused fog regressions with
 `dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory=<engine> -- --filter fog`.
@@ -195,6 +232,89 @@ It checks an on-time scheduled delivery while weather retries, natural delivery
 expiry, reciprocal weather expiry, direct starts, pre-separation hotload, and
 round-end cleanup using production components. This is not a multiplayer
 transport or late-join test.
+
+### Ambient rain, wind and snow
+
+[GameWeather](../Code/game/events/GameWeather.cs) registers rain, wind and snow through
+the existing scheduler/action registry, without manager branches or physics
+changes. The host spawns one always-transmitted
+[GameWeatherState](../Code/game/events/GameWeatherState.cs) child containing kind,
+active state and event age. At most one weather event may be active, including
+native thick fog; weather rejects overlap in either direction. Rain, wind and
+snow last 90 seconds; thick fog retains its existing 60-second lifecycle.
+
+Catalog definitions expose `IsWeather` (true only for fog, rain, wind and snow).
+Rain/wind/snow actions implement `IGameWeatherAction.IsWeatherActive` by reading
+the controller's active child, matching kind and unexpired clock. The manager's
+independent weather schedule and shared capacity guard consume this interface;
+rain, wind and snow do not change gameplay timing or add event-specific manager branches.
+
+[GameWeatherEnvelope](../Code/game/events/GameWeatherEnvelope.cs) controls
+10-second entry/exit fades and a repeating sprinkle/downpour or wind-gust cycle.
+Each peer builds at most 256 rain streaks and 16 wind wisps using native
+`LineRenderer`s, plus at most 32 ground-traced, non-colliding puddle overlays for rain.
+Puddles grow over the first 40 seconds and dry over the final 15 seconds.
+At full wetness their width and height range from 128 to 256 world units.
+The 64-unit base footprint is multiplied by the growth scale in world units.
+Local native plane renderers and an alpha-masked shader keep the wet patches
+bounded and reversible without changing the receiving map materials or baking impacts.
+The bounded presentation region follows the camera's ground focus, refreshing
+puddle traces only when that focus moves more than 650 units.
+Their procedural alpha mask renders dark, shallow cosmetic wet patches;
+these are cosmetic overlays, not simulated water or changes to the map materials.
+No player, alien or crate is moved, damaged or retuned.
+
+Rain also adds a reversible wet sheen across exposed ground, roads, paths,
+driveways and rooftops using [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs)
+and the [wet shader](../Assets/shaders/weather_wet.shader). The same accumulated
+wetness clock controls the sheen and puddles: buildup takes 40 seconds and drying
+occupies the final 15 seconds. A translucent, low-roughness PBR pass darkens the
+ground slightly while leaving its original textures visible and adding light/
+environment highlights. This is not planar reflection or simulated water.
+Sheltered lower surfaces and vertical walls are excluded using the same bounded
+sky-exposure map as snow. Original materials are not modified; cleanup restores
+the dry map by removing the local overlays.
+
+For the staged single-host wetness regression, rename only an initialized,
+isolated runtime scene to `Trello165 Weather Surfaces` and execute
+[WeatherSurfaceChecks](../Tests/Native/WeatherSurfaceChecks.cs) with `run_csharp`.
+It checks partial/full/drying wetness, preserved puddles, no added collision,
+rain expiry, snow restart, round-end cleanup and unchanged original materials.
+Stop play afterward without saving. Inspect matching dry/wet camera captures
+separately; reflective highlights vary with the actual light and viewing angle.
+
+Audio uses a local `SoundStream` with synthesized filtered noise (rain hiss or
+wind rush), whose volume follows the same event-age strength. It requires no
+third-party recordings. Visuals are local, unsaved and bounded; they are removed
+and the audio stream closed on expiry, round end, component disable or removal.
+Late joins derive current strength, puddle size and snow coverage from the replicated clock.
+
+Snow adds at most 192 slow, drifting flakes and a quieter wind sound.
+[GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs) adds a reversible
+[snow shader](../Assets/shaders/weather_snow.shader) pass to this map's ground,
+roads, paths, driveways, manholes and house models without replacing their materials.
+World-space granular patches grow over 60 seconds and melt over the final 20 seconds.
+Only upward-facing surfaces at the sky-exposed rendered height receive coating;
+vertical walls, undersides and sheltered lower surfaces are excluded. A 64-by-64
+height texture covers a 2,048-unit region around camera focus, built from the
+actual static model triangles (not simplified physics boxes), with at most 1,024
+triangles rasterized per frame and refreshed only after substantial camera movement.
+Exposure is approximate at 32-unit resolution, so edges and small overhangs are
+not exact. Other maps must explicitly add their static model paths to the selection.
+The coating uses local, non-colliding copies of the selected static model meshes
+with a depth-tested translucent shader; original materials and renderer passes
+are never modified. Snow does not create raised geometry, drifts, footprints,
+slippery surfaces or collision changes. Cleanup removes the overlays and releases
+the exposure texture.
+
+Run the test executable with `--filter weather`, `--filter event` and
+`--filter fog` separately (the runner accepts one name substring).
+These tests cover event distribution, presentation envelopes and source lifecycle/
+replication contracts, not actual multiplayer transport. In-game verification
+must check rain motion, visible puddles, wind wisps/audio, snow on exposed ground
+and roofs, sheltered-surface exclusion, late join, expiry and
+round/controller teardown. Report missing visual or multiplayer validation
+explicitly rather than treating a successful build as rendered evidence.
 
 Record lifecycle moments, such as landing or destruction, through
 `GameManager.RecordRoundMoment` on the host when they happen. Stop event activity
@@ -220,6 +340,103 @@ The catalog's definitions and derived indexes are marked `SkipHotload` so
 s&box rebuilds them together when event IDs or metadata change. Keep that
 attribute on all three static caches; retaining an old index can make a newly
 added event fail lookup even after starting a new round.
+
+## Survivor rescue defaults
+
+Rescue uses event ID **9**, appended after the published rain (**5**), wind
+(**6**), snow (**7**) and overcast (**8**) IDs. Keep published IDs stable when adding new events
+so replicated weather and scheduled-event snapshots retain their meaning.
+
+[GameRescueSurvivorEvent](../Code/game/events/GameRescueSurvivorEvent.cs) adds one
+stranded armed human per successful Rare event. It reuses clear-ground crate
+placement and requires a complete navmesh path to a living player. Missing
+resources, navmesh, or placement fail through the existing scheduler retry.
+There is no helicopter set piece, new asset, mandatory guard wave, or extra clock.
+The existing horde supplies the surrounding danger.
+
+The green objective marker leads to the survivor. Within 96 units and with clear
+line of sight, press the bound **Use** key to recruit them. Rescue takes priority
+over weapon pickup when both are available; the shared prompt shows that action.
+The same action supports controller input and its glyph; keyboard prompts retain
+the keyboard binding when a controller is connected.
+The host validates the requesting player's ownership through the player RPC,
+round state, distance, sight line, life state, and unclaimed survivor. The first
+valid claim wins; repeated or competing requests cannot recruit it again.
+The companion itself is the reward, with no rescue XP, item drop, or player
+modifier grant. Death and teardown never grant a reward.
+Unclaimed survivors are visibly downed using the authored human model's resting
+death pose, with their weapon hidden. This is a protected rescue state, not a
+zero-health death: helping them up restores normal locomotion and weapon visuals
+without changing their configured starting health.
+
+Configure an optional `GameRescueSurvivorEvent` component on the manager object:
+`CanDie` defaults to **true**, and `SurvivorHealth` defaults to **100**. The
+registry preserves inspector overrides and copies them onto each new survivor.
+Waiting/unclaimed survivors are protected regardless of `CanDie`. Mortal
+recruited companions can be targeted by enemy melee and ranged attacks and
+damaged by enemy death explosions. At zero health they are removed, record
+"Companion lost", and cannot be revived. Set `CanDie = false` for an invulnerable
+formation. Player/companion bullets never damage other survivors or players;
+companions target only `GameEnemy`, not crates or dropships. Existing player
+projectile and enemy-projectile targeting otherwise remain unchanged.
+Player grenades also spare survivors while retaining their enemy, crate, and
+dropship targets. Enemy blasts can damage mortal recruited companions;
+companion-origin blasts affect enemies only.
+Survivors use the shared enemy-target eligibility and allied collision tag used
+by sentries. Their typed firing guard still requires recruitment, but shared
+allied shooting does not require mortality, so immortal companions keep firing.
+Shared target selection explicitly uses horizontal weapon range for survivors;
+sentry range remains three-dimensional.
+Mortal recruited survivors display green **SURVIVOR** health bars using their
+actual health and maximum health; protected or invulnerable survivors do not.
+Health pickups heal the collecting player and each living survivor recruited to
+that player's Steam ID, applying the collector's pickup multiplier and each
+recipient's own health cap. A full-health player can collect a medkit for injured
+survivors, but other players' survivors, unclaimed survivors and dead survivors
+are excluded. Passive player regeneration is unchanged. Pickup text includes
+health restored to survivors, and recipient discovery is cached at 4 Hz and
+invalidated immediately on recruitment.
+
+Each survivor independently receives a uniformly random stock pistol, rifle,
+or shotgun at spawn and retains it. Stock weapon cadence, damage, fan, projectile,
+model, sound, and shared human locomotion/recoil are reused, without player
+modifiers, weapon gifting, matching the leader's weapon, or copying enemy AI.
+Companion damage uses the companion as attacker rather than inflating the
+leader's existing personal damage/kill counters. Enemies killed by companions
+still use their normal death/XP behavior.
+
+Multiple rescues add distinct formation slots in six-person rings around the
+rescuer. Destinations translate with player movement, not cursor aim. Companions
+follow navmesh paths, move at least 180 units/second (or 120% of the leader's
+walk speed), and fire at visible enemies in weapon range without pursuing them
+away from the formation. Target selection and destination/path refresh run at
+4 Hz per companion; there is no new per-frame scene/target scan. Interaction
+searches are on **Use**, the prompt refreshes its search at 5 Hz, and the survivor
+marker list at 4 Hz. Dynamic collision and blocked paths can delay following;
+there is no teleport-through-walls catch-up.
+
+The host retains network ownership with fixed transfer policy, while the
+rescuer's replicated Steam ID/reference identifies the gameplay leader. Survivor
+objects pass to a new host, which rebuilds local navigation and reacquires a
+rejoining player by Steam ID. While a leader is missing the companion stops
+following/firing for up to the existing round's 15-second rejoin grace. If that
+expires, or the leader dies, it becomes a protected, recruitable survivor again;
+no automatic teammate assignment or duplicate reward occurs. Round end removes
+all active survivors and scene changes remove their network objects and local
+visuals/navigation. Disabling the component stops its navigation and wish
+velocity. Client joins read the current weapon, health, mortality, and leader
+state rather than replaying a rescue broadcast.
+The recap labels the total **Survivors rescued**, with a person icon for rescue
+moments and a person-off icon for losses. Each survivor records its first rescue
+only, so rescuing it again after a leader is lost does not inflate the total.
+
+Automated managed tests cover shared scheduling/Rare boundaries, repeated rescue
+opportunities, formation geometry, and projectile source contracts. They do not
+simulate engine networking or physics. Native acceptance should exercise **Use**
+inside/outside range and through a wall, competing/duplicate claims, at least
+two recruits, pathing while moving, enemy-only fire, mortal versus immortal
+damage, leader death/disconnect/rejoin and host handoff, late join, round end, and
+scene teardown. Keep runtime evidence and any unexercised cases explicit in the PR.
 
 ## 5. Validate
 

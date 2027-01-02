@@ -3,6 +3,8 @@ using Sandbox;
 public sealed class GamePlayerHeldWeaponModel : Component
 {
 	private GamePlayer _player;
+	private GameEntity _entity;
+	private IGameArmedPawn _pawn;
 	private GameWeaponDefinition _weapon;
 	private GameObject _model;
 	private ModelRenderer _authoredRenderer;
@@ -16,6 +18,8 @@ public sealed class GamePlayerHeldWeaponModel : Component
 	protected override void OnStart()
 	{
 		_player = GetComponent<GamePlayer>();
+		_entity = GetComponent<GameEntity>();
+		_pawn = _entity as IGameArmedPawn;
 	}
 
 	protected override void OnPreRender()
@@ -79,14 +83,14 @@ public sealed class GamePlayerHeldWeaponModel : Component
 
 	private bool UpdateModel()
 	{
-		if (!_player.IsValid() || !_player.Controller.Renderer.IsValid())
+		if (!_entity.IsValid() || _pawn == null || !_pawn.Controller.Renderer.IsValid())
 		{
 			return false;
 		}
 
-		if (_weapon != _player.EquippedWeapon)
+		if (_weapon != _pawn.EquippedWeapon)
 		{
-			_weapon = _player.EquippedWeapon;
+			_weapon = _pawn.EquippedWeapon;
 			if (_model.IsValid())
 			{
 				_model.Destroy();
@@ -105,13 +109,13 @@ public sealed class GamePlayerHeldWeaponModel : Component
 			return false;
 		}
 
-		if (_player.IsDead)
+		if (_pawn.IsDead || _entity is GameSurvivor { IsDowned: true })
 		{
 			_model.Enabled = false;
 			return false;
 		}
 
-		var locomotion = _player.GetComponent<CharacterLocomotion>();
+		var locomotion = _entity.GetComponent<CharacterLocomotion>();
 		if (!locomotion.IsValid())
 		{
 			Log.Error("Held weapons require character locomotion for upper-body aiming.");

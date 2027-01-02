@@ -1,6 +1,9 @@
 # Sound coverage and resources
 
 Audit baseline: main `925363b5060e295f31969ee94767f18f04ef038d`.
+Integration base: main `8e38dc8c3707d07118fc6153963dc1ab259fe26b`.
+The integration includes PR99 weather and PR113 softer crate airflow; historical
+baseline and original PR112 recording evidence below remain distinguished.
 “Inspected” means source wiring and actual local WAV files were checked, **not**
 heard in a native game or confirmed over the network. Paths below are relative
 to `Assets`; `.sound` events reference compiled `.vsnd` resources derived from
@@ -10,7 +13,7 @@ the matching local `.wav`, not missing downloadable recordings.
 
 | Scenario | Baseline / change | Event -> actual source | Playback evidence |
 | --- | --- | --- | --- |
-| Weapon crate descent/landing | Missing at baseline; now merged into main exclusively through Trello174/[PR112](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/112), merge `8bb2870`. No duplicate added here. | `CrateFall`: `sounds/crate_fall.sound` -> `grenade_throw.wav`, volume 0.22 / pitch 0.7; `CrateLand`: `sounds/crate_land.sound` -> `grenade_bounce.wav`, volume 0.7 / pitch 0.55. Both original project synthesis. | Owner reports eight sequential non-overlapping fall handles, one landing handle, cleanup/restart and near/far mixer checks. Published native clip contains genuine gameplay audio; its AAC track decoded locally. Remote-client/late-join testing remains unverified. |
+| Weapon crate descent/landing | Missing at baseline; PR112 delivery and PR113 softer airflow are merged into the integration base. No duplicate added here. | Current `CrateFall`: `sounds/crate_fall.sound` -> five-second `crate_fall.wav`, volume 0.1 / pitch 1; unchanged `CrateLand`: `sounds/crate_land.sound` -> `grenade_bounce.wav`, volume 0.7 / pitch 0.55. Original project synthesis. | Original PR112 recording independently decoded/measured below; PR113 sustained-handle/recording checks are owner-reported. Remote-client/late-join testing remains unverified. |
 | Weapon-aircraft approach | Aircraft remains silent; PR112's released real crate owns descent/landing cues, not another aircraft broadcast. | No aircraft approach event; a separate original engine cue remains a recommendation | Inspected ownership; no audible aircraft coverage claimed |
 | Supply/weapon crate nonlethal attack | Missing; now a short wooden impact. Shared `GameSupplyCrate` hook uses `!isKill`, with no kind filter. Lethal hits play break only. | `sounds/crate_hit.sound` -> `crate_hit.wav` (new original) | Native production Supply **and** Weapon spawns each verified one nonlethal impact / lethal break only; remote untested |
 | Crate break | Already covered; preserved | `sounds/crate_break.sound` -> `crate_break.wav` (original synthesis) | Host-only broadcast inspected; prior PR94 two-player trace reported delivery |
@@ -24,7 +27,7 @@ the matching local `.wav`, not missing downloadable recordings.
 | Enemy hits / kills | Already covered; directional hits and all killing health damage use existing blood RPC. Nonlethal damage-over-time stays quiet. | `sounds/enemy_hit.sound` -> `enemy_hit.wav`; `enemy_death.sound` -> `enemy_death.wav` (legacy slime recording) | Existing RPC is unreliable; loss remains possible. Prior PR94 two-player trace, not listening |
 | Explosive enemies / grenades / sentry destruction | Already covered at actual detonation, not each warning frame. Preserve intentional fuse silence. | `sounds/explosion.sound` -> `explosion.wav` | Synced `HasExploded` plus peer `_blastHeard` latch inspected; PR94 reported seven replicated blasts |
 | Dropship destruction | Already covered; preserved | `sounds/explosion.sound` -> `explosion.wav` | One guarded host broadcast inspected; no new multiplayer proof |
-| Weather | Missing on audited main; implemented in open, unmerged PR99/Trello165, which exclusively owns rain/wind/snow ambience. Do not duplicate its loops. Fog4 has no supplied loop. | Rain5 / Wind6 / Snow7: `GameWeatherState` original filtered-noise `SoundStream`, mono 22050Hz, not `.sound`/WAV resources; nonspatial maximum rain 0.3 / wind 0.2 / snow 0.07 times event strength | Prior native wind active/nonzero-volume check reported; fresh lifecycle checks did not independently assert audio handles. Silent recordings; no listening or actual multiplayer/late-join proof |
+| Weather | Missing at audit baseline; PR99/Trello165 rain/wind/snow ambience is merged into the integration base. Do not duplicate its loops. Fog4 has no supplied loop. | Rain5 / Wind6 / Snow7: `GameWeatherState` original filtered-noise `SoundStream`, mono 22050Hz, not `.sound`/WAV resources; nonspatial maximum rain 0.3 / wind 0.2 / snow 0.07 times event strength | Prior native wind active/nonzero-volume check reported; fresh lifecycle checks did not independently assert audio handles. Silent recordings; no listening or actual multiplayer/late-join proof |
 | Flaregun launch | Missing; now launch puff after successful host network spawn | `sounds/flare_launch.sound` -> `flare_launch.wav` (new original) | Host-only broadcast inspected |
 | Flare sizzling | Missing; now quiet spatial hiss follows flare and dims with its light | `sounds/flare_sizzle.sound` -> `flare_sizzle.wav` (new original, two seconds) | Native one-voice, disable/re-enable, destroy, expiry and injected round-state guard verified; actual remote/claim/round-reset playtests not performed. Not a seamless authored loop. |
 | Player hurt / death / revive | Already covered; preserved. Landed enemy punch intentionally substitutes punch impact for hurt. | `sounds/player_hurt.sound`, `player_death.sound`, `player_revive.sound` -> matching WAVs; `enemy_punch.sound` -> `enemy_punch.wav` (legacy punch recording) | Mixed host broadcast/synced-death paths inspected; PR94 trace covered hurt/revive |
@@ -35,6 +38,8 @@ the matching local `.wav`, not missing downloadable recordings.
 PR112's host owns delivery height/speed/clock and synchronized `IsLanded`.
 Each peer owns one positional falling handle at its rendered airborne position,
 repeating the finite whoosh only after it ends; this is not a gapless sample loop.
+PR113 now supplies a sustained five-second sample, so normal descent does not
+repeat the original short grenade-derived cue.
 Only a peer that observed descent plays the landing thud. Already-grounded late
 joins/direct grounded spawns do not replay it. Landing stops the falling sound
 and removes the parachute; disable, deletion and round end stop both handles.
@@ -57,7 +62,7 @@ were. This recording proves
 delivery audio, **not** this PR's new crate-hit/flare/modifier/gun effects or
 remote-client playback. Subjective listening is still not claimed.
 
-Separately, the user-approved refinement is published in open, unmerged
+The user-approved refinement is now merged through
 [PR113](https://github.com/BackSH00TER/sandbox-alien-survivors/pull/113), head
 `9558b8c0d9438e766700a9d10f228a2b2dcfe317`: `crate_fall.sound` -> original
 five-second `crate_fall.wav` airy whoosh, volume 0.1 / pitch 1, synthesized with
@@ -67,11 +72,12 @@ The owner reports build zero errors / 20 warnings, managed ten / native seven
 groups passed, culling/cleanup verified, and approved native audio attached with
 a static backdrop; browser H264 playback, full AAC decoding and published/local
 hash match verified. These are PR113 owner receipts, not independently repeated
-here or main proof. Remote/late-join remains unverified. Landing, hit/break hooks
+here. Its source is included in the integration base, but those tests were not
+rerun here. Remote/late-join remains unverified. Landing, hit/break hooks
 and aircraft behavior are unchanged.
 
 Weather provenance is pinned to PR99 head
-`fb5b8f51214980feb5474da6051a32afd752ce2b` (open, not main).
+`fb5b8f51214980feb5474da6051a32afd752ce2b` (now merged into the integration base).
 Its wetness follow-up changed no audio. `GameWeatherState.BuildVisuals` starts
 one local stream per visual root; `UpdateAudio` feeds quarter-second noise
 buffers, with faster rain hiss, slower wind rush and quiet wind-like snow.
@@ -138,6 +144,11 @@ crate spawns each played one nonlethal impact and lethal break only; flare updat
 disable/re-enable resumed correctly, destroy and expiry stopped the sound, and
 an isolated injected manager verified the round-state guard. These inspect
 native sound handles, not recorded output or subjective listening.
+After integration, the impact fixture explicitly requests `deliveryHeight: 0f`
+to isolate grounded damage from the separately tested delivery lifecycle.
+Integration validation passed all 198 managed tests and the game build (zero
+errors / 20 existing warnings), with scoped formatting and manual conflict
+review. Native playback checks were not rerun after this base update.
 
 For this PR's new effects, native listening, channel-budget/culling behavior, remote client delivery,
 actual UAV claim/round-reset playtests and a genuine audio recording remain

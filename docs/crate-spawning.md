@@ -5,11 +5,49 @@
 Surviving health-damaging attacks play a quiet spatial wooden impact; lethal
 attacks play only the existing break sound. Host-authoritative damage emits one
 broadcast, with the existing effect repeat limit. Weapon-crate descent and
-landing audio belong to the separate parachuting-crate work, not this change.
+landing audio use the merged parachute delivery described below, independently
+of the impact hook. Airborne crates cannot take health damage.
 Both kinds use the same `GameSupplyCrate.OnHealthDamaged` hook with `!isKill`
 and no Supply-only filter; the native fixture exercises actual Supply and Weapon
 spawns separately. No second weapon-crate damage implementation is needed.
 See [sound coverage and source/licensing audit](sound-effects.md).
+
+## Parachute delivery
+
+Initial and replacement supply crates now descend with a rendered cream/green
+canopy and suspension cords, using the approved supply-crate model. The host
+still reserves each existing slot and approved navigable ground point when
+spawning: delivery adds no crates, rerolls, pickup delay after breaking, or
+changes to map coverage, loot probabilities and replacement timing.
+
+Normal delivery starts 300 units above the crate's resting center and descends
+at 90 units/second. A static box sweep of the entire canopy/crate envelope
+shortens the flight beneath roofs and overhangs. Low ceilings that cannot fit
+the canopy leave the crate immediately grounded; they do not remove valid
+spawn areas or deliver through roofs. No rigidbody, bounce or airborne collider
+is added. The stationary network root reserves the ground position, while
+each peer moves only the local rendered crate and parachute from the host's
+synchronized clock. Only host-confirmed landing enables collision and damage;
+shooting/grenades cannot open the crate in flight.
+
+Weapon-event aircraft now release the real approved weapon crate at three
+seconds, through the same parachute path (normally two seconds of descent),
+rather than a placeholder box that becomes a different crate on landing.
+The aircraft's flight, departure and weapon-only loot remain unchanged.
+Existing weapon-crate HUD arrows still appear when the crate is ready to break.
+Debug spawns use normal delivery; direct callers can explicitly supply
+`deliveryHeight: 0f` for an already-grounded crate. No lobby delivery is added.
+
+The quiet falling cue uses an original five-second soft air sample at reduced
+volume, covering a normal descent without restarting. Unusually long custom
+deliveries replay it without overlapping handles. One lowered grenade-bounce
+thud marks landing on each peer that witnessed descent.
+Already-grounded late joins do not replay either cue. Landing, disabling,
+deletion and round end stop the falling sound and remove the non-networked
+parachute. Round restart recreates deliveries through the existing scene reset.
+The flight clock follows game time, including pauses. These reused samples
+are original project synthesis from `Tools/generate_sounds.py`, not external
+recordings or third-party assets.
 
 ## Replaced weapon pickups
 
@@ -160,7 +198,24 @@ observed rebuild. Other geometry changes require rebuilding navigation.
 
 ```powershell
 dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox installation>" -- --filter "crate coverage"
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox installation>" -- --filter "crate"
 ```
+
+The crate selector also covers steady descent without overshoot, exact shortened
+landing deadlines, negative peer-clock offsets, old deliveries and invalid speeds.
+For native delivery checks, create an empty editor scene named
+`Trello174 Crate Delivery`, start play as host, then run
+`Tests\Native\CrateDeliveryChecks.cs` through `run_csharp`. It uses the real
+production crate/aircraft spawn APIs, rendered approved models, static floor/roof
+colliders, normal damage and loot, and the real round-end state. It checks
+airborne readiness, landing, one sustained falling sound handle during normal descent,
+one landing-thud handle, geometry/audio cleanup, aircraft cargo uniqueness,
+already-grounded audio suppression and fresh deliveries after cleanup.
+Its test objects are removed in `finally`.
+
+These are staged native host checks, not remote-client or late-join verification.
+Sound-handle checks confirm live engine playback state; a silent native recording
+is visual evidence only and does not prove captured audible output.
 
 Six managed regressions verify the merged scene enables navigation, includes a
 nonempty bake and retains house/backyard blockers. They cover the scene-sized wall/floor envelope and density,
