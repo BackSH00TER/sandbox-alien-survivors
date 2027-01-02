@@ -1,9 +1,9 @@
 # Sentry remaining life
 
 The sentry expires when its host-synchronized `Age` reaches `LifetimeSeconds`
-(30 seconds by default). It has no ammo pool. The small gold **TIME** bar below
-the turret shows remaining seconds and the remaining fraction of that same
-lifetime, independently of the existing blue health bar above it.
+(30 seconds by default). It has no ammo pool. A thin gold sliding bar directly
+underneath the existing blue health bar shows the remaining fraction of that
+same lifetime. It has no label or numeric countdown.
 
 Both age and configured lifetime are replicated from the host, so clients and
 late joiners use the original placement clock, not a new local countdown.
@@ -16,7 +16,9 @@ pointer input, and hides offscreen or behind-camera anchors rather than pinning
 misleading time bars to the screen edge. The HUD clips at the viewport boundary.
 Exact edge projections are hidden too, because the engine clamps offscreen
 projections to those edges.
-The dark backing and explicit TIME label distinguish lifetime from health.
+The dark backing, thinner track and gold fill distinguish lifetime from health.
+Both bars share one above-turret healthbar stack and world anchor; armor remains
+below them. Other target healthbars do not show a lifetime track.
 
 This changes presentation and replication of configured duration only. Host
 expiry, firing rate, damage, health, cleanup and destruction behavior are unchanged.

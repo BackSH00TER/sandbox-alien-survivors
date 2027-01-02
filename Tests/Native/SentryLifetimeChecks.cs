@@ -67,7 +67,7 @@ void Check(bool condition, string message)
 
 Sandbox.UI.Panel LifetimePanel()
 {
-	return hud.Panel.Descendants.Single(panel => panel.GetType().Name == "GameSentryLifetimebars");
+	return hud.Panel.Descendants.Single(panel => panel.GetType().Name == "GameTargetHealthbars");
 }
 
 try
@@ -80,6 +80,15 @@ try
 	Check(sentry.Health == 300f && sentry.LifetimeSeconds == 30f, "The original health and lifetime tuning must remain unchanged.");
 	var bar = lifetime.Descendants.Single(panel => panel.HasClass("lifetime"));
 	Check(bar.Box.Rect.Width > 0f && bar.Box.Rect.Height > 0f, "The real lifetime bar must have visible layout dimensions.");
+	var vitals = lifetime.Descendants.Single(panel => panel.HasClass("sentry"));
+	var healthBar = vitals.Descendants.Single(panel => panel.HasClass("bar"));
+	var healthRect = healthBar.Box.Rect;
+	var lifetimeRect = bar.Box.Rect;
+	Check(MathF.Abs(lifetimeRect.Top - healthRect.Bottom) <= 1f
+		&& MathF.Abs(lifetimeRect.Width - healthRect.Width) <= 1f,
+		"The sliding lifetime bar must sit immediately underneath health with the same width.");
+	Check(!bar.Descendants.OfType<Sandbox.UI.Label>().Any(),
+		"The lifetime bar must have no TIME label or countdown text.");
 	var originalPosition = sentry.WorldPosition;
 	sentry.WorldPosition += Vector3.Forward * 100000f;
 	await Settle();

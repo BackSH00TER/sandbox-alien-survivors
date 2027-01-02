@@ -84,7 +84,7 @@ internal static class SentryTests
 			&& sentry.Contains("[Sync(SyncFlags.FromHost)] public TimeSince Age", StringComparison.Ordinal)
 			&& sentry.Contains("AlwaysTransmit = true", StringComparison.Ordinal),
 			"Clients and late joiners must receive configured duration and the original host placement clock.");
-		var hud = ReadSource("GameSentryLifetimebars.razor");
+		var hud = ReadSource("GameTargetHealthbars.razor", directory: "HealthbarSources");
 		Check(hud.Contains("age: sentry.Age", StringComparison.Ordinal)
 			&& hud.Contains("lifetimeSeconds: sentry.LifetimeSeconds", StringComparison.Ordinal)
 			&& !hud.Contains("TimeSince", StringComparison.Ordinal)
@@ -99,11 +99,22 @@ internal static class SentryTests
 			&& hud.Contains("screenPosition.y > 0f && screenPosition.y < 1f", StringComparison.Ordinal)
 			&& hud.Contains("GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance)", StringComparison.Ordinal),
 			"Rebuild the lifetime HUD each tick, hiding destroyed, depleted, inactive, offscreen and ended-round targets.");
-		Check(hud.Contains("var position = sentry.WorldPosition;", StringComparison.Ordinal)
-			&& hud.Contains("TIME @", StringComparison.Ordinal)
-			&& hud.Contains("hash.Add(target);", StringComparison.Ordinal)
-			&& ReadSource("GameHUD.razor").Contains("<GameSentryLifetimebars />", StringComparison.Ordinal),
-			"The under-turret TIME overlay must be mounted and refresh position and remaining life separately from health.");
+		Check(hud.Contains("LifetimeFraction=\"@target.LifetimeFraction\"", StringComparison.Ordinal)
+			&& hud.Contains("lifetimeFraction: fraction", StringComparison.Ordinal)
+			&& hud.Contains("hash.Add(target.LifetimeFraction);", StringComparison.Ordinal)
+			&& ReadSource("GameHUD.razor").Contains("<GameTargetHealthbars />", StringComparison.Ordinal),
+			"The shared healthbar stack must refresh position and remaining life separately from health.");
+		var view = ReadSource("GameHealthbar.razor", directory: "HealthbarSources");
+		var healthIndex = view.IndexOf("<div class=\"bar\">", StringComparison.Ordinal);
+		var lifetimeIndex = view.IndexOf("<div class=\"lifetime\">", StringComparison.Ordinal);
+		var armorIndex = view.IndexOf("<div class=\"target-armor\">", StringComparison.Ordinal);
+		Check(healthIndex >= 0 && lifetimeIndex > healthIndex && armorIndex > lifetimeIndex
+			&& view.Contains("Kind == \"sentry\" && LifetimeFraction is > 0f and <= 1f", StringComparison.Ordinal)
+			&& view.Contains("Percent(LifetimeFraction.Value)", StringComparison.Ordinal)
+			&& view.Contains("value7: LifetimeFraction", StringComparison.Ordinal)
+			&& !view.Contains("TIME", StringComparison.Ordinal)
+			&& !ReadSource("GameHUD.razor").Contains("GameSentryLifetimebars", StringComparison.Ordinal),
+			"Render a text-free sentry-only sliding lifetime bar immediately below health, using the same anchor and rebuild state.");
 	}
 
 	internal static void Placement()
@@ -256,11 +267,11 @@ internal static class SentryTests
 			"The grant button must disable when full and refresh when the carried kit changes.");
 	}
 
-	private static string ReadSource(string name)
+	private static string ReadSource(string name, string directory = "SentrySources")
 	{
 		var path = Path.Combine(
 			path1: AppContext.BaseDirectory,
-			path2: "SentrySources",
+			path2: directory,
 			path3: name
 		);
 		return File.ReadAllText(path);
