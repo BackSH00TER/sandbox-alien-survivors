@@ -12,6 +12,8 @@ var tests = new (string Name, Action Run)[]
 	("force field consumes hits, depletes and recharges at exact boundaries", ForceFieldTests.HitsAndRecharge),
 	("force field invalid tuning is rejected", ForceFieldTests.InvalidTuning),
 	("sentry placement rejects remote, nonfinite and unsupported ground", SentryTests.Placement),
+	("sentry remaining life reflects synchronized age, duration, expiry and invalid state", SentryTests.RemainingLife),
+	("sentry lifetime HUD preserves health and replicated lifecycle visibility", SentryTests.LifetimeHud),
 	("sentry authority accepts remote owners and guards replay, expiry and cleanup", SentryTests.AuthorityAndLifecycle),
 	("sentry debug grants retain host authority, carry limits and menu refresh", SentryTests.DebugGrant),
 	("stat submission survives rejoin, stale snapshots and serialization", StatSubmissionTests.Rejoin),

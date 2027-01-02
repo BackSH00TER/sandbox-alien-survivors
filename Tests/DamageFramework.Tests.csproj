@@ -10,6 +10,7 @@
     <Error Condition="!Exists('$(EngineDirectory)\bin\managed\Sandbox.System.dll')" Text="Set FACEPUNCH_ENGINE or pass -p:EngineDirectory to your s&amp;box installation." />
   </Target>
   <ItemGroup>
+    <None Include="..\Code\game\GameSentryLifetimebars.razor" Link="SentrySources\GameSentryLifetimebars.razor" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Code\game\GameSupplyCrate.cs;..\Code\game\GameReviveFlare.cs;..\Code\game\GameEntity.cs;..\Code\game\GamePlayer.cs" Link="SoundSources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\sounds\*.sound;..\Assets\sounds\*.wav" Link="SoundAssets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Assets\weapons\rifle.weapon;..\Assets\weapons\shotgun.weapon" Link="SoundAssets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

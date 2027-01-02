@@ -10,6 +10,25 @@ public static class SentryRules
 	public const float FootprintRadius = 20f;
 	public const float MaximumSupportDifference = 6f;
 
+	public static bool TryGetRemainingLife(
+		float age,
+		float lifetimeSeconds,
+		out float remainingSeconds,
+		out float fraction
+	)
+	{
+		remainingSeconds = 0f;
+		fraction = 0f;
+		if (!float.IsFinite(age) || !float.IsFinite(lifetimeSeconds) || lifetimeSeconds <= 0f)
+		{
+			return false;
+		}
+
+		remainingSeconds = Math.Clamp(lifetimeSeconds - Math.Max(age, 0f), 0f, lifetimeSeconds);
+		fraction = remainingSeconds / lifetimeSeconds;
+		return remainingSeconds > 0f;
+	}
+
 	public static bool IsWithinReach(Vector3 playerPosition, Vector3 groundPosition)
 	{
 		var offset = groundPosition - playerPosition;

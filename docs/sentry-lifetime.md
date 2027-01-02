@@ -1,0 +1,20 @@
+# Sentry remaining life
+
+The sentry expires when its host-synchronized `Age` reaches `LifetimeSeconds`
+(30 seconds by default). It has no ammo pool. The small gold **TIME** bar below
+the turret shows remaining seconds and the remaining fraction of that same
+lifetime, independently of the existing blue health bar above it.
+
+Both age and configured lifetime are replicated from the host, so clients and
+late joiners use the original placement clock, not a new local countdown.
+Negative clock offsets clamp to a full bar; expired or nonfinite state does not
+render. Dead, inactive and despawned sentries disappear from the HUD, as do all
+indicators outside an active round.
+
+Like target health bars, this overlay uses fixed screen-space sizing, ignores
+pointer input, and hides offscreen or behind-camera anchors rather than pinning
+misleading time bars to the screen edge. The HUD clips at the viewport boundary.
+The dark backing and explicit TIME label distinguish lifetime from health.
+
+This changes presentation and replication of configured duration only. Host
+expiry, firing rate, damage, health, cleanup and destruction behavior are unchanged.

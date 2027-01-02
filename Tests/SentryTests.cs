@@ -3,6 +3,107 @@ using System.IO;
 
 internal static class SentryTests
 {
+	internal static void RemainingLife()
+	{
+		void CheckLife(
+			float age,
+			float lifetime,
+			float expectedSeconds,
+			float expectedFraction
+		)
+		{
+			var visible = SentryRules.TryGetRemainingLife(
+				age: age,
+				lifetimeSeconds: lifetime,
+				remainingSeconds: out var seconds,
+				fraction: out var fraction
+			);
+			Check(visible == (expectedSeconds > 0f) && seconds == expectedSeconds && fraction == expectedFraction,
+				"Lifetime must reflect the authoritative age and duration, including expiry.");
+		}
+
+		CheckLife(
+			age: 0f,
+			lifetime: 30f,
+			expectedSeconds: 30f,
+			expectedFraction: 1f
+		);
+		CheckLife(
+			age: 21f,
+			lifetime: 30f,
+			expectedSeconds: 9f,
+			expectedFraction: 0.3f
+		);
+		CheckLife(
+			age: 3f,
+			lifetime: 12f,
+			expectedSeconds: 9f,
+			expectedFraction: 0.75f
+		);
+		CheckLife(
+			age: -2f,
+			lifetime: 30f,
+			expectedSeconds: 30f,
+			expectedFraction: 1f
+		);
+		foreach (var age in new[] { 30f, 31f, float.MaxValue })
+		{
+			CheckLife(
+				age: age,
+				lifetime: 30f,
+				expectedSeconds: 0f,
+				expectedFraction: 0f
+			);
+		}
+
+		foreach (var invalid in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+		{
+			Check(!SentryRules.TryGetRemainingLife(
+				age: invalid,
+				lifetimeSeconds: 30f,
+				remainingSeconds: out var seconds,
+				fraction: out var fraction
+			) && seconds == 0f && fraction == 0f, "Invalid replicated ages must not render.");
+		}
+
+		foreach (var invalid in new[] { 0f, -1f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+		{
+			Check(!SentryRules.TryGetRemainingLife(
+				age: 2f,
+				lifetimeSeconds: invalid,
+				remainingSeconds: out var seconds,
+				fraction: out var fraction
+			) && seconds == 0f && fraction == 0f, "Invalid lifetimes must not render.");
+		}
+	}
+
+	internal static void LifetimeHud()
+	{
+		var sentry = ReadSource("GameSentry.cs");
+		Check(sentry.Contains("[Property, Sync(SyncFlags.FromHost), Range(1f, 300f)", StringComparison.Ordinal)
+			&& sentry.Contains("[Sync(SyncFlags.FromHost)] public TimeSince Age", StringComparison.Ordinal)
+			&& sentry.Contains("AlwaysTransmit = true", StringComparison.Ordinal),
+			"Clients and late joiners must receive configured duration and the original host placement clock.");
+		var hud = ReadSource("GameSentryLifetimebars.razor");
+		Check(hud.Contains("age: sentry.Age", StringComparison.Ordinal)
+			&& hud.Contains("lifetimeSeconds: sentry.LifetimeSeconds", StringComparison.Ordinal)
+			&& !hud.Contains("TimeSince", StringComparison.Ordinal)
+			&& !hud.Contains("Time.Delta", StringComparison.Ordinal),
+			"The displayed lifetime must use the real expiry inputs, never start a separate local countdown.");
+		Check(hud.Contains("_targets.Clear();", StringComparison.Ordinal)
+			&& hud.Contains("!sentry.Active || !sentry.CanTakeDamage", StringComparison.Ordinal)
+			&& hud.Contains("manager.State != GameState.InProgress", StringComparison.Ordinal)
+			&& hud.Contains("if (!hasRemainingLife)", StringComparison.Ordinal)
+			&& hud.Contains("if (!isOnScreen)", StringComparison.Ordinal)
+			&& hud.Contains("GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance)", StringComparison.Ordinal),
+			"Rebuild the lifetime HUD each tick, hiding destroyed, depleted, inactive, offscreen and ended-round targets.");
+		Check(hud.Contains("var position = sentry.WorldPosition;", StringComparison.Ordinal)
+			&& hud.Contains("TIME @", StringComparison.Ordinal)
+			&& hud.Contains("hash.Add(target);", StringComparison.Ordinal)
+			&& ReadSource("GameHUD.razor").Contains("<GameSentryLifetimebars />", StringComparison.Ordinal),
+			"The under-turret TIME overlay must be mounted and refresh position and remaining life separately from health.");
+	}
+
 	internal static void Placement()
 	{
 		var origin = Vector3.Zero;

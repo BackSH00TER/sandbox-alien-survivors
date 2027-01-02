@@ -1,0 +1,86 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Globalization;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+	@foreach (var target in _targets)
+	{
+		<div class="lifetime" style="left: @(Css(target.Position.x * 100f))%; top: @(Css(target.Position.y * 100f))%;">
+			<div class="time">TIME @(target.Seconds.ToString("0.0", CultureInfo.InvariantCulture))s</div>
+			<div class="bar">
+				<div class="fill" style="width: @(Css(target.Fraction * 100f))%;"></div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private readonly List<(Vector2 Position, float Seconds, float Fraction)> _targets = new();
+
+	public override void Tick()
+	{
+		base.Tick();
+		_targets.Clear();
+		var scene = Game.ActiveScene;
+		if (!scene.IsValid() || !scene.Camera.IsValid())
+		{
+			return;
+		}
+
+		var manager = scene.GetAllComponents<GameManager>().FirstOrDefault();
+		if (!manager.IsValid() || manager.State != GameState.InProgress)
+		{
+			return;
+		}
+
+		var camera = scene.Camera;
+		foreach (var sentry in scene.GetAllComponents<GameSentry>())
+		{
+			if (!sentry.IsValid() || !sentry.Active || !sentry.CanTakeDamage)
+			{
+				continue;
+			}
+
+			var hasRemainingLife = SentryRules.TryGetRemainingLife(
+				age: sentry.Age,
+				lifetimeSeconds: sentry.LifetimeSeconds,
+				remainingSeconds: out var seconds,
+				fraction: out var fraction
+			);
+			if (!hasRemainingLife)
+			{
+				continue;
+			}
+
+			var position = sentry.WorldPosition;
+			var forwardDistance = (position - camera.WorldPosition).Dot(camera.WorldRotation.Forward);
+			var screenPosition = camera.PointToScreenNormal(position);
+			var isOnScreen = GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance);
+			if (!isOnScreen)
+			{
+				continue;
+			}
+
+			_targets.Add((screenPosition, seconds, fraction));
+		}
+	}
+
+	private static string Css(float value)
+	{
+		return value.ToString(CultureInfo.InvariantCulture);
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		foreach (var target in _targets)
+		{
+			hash.Add(target);
+		}
+
+		return hash.ToHashCode();
+	}
+}
