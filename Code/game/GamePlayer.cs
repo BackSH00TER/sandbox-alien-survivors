@@ -1257,6 +1257,12 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		);
 	}
 
+	[Rpc.Broadcast(NetFlags.HostOnly)]
+	internal void PlaySplash(Vector3 position)
+	{
+		GameSplashVisual.Spawn(scene: Scene, position: position);
+	}
+
 	public void AddExperience(int amount)
 	{
 		if (!Networking.IsHost)

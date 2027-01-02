@@ -4,6 +4,39 @@ using System.Text.RegularExpressions;
 
 internal static class ProjectileCollisionTests
 {
+	internal static void SplashDispatch()
+	{
+		var hit = ReadSource("GameBulletHit.cs");
+		var player = ReadSource("GamePlayer.cs");
+		var visual = ReadSource("GameSplashVisual.cs");
+		var authority = hit.IndexOf("if (!Networking.IsHost)", StringComparison.Ordinal);
+		var capture = hit.IndexOf("var splashPosition = target.WorldPosition;", StringComparison.Ordinal);
+		var direct = hit.IndexOf("target.TakeDamage(", StringComparison.Ordinal);
+		var dispatch = hit.IndexOf("shooter.PlaySplash(splashPosition);", StringComparison.Ordinal);
+		Check(authority >= 0 && capture > authority && direct > capture && dispatch > direct,
+			"The host must capture the impact before death and dispatch a visible splash for the accepted hit.");
+		var dispatches = Regex.Matches(hit, @"shooter\.PlaySplash\(");
+		Check(dispatches.Count == 1
+			&& player.Contains("[Rpc.Broadcast(NetFlags.HostOnly)]\r\n\tinternal void PlaySplash(", StringComparison.Ordinal),
+			"Exactly one host-only broadcast must drive splash; clients must not also predict the visual.");
+		Check(hit.Contains("enemy == initialTarget", StringComparison.Ordinal)
+			&& hit.Contains("GameEntity.HasEffectLineOfSight(", StringComparison.Ordinal)
+			&& hit.Contains("type: GameDamageType.Explosive,", StringComparison.Ordinal),
+			"Splash must exclude the direct victim, respect walls and retain explosive resistance handling.");
+		var secondaryStart = hit.IndexOf("private static void ApplySplash(", StringComparison.Ordinal);
+		var secondary = hit[secondaryStart..];
+		Check(!secondary.Contains("ApplyDamageEffect(", StringComparison.Ordinal)
+			&& !secondary.Contains("ReportBulletHit(", StringComparison.Ordinal)
+			&& !secondary.Contains("PlaySplash(", StringComparison.Ordinal),
+			"Secondary damage must not recursively spawn splashes, effects or chains.");
+		Check(visual.Contains("GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved", StringComparison.Ordinal)
+			&& visual.Contains("age >= Lifetime", StringComparison.Ordinal)
+			&& visual.Contains("manager.State != GameState.InProgress", StringComparison.Ordinal)
+			&& visual.Contains("root.AddComponent<LineRenderer>()", StringComparison.Ordinal)
+			&& visual.Contains("root.AddComponent<PointLight>()", StringComparison.Ordinal),
+			"The actual visual must render, expire and clear at round end without network replay.");
+	}
+
 	// Source contracts cover trace setup without loading the engine's native physics runtime.
 	internal static void Filters()
 	{

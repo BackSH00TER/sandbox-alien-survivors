@@ -13,7 +13,7 @@ public sealed class GameBulletModifiers
 public static class GameShotModifiers
 {
 	public const float MaximumFanDegrees = 120f;
-	private const float BaseSplashDamageMultiplier = 1f;
+	private const float BaseSplashDamageMultiplier = 0.25f;
 	public const float SplashRadius = 120f;
 	public const float SlowMultiplier = 0.5f;
 	public const float BaseCritChance = 0.05f;
@@ -36,7 +36,7 @@ public static class GameShotModifiers
 	public static float SplashDamageMultiplier(Func<GameModifier, int> stacks)
 	{
 		var bonus = ModifierCatalog.Bonus(GameModifier.SplashDamage, stacks);
-		return BaseSplashDamageMultiplier + bonus;
+		return MathF.Min(0.75f, BaseSplashDamageMultiplier * (1f + bonus));
 	}
 
 	public static bool Roll(float chance, Func<float> random)

@@ -69,7 +69,7 @@ internal static class ShotModifierTests
 		picks[GameModifier.SlowingRounds] = 1;
 		var first = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(first.Splash && first.AdditionalTargets == 1 && rolls == 4, "Splash, pierce and critical chance each roll once independently.");
-		Near(first.SplashDamageMultiplier, 1f);
+		Near(first.SplashDamageMultiplier, 0.25f);
 		Near(first.SlowDuration, 2f);
 		Near(GameShotModifiers.SlowMultiplier, 0.5f);
 		Near(GameShotModifiers.SplashRadius, 120f);
@@ -78,8 +78,8 @@ internal static class ShotModifierTests
 		picks[GameModifier.PierceTargets] = 3;
 		var upgraded = GameShotModifiers.CaptureBullet(Stacks, Random);
 		Check(upgraded.AdditionalTargets == 4, "Three target upgrades must allow four additional enemies.");
-		Near(upgraded.SplashDamageMultiplier, 2f);
-		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 1f, "In-flight settings must remain unchanged.");
+		Near(upgraded.SplashDamageMultiplier, 0.5f);
+		Check(first.AdditionalTargets == 1 && first.SplashDamageMultiplier == 0.25f, "In-flight settings must remain unchanged.");
 		var boundaryRolls = new Queue<float>(new[] { 0.5f, 0.25f, 1f });
 		var failures = GameShotModifiers.CaptureBullet(Stacks, () => boundaryRolls.Dequeue());
 		Check(!failures.Splash && failures.AdditionalTargets == 0, "The exact chance boundary must fail without retrying.");
@@ -302,8 +302,35 @@ internal static class ShotModifierTests
 		var combined = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 0f);
 		var bulletDamage = 10f * weaponMultiplier * combined.CriticalDamageMultiplier;
 		Near(bulletDamage, 120f);
-		Near(bulletDamage * combined.SplashDamageMultiplier, 120f);
+		Near(bulletDamage * combined.SplashDamageMultiplier, 30f);
 		Check(combined.AdditionalTargets == 1, "Critical damage must preserve piercing targets.");
+	}
+
+	internal static void SplashDamage()
+	{
+		var rank = 0;
+		int Stacks(GameModifier id)
+		{
+			if (id == GameModifier.SplashChance)
+			{
+				return 2;
+			}
+
+			return id == GameModifier.SplashDamage ? rank : 0;
+		}
+
+		var original = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 1f);
+		for (rank = 0; rank <= 4; rank++)
+		{
+			var bullet = GameShotModifiers.CaptureBullet(stacks: Stacks, random: () => 1f);
+			Near(80f * bullet.SplashDamageMultiplier, 20f + rank * 10f);
+		}
+
+		Check(!ModifierCatalog.Get(GameModifier.SplashDamage).IsAvailable(Stacks),
+			"Bigger Splash must stop offering picks at the 75% damage cap.");
+		Near(original.SplashDamageMultiplier * 80f, 20f);
+		rank = 100;
+		Near(GameShotModifiers.SplashDamageMultiplier(Stacks) * 80f, 60f);
 	}
 
 	internal static void CriticalEffects()
