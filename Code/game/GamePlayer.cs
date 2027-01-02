@@ -395,7 +395,6 @@ public sealed class GamePlayer : GameEntity, ILootCollector, IModifierRecipient,
 		if (Networking.IsHost && !TryRestoreProgress())
 		{
 			EquipWeapon(StartingWeapon ?? ResourceLibrary.Get<GameWeaponDefinition>("weapons/pistol.weapon"));
-			QueueModifierChoice();
 		}
 	}
 

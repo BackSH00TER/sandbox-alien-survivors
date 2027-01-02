@@ -40,12 +40,15 @@ void Check(bool condition, string message)
 try
 {
 	var player = created.GetComponent<GamePlayer>();
-	for (int attempt = 0; attempt < 20 && player.PendingModifierChoices == 0; attempt++)
+	for (int attempt = 0; attempt < 20 && player.EquippedWeapon is null; attempt++)
 	{
 		await Task.Delay(millisecondsDelay: 500, cancellationToken: cancellationToken);
 	}
-	Check(player.IsValid() && player.Scene == scene && player.PendingModifierChoices > 0,
-		$"Real runtime prefab starts with a choice (scene={player.Scene?.Name}, active={player.Active}, choices={player.PendingModifierChoices}).");
+	Check(player.IsValid() && player.Scene == scene && player.EquippedWeapon is not null,
+		"Real runtime prefab completes host startup.");
+	Check(player.PendingModifierChoices == 0, "Fresh players have no unearned modifier choices.");
+	player.AddExperience(amount: player.ExperienceToNextLevel);
+	Check(player.PendingModifierChoices == 1, "An earned level-up provides the shield acquisition choice.");
 	Check(!player.HasForceField && player.ForceFieldHits == 0, "Fresh round players start without shield state.");
 	player.ShowAttackDebug = false;
 	player.ShowAttackHitboxes = false;

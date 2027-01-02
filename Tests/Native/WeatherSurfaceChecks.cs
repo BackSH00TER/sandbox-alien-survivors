@@ -65,9 +65,17 @@ foreach (var age in new[] { 20f, 60f, 82.5f })
 		throw new InvalidOperationException("Wet terrain must not add collision.");
 	}
 	var puddles = state.GetComponentsInChildren<ModelRenderer>().Count(renderer => renderer.GameObject.Name == "Rain Puddle");
-	if (puddles == 0)
+	if (puddles != 0)
 	{
-		throw new InvalidOperationException("Wet terrain must preserve existing rain puddles.");
+		throw new InvalidOperationException("Rain must not recreate detached puddle planes below rendered ground.");
+	}
+	foreach (var overlay in overlays)
+	{
+		if (!originalRenderers.Any(renderer => renderer.IsValid()
+			&& renderer.Model == overlay.Model && renderer.WorldTransform.AlmostEqual(overlay.WorldTransform, 0.001f)))
+		{
+			throw new InvalidOperationException("Wet sheen and pooled water must conform to an original rendered surface.");
+		}
 	}
 	samples.Add(new { Age = age, Amount = amount, Overlays = overlays.Length, Puddles = puddles });
 }
@@ -103,6 +111,38 @@ if (surface.IsValid() || state.WeatherActive || state.GetComponentsInChildren<Mo
 {
 	throw new InvalidOperationException("Round end did not clean up weather surfaces.");
 }
+manager.Round.State = GameState.InProgress;
+if (!weather.TryStart(GameEventKind.Rain))
+{
+	throw new InvalidOperationException("Rain could not restart for component cleanup checks.");
+}
+state = manager.GetComponentInChildren<GameWeatherState>();
+state.WeatherClock = 60f;
+await Task.Delay(100);
+surface = state.GetComponentInChildren<GameWeatherSurface>();
+if (!surface.IsValid())
+{
+	throw new InvalidOperationException("Restarted rain did not create a wet surface.");
+}
+state.Enabled = false;
+await Task.Delay(100);
+if (surface.IsValid() || state.GetComponentsInChildren<ModelRenderer>().Any())
+{
+	throw new InvalidOperationException("Component disable did not remove mesh-conforming wetness.");
+}
+state.Enabled = true;
+await Task.Delay(100);
+surface = state.GetComponentInChildren<GameWeatherSurface>();
+if (!surface.IsValid())
+{
+	throw new InvalidOperationException("Component re-enable did not rebuild wetness.");
+}
+state.GameObject.Destroy();
+await Task.Delay(100);
+if (surface.IsValid())
+{
+	throw new InvalidOperationException("Component destruction did not remove wetness.");
+}
 for (var index = 0; index < originalRenderers.Length; index++)
 {
 	if (originalRenderers[index].IsValid() && originalRenderers[index].MaterialOverride != originalMaterials[index])
@@ -110,7 +150,17 @@ for (var index = 0; index < originalRenderers.Length; index++)
 		throw new InvalidOperationException("Weather modified an original map material.");
 	}
 }
-return new { Samples = samples, RainExpiryCleared = true, SnowRestarted = true, RoundEndCleared = true, OriginalMaterialsPreserved = true };
+return new
+{
+	Samples = samples,
+	RainExpiryCleared = true,
+	SnowRestarted = true,
+	RoundEndCleared = true,
+	DisableCleared = true,
+	ReEnableRebuilt = true,
+	DestroyCleared = true,
+	OriginalMaterialsPreserved = true
+};
 
 static object ReadField(GameWeatherSurface surface, string name)
 {

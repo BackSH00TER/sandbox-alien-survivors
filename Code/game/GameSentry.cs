@@ -3,7 +3,7 @@ using Sandbox;
 /// <summary>A stationary host-owned ally. Expiry and destruction never drop rewards or refund a kit.</summary>
 public sealed class GameSentry : GameEntity
 {
-	[Property, Range(1f, 300f), Description("Operational seconds after placement.")] public float LifetimeSeconds { get; set; } = 30f;
+	[Property, Sync(SyncFlags.FromHost), Range(1f, 300f), Description("Operational seconds after placement.")] public float LifetimeSeconds { get; set; } = 30f;
 	[Property, Range(1f, 2000f)] public float FiringRange { get; set; } = 600f;
 	[Property, Range(0.05f, 10f)] public float ShotInterval { get; set; } = 0.25f;
 	[Property, Range(1f, 1000f)] public float ShotDamage { get; set; } = 10f;

@@ -68,6 +68,43 @@ types and modifier-history rows do not retain the previous catalog snapshot.
 Focused checks: run the existing test executable with `--filter plasma`; catalog,
 rarity, shot and existing fire/shock tests cover shared-pipeline regressions.
 
+### Upgrade card text layout
+
+Upgrade cards keep their 180px width, 10px gaps, existing fonts, rarity styling,
+keys and controller highlight. Their height is a **minimum** of 202px rather than
+a fixed clipping constraint. A row stretches to its tallest card. The bottom
+60px is reserved for rank pips and the key; pips sit 40px above the bottom.
+Names, stat rows and labels are bounded by the card content width and can wrap.
+No information is truncated or hidden, and no font sizes are reduced.
+
+The native reproduction uses the real Plasma Containment card at its final
+75% to 100% upgrade, alongside Persistent Charge, Alien Force Field (including
+the full recharge detail), and Vitality. Before the fix its stat label overlaps
+the pips; after the fix the full label is above them:
+
+| Actual native viewport | Before overlap | After overlap | After label-to-pip gap |
+| --- | ---: | ---: | ---: |
+| 1280 x 720 | 7px | 0px | 6px |
+| 1920 x 1080 | 10px | 0px | 10px |
+| 2560 x 1440 | 14px | 0px | 12px |
+| 3440 x 1440 | 14px | 0px | 12px |
+
+`Tests/Native/ModifierCardLayoutChecks.cs` is a `run_csharp` method-body fixture,
+not part of the standalone test executable. Run it only in an isolated editor's
+playing `game` scene as host, with a living local player protected from enemies
+(the existing debug God Mode is suitable). Pass its absolute path to the
+engine CLI's `run_csharp` tool, targeting that editor's exact PID.
+It temporarily offers all 36 catalog cards at each of those **actual viewport
+resolutions**, checks complete text bounds and text-layout size, label/pip/key
+separation, neighbor gaps, and eight-choice wrapping into two rows. It restores
+the player's offers/stacks and free viewport sizing in `finally`.
+
+The fixture also exercises production controller-focus cycling and the same
+click event used by controller confirmation to apply Plasma Containment.
+Physical controller input and device-specific glyphs were not tested: no
+controller was connected. First-level offer eligibility is a separate change;
+this fix does not modify progression or selection logic.
+
 The original rupture sound is a deterministic synthesized mono waveform, not a
 third-party recording. Regenerate it with ffmpeg from the repository root:
 

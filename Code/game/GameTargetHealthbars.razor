@@ -11,7 +11,8 @@
 					   MaxHealth="@target.MaxHealth"
 					   Armor="@target.Armor"
 					   Label="@target.Label"
-					   Kind="@target.Kind" />
+					   Kind="@target.Kind"
+					   LifetimeFraction="@target.LifetimeFraction" />
 	}
 </root>
 
@@ -25,6 +26,7 @@
 		public int Armor;
 		public string Label;
 		public string Kind;
+		public float? LifetimeFraction;
 	}
 
 	private readonly List<Target> _targets = new();
@@ -93,13 +95,25 @@
 				continue;
 			}
 
+			var hasRemainingLife = SentryRules.TryGetRemainingLife(
+				age: sentry.Age,
+				lifetimeSeconds: sentry.LifetimeSeconds,
+				remainingSeconds: out _,
+				fraction: out var fraction
+			);
+			if (!hasRemainingLife)
+			{
+				continue;
+			}
+
 			var height = 48f * System.MathF.Abs(sentry.WorldScale.z) + 18f;
 			var position = sentry.WorldPosition + Vector3.Up * height;
 			AddTarget(
 				entity: sentry,
 				position: position,
 				label: "SENTRY",
-				kind: "sentry"
+				kind: "sentry",
+				lifetimeFraction: fraction
 			);
 		}
 
@@ -125,7 +139,8 @@
 		GameEntity entity,
 		Vector3 position,
 		string label,
-		string kind
+		string kind,
+		float? lifetimeFraction = null
 	)
 	{
 		var health = entity.Health;
@@ -144,6 +159,13 @@
 		var forwardDistance = (position - camera.WorldPosition).Dot(camera.WorldRotation.Forward);
 		var screenPosition = camera.PointToScreenNormal(position);
 		var isOnScreen = GameTargetHealthbarRules.IsOnScreen(screenPosition, forwardDistance);
+		if (lifetimeFraction.HasValue)
+		{
+			isOnScreen = isOnScreen
+				&& screenPosition.x > 0f && screenPosition.x < 1f
+				&& screenPosition.y > 0f && screenPosition.y < 1f;
+		}
+
 		if (!isOnScreen)
 		{
 			return;
@@ -156,7 +178,8 @@
 			MaxHealth = maxHealth,
 			Armor = entity.Armor,
 			Label = label,
-			Kind = kind
+			Kind = kind,
+			LifetimeFraction = lifetimeFraction
 		};
 		_targets.Add(target);
 	}
@@ -172,6 +195,7 @@
 			hash.Add(target.Armor);
 			hash.Add(target.Label);
 			hash.Add(target.Kind);
+			hash.Add(target.LifetimeFraction);
 		}
 		return hash.ToHashCode();
 	}

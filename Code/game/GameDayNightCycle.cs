@@ -16,6 +16,7 @@ public sealed class GameDayNightCycle : Component
 	private float _dayIntensity;
 	private bool _configurationLogged;
 	private DirectionalLight _moon;
+	private readonly GameNightFixtures _fixtures = new();
 
 	protected override void OnUpdate()
 	{
@@ -90,6 +91,7 @@ public sealed class GameDayNightCycle : Component
 	private void ApplyPhase(float phase)
 	{
 		var night = DayNightCycle.NightAmountAt(phase);
+		_fixtures.Update(scene: Scene, night: night);
 		var twilight = DayNightCycle.TwilightAmountAt(phase);
 		var warmLight = new Color(
 			r: 1f,
@@ -163,12 +165,14 @@ public sealed class GameDayNightCycle : Component
 	{
 		RestoreBaseline();
 		DestroyMoon();
+		_fixtures.Destroy();
 	}
 
 	protected override void OnDestroy()
 	{
 		RestoreBaseline();
 		DestroyMoon();
+		_fixtures.Destroy();
 	}
 
 	private void DestroyMoon()
@@ -181,6 +185,7 @@ public sealed class GameDayNightCycle : Component
 
 	private void RestoreBaseline()
 	{
+		_fixtures.Restore();
 		if (_moon.IsValid())
 		{
 			_moon.Intensity = 0f;

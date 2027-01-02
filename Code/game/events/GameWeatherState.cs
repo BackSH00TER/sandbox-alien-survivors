@@ -12,7 +12,6 @@ public sealed class GameWeatherState : Component
 	private const int RainCount = 256;
 	private const int SnowCount = 192;
 	private const int WispCount = 16;
-	private const int PuddleCount = 32;
 	private const int SampleRate = 22050;
 	private readonly List<LineRenderer> _rain = new();
 	private readonly List<GameRainMotion> _rainMotion = new();
@@ -20,9 +19,7 @@ public sealed class GameWeatherState : Component
 	private readonly List<GameSnowMotion> _snowMotion = new();
 	private GameWeatherSurface _surface;
 	private readonly List<LineRenderer> _wisps = new();
-	private readonly List<ModelRenderer> _puddles = new();
 	private GameObject _visualRoot;
-	private Material _puddleMaterial;
 	private Vector3 _groundCenter;
 	private SoundStream _audio;
 	private SoundHandle _sound;
@@ -69,7 +66,6 @@ public sealed class GameWeatherState : Component
 
 		var strength = GameWeatherEnvelope.StrengthAt(age);
 		UpdateLines(age: age, strength: strength);
-		UpdatePuddles(age);
 		if (_surface.IsValid())
 		{
 			var coverage = Kind == GameEventKind.Rain
@@ -112,7 +108,6 @@ public sealed class GameWeatherState : Component
 				var motion = new GameRainMotion(offset: offset);
 				_rainMotion.Add(motion);
 			}
-			BuildPuddles();
 		}
 
 		if (Kind == GameEventKind.Snow)
@@ -174,17 +169,8 @@ public sealed class GameWeatherState : Component
 		var center = (cameraPosition + cameraForward * distanceToGround).WithZ(_groundCenter.z);
 		if ((center - _groundCenter).Length > 650f)
 		{
-			foreach (var puddle in _puddles)
-			{
-				puddle.GameObject.Destroy();
-			}
-			_puddles.Clear();
 			var ground = Scene.Trace.FromTo(cameraPosition, cameraPosition + cameraForward * 4000f).IgnoreDynamic().Run();
 			_groundCenter = ground.Hit ? ground.EndPosition : center;
-			if (Kind == GameEventKind.Rain)
-			{
-				BuildPuddles();
-			}
 		}
 		var drift = new Vector3(
 			x: 90f,
@@ -252,71 +238,6 @@ public sealed class GameWeatherState : Component
 		return (float)(value - Math.Floor(value));
 	}
 
-	private void BuildPuddles()
-	{
-		if (_puddleMaterial is null)
-		{
-			var shader = Shader.Load("shaders/weather_puddle.shader");
-			if (shader is null)
-			{
-				throw new InvalidOperationException("Cannot load the rain puddle shader.");
-			}
-			_puddleMaterial = Material.Create("weather_puddle_surface", shader);
-		}
-		var plane = Model.Load("models/dev/plane.vmdl");
-		for (var index = 0; index < PuddleCount; index++)
-		{
-			var above = _groundCenter + new Vector3(
-				x: (index % 6 - 2.5f) * 270f,
-				y: (index / 6 - 2.5f) * 270f,
-				z: 400f
-			);
-			var ground = Scene.Trace.FromTo(above, above + Vector3.Down * 800f).IgnoreDynamic().Run();
-			if (!ground.Hit || ground.StartedSolid || ground.Normal.z < 0.9f)
-			{
-				continue;
-			}
-
-			var puddleObject = new GameObject(
-				parent: _visualRoot,
-				enabled: true,
-				name: "Rain Puddle"
-			);
-			puddleObject.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
-			puddleObject.WorldPosition = ground.EndPosition + ground.Normal * 1f;
-			var forward = Vector3.Forward - ground.Normal * ground.Normal.x;
-			puddleObject.WorldRotation = Rotation.LookAt(forward, ground.Normal);
-			var puddle = puddleObject.AddComponent<ModelRenderer>();
-			puddle.Model = plane;
-			puddle.MaterialOverride = _puddleMaterial;
-			puddle.RenderType = ModelRenderer.ShadowRenderType.Off;
-			_puddles.Add(puddle);
-		}
-	}
-
-	private void UpdatePuddles(float age)
-	{
-		var wetness = GameWeatherEnvelope.WetnessAt(age);
-		for (var index = 0; index < _puddles.Count; index++)
-		{
-			var puddle = _puddles[index];
-			var size = 64f * (2f + index % 3) * wetness;
-			var modelSize = puddle.Model.Bounds.Size;
-			puddle.Enabled = size > 0.01f;
-			if (!puddle.Enabled)
-			{
-				continue;
-			}
-			puddle.GameObject.WorldScale = new Vector3(
-				x: size / modelSize.x,
-				y: size / modelSize.y,
-				z: 1f
-			);
-			// Model tint fading suppresses flat meshes in the native depth pass.
-			puddle.Tint = Color.White;
-		}
-	}
-
 	private void UpdateAudio(float strength)
 	{
 		var volume = Kind switch
@@ -366,8 +287,6 @@ public sealed class GameWeatherState : Component
 		_snowMotion.Clear();
 		_surface = null;
 		_wisps.Clear();
-		_puddles.Clear();
-		_puddleMaterial = null;
 		_sound?.Stop();
 		_sound = null;
 		_audio?.Close();
