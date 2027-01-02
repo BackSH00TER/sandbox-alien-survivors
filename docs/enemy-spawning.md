@@ -19,7 +19,51 @@ complete walking path to that player. Running along the map edge therefore keeps
 meeting new enemies instead of leaving the horde behind. If no spot is found,
 they land around the spawner, as the boss always does.
 
-This change does not alter enemy AI, physics, corpse lifetime, or rendering.
+The population cap does not alter enemy AI, physics or corpse lifetime.
+
+## Sequential UFO arrivals
+
+Ordinary cadence spawns share one replicated UFO identity for up to **four**
+aliens. Each due spawn still selects its species once and consumes exactly one
+enemy slot immediately, even while hidden aboard the ship. There is no separate
+spawn-request queue, catch-up burst or multiplication of the original cadence.
+Existing descent durations are retained; the next visible beam starts **0.25
+seconds** after the previous descent finishes. With the default two-second
+descent, the fourth passenger starts at most 6.75 seconds after the first;
+relative to its own due time the delay is smaller. This intentional bounded
+landing delay does not change health, rewards or total spawn consumption.
+
+The UFO reuses its first landing spot only while it still satisfies the
+250–450-unit living-player distance and complete navigation-path checks.
+Otherwise the due spawn finds a fresh valid position and uses a new UFO.
+Ships expire after their last scheduled beam, never wait indefinitely for a
+full group, and never invent passengers. Bosses, marked minibosses and landed
+dropship reinforcements retain their separate arrivals.
+
+Late joins reconstruct the ship and current beam from host-synchronized
+passenger references and synchronized relative descent clocks (not the host's
+local absolute clock). Destroying a transport does not spawn
+replacements: surviving passengers finish their already scheduled descents
+with individual fallback visuals. Round end, round-state replacement and
+spawner removal/disable cancel pending passengers and remove the shared visual;
+landed enemies are not recreated or removed. Scene reset discards the old
+transport and cadence timer. Multiplayer rendering and host migration still
+require a real remote-client playtest.
+
+Managed schedule checks:
+
+```powershell
+dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory="<sbox>" -- --filter "UFO"
+```
+
+In an isolated native gameplay host, run `Tests\Native\UfoArrivalChecks.cs`
+through the editor's `run_csharp` tool. It exercises the real spawn methods,
+shared transport identity, visible second passenger after local-reference
+reconstruction, ordinary/reinforcement cap checks including same-frame
+initialization, transport loss, round end, round-state replacement, species,
+separate boss arrival, failed-prefab consumption and source cancellation.
+The failed-prefab case deliberately logs the missing-prefab error.
+It mutates only the runtime scene; stop play afterward.
 
 ## Above-target healthbars
 
