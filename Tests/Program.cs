@@ -177,6 +177,8 @@ var tests = new (string Name, Action Run)[]
 	("ambient weather varies, accumulates snow and clears at expiry", WeatherTests.Envelope),
 	("ambient weather late-join state, host lifecycle and local cleanup are wired", WeatherTests.Replication),
 	("ambient weather snow exposure follows sloped roofs and excludes sheltered ground", WeatherTests.SnowExposure),
+	("ambient weather snow motion stays world anchored while camera moves", SnowMotionTests.Movement),
+	("ambient weather snow respawns only after fading at its birth boundary", SnowMotionTests.Respawn),
 	("client round clock, events and end state use a host-owned network object", RoundStateTests.Replication),
 	("weapon airdrops use shared uncommon draws without guaranteed arrivals", EventCatalogTests.WeaponAirdrops),
 	("rescue survivors use shared opening and recurring Rare events", EventCatalogTests.RescueSurvivors),

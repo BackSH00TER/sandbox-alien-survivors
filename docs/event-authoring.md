@@ -290,6 +290,18 @@ and the audio stream closed on expiry, round end, component disable or removal.
 Late joins derive current strength, puddle size and snow coverage from the replicated clock.
 
 Snow adds at most 192 slow, drifting flakes and a quieter wind sound.
+Each flake retains its world-space birth origin for its entire fall. The camera
+only selects where the next generation is born; moving or teleporting it never
+translates living flakes. Drift does not wrap midway through a fall. Flakes fade
+at their birth/death boundary before recycling near the current view, so camera
+teleports refill gradually rather than popping or stretching existing snow.
+Density, drift, fall speed, terrain coating and the event clock remain unchanged.
+The focused weather tests exercise moving-emitter invariance and faded recycling.
+[SnowMotionChecks](../Tests/Native/SnowMotionChecks.cs) runs the production native
+line updates with moving/teleporting cameras and stationary game-scene landmarks,
+then checks downward motion, density, disable/restart, all three weather expiries
+and round-end cleanup in a disposable deserialized scene. This deterministic
+fixture does not automate player input or verify multiplayer transport.
 [GameWeatherSurface](../Code/game/events/GameWeatherSurface.cs) adds a reversible
 [snow shader](../Assets/shaders/weather_snow.shader) pass to this map's ground,
 roads, paths, driveways, manholes and house models without replacing their materials.

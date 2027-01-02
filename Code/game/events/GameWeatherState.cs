@@ -17,7 +17,7 @@ public sealed class GameWeatherState : Component
 	private readonly List<LineRenderer> _rain = new();
 	private readonly List<Vector3> _rainOffsets = new();
 	private readonly List<LineRenderer> _snowflakes = new();
-	private readonly List<Vector3> _snowOffsets = new();
+	private readonly List<GameSnowMotion> _snowMotion = new();
 	private GameWeatherSurface _surface;
 	private readonly List<LineRenderer> _wisps = new();
 	private readonly List<ModelRenderer> _puddles = new();
@@ -125,7 +125,8 @@ public sealed class GameWeatherState : Component
 					y: Sample(index: index, salt: 5) * 1400f,
 					z: Sample(index: index, salt: 6) * 500f
 				);
-				_snowOffsets.Add(offset);
+				var motion = new GameSnowMotion(offset: offset, index: index);
+				_snowMotion.Add(motion);
 			}
 		}
 
@@ -219,22 +220,17 @@ public sealed class GameWeatherState : Component
 		for (var index = 0; index < _snowflakes.Count; index++)
 		{
 			var line = _snowflakes[index];
+			var motion = _snowMotion[index];
+			var position = motion.PositionAt(age: age, emissionCenter: center);
 			line.Enabled = index < SnowCount * strength;
 			if (!line.Enabled)
 			{
 				continue;
 			}
-			var offset = _snowOffsets[index];
-			var phase = age * (0.7f + index % 4 * 0.15f) + index;
-			var position = center + new Vector3(
-				x: ((offset.x + age * 28f) % 1400f) - 700f + MathF.Sin(phase) * 18f,
-				y: ((offset.y + age * 12f) % 1400f) - 700f + MathF.Cos(phase * 0.8f) * 14f,
-				z: 520f - (age * 65f + offset.z) % 500f
-			);
 			line.VectorPoints[0] = position;
 			line.VectorPoints[1] = position + Vector3.Up * 1.2f;
 			line.VectorPoints[2] = position + Vector3.Up * 2.4f;
-			line.Color = Color.White.WithAlpha(0.45f + strength * 0.45f);
+			line.Color = Color.White.WithAlpha((0.45f + strength * 0.45f) * motion.Opacity);
 		}
 
 		for (var index = 0; index < _wisps.Count; index++)
@@ -371,7 +367,7 @@ public sealed class GameWeatherState : Component
 		_rain.Clear();
 		_rainOffsets.Clear();
 		_snowflakes.Clear();
-		_snowOffsets.Clear();
+		_snowMotion.Clear();
 		_surface = null;
 		_wisps.Clear();
 		_puddles.Clear();
