@@ -83,6 +83,9 @@ internal static class DayNightCycleTests
 		Check(source.Contains("!manager.TimelineReady") && source.Contains("protected override void OnDisabled()")
 			&& source.Contains("protected override void OnDestroy()"),
 			"Pending replication and cleanup must restore the authored baseline.");
+		Check(source.Contains("_fixtures.Update(scene: Scene, night: night)")
+			&& source.Contains("_fixtures.Restore()") && source.Contains("_fixtures.Destroy()"),
+			"Fixture illumination must share the cycle envelope and its reset/cleanup paths.");
 		Check(!source.Contains("HeightColor") && !source.Contains("WeatherSlotRollSeconds"),
 			"Cosmetic time must not interfere with fog opacity or weather scheduling.");
 		var scenePath = Path.Combine(

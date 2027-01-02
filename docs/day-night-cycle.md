@@ -21,6 +21,24 @@ Noon preserves the scene's original rotation, intensity,
 colors, sky material and environment probe. No combat statistics, calendar,
 weather probabilities or gameplay event slots change.
 
+## Night fixtures
+
+The existing suburb streetlamp models and house porches emit real native point
+light, not just emissive material or global brightness. Lamp bulbs use the
+existing lobby's local bulb position; porch lights are placed outside the
+house model's front wall. Each peer creates its own non-networked, non-saved
+lights once, sampling the same night amount as the sun and moon every frame.
+There is no independent timer, random selection, or per-frame scene scan.
+
+The current game scene uses 36 lights (20 lamps and 16 houses), with a hard
+40-light budget for larger scenes. Lights are shadowless, have bounded radii
+(340 world units for lamps, 220 for porches, independent of model scale), and fade with the existing smooth
+day/night envelope. They are disabled at noon or while awaiting round state,
+and destroyed on cycle disable/removal. Re-enabling rebuilds them at the shared
+phase. The lobby, authored materials, environment probe, moon visibility floor,
+and gameplay are unchanged. Additional fixture models require an explicit
+supported placement, not an unrestricted light-per-prop rule.
+
 ## Lighting ownership
 
 `GameDayNightCycle` is the only writer of the sun's world rotation, light color,
@@ -43,6 +61,11 @@ dotnet run --project Tests\DamageFramework.Tests.csproj -p:EngineDirectory=D:\St
 
 It covers wrap boundaries, accelerated durations, bounded symmetric smooth
 transitions, invalid input, and source/scene guards for replication and cleanup.
+`Tests\Native\DayNightChecks.cs` additionally runs in the initialized host's
+playing game scene. It checks 36 actual fixture lights at noon/dusk/midnight,
+world-space radii and ground-reaching placement, disable/re-enable cleanup,
+wrap, recreated shared-phase state, and a 44-candidate stress case capped at
+40 lights. Temporary stress fixtures are removed in `finally`.
 Source guards do not simulate multiplayer transport. In the editor, check
 sunny noon against the original scene, run an accelerated cycle, confirm enemies
 and ground remain readable at midnight, stop/restart the round, and separately
