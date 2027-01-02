@@ -5,6 +5,8 @@ public sealed class GameCrateSpawner : Component
 {
 	[Property, Range(1, 50), Description("Live crates in the reference spawn area. Larger connected maps scale this density up to 50.")] public int MaxCrates { get; set; } = 5;
 	[Property, Range(0.1f, 120f), Description("Delay after a crate breaks, independent of when its loot is collected.")] public float RespawnDelay { get; set; } = 10f;
+	[Property, Range(1, 50), Description("Supply crates delivered together when a fresh round's navigation is ready, limited by the existing live cap.")] public int InitialCrates { get; set; } = 2;
+	[Property, Range(0.1f, 120f), Description("Minimum time between subsequent supply deliveries, including replacements. Missed deliveries do not accumulate.")] public float DeliveryInterval { get; set; } = 10f;
 	[Property, Range(100f, 5000f), Description("Reference radius for crate density, not a placement boundary.")] public float SpawnRadius { get; set; } = 900f;
 	[Property] public GameWeaponDefinition Rifle { get; set; }
 	[Property] public GameWeaponDefinition Shotgun { get; set; }
@@ -28,6 +30,10 @@ public sealed class GameCrateSpawner : Component
 	private Vector3 _coverageOrigin;
 	private float _coverageRetryAt;
 	private bool _spawnFailureLogged;
+	private bool _roundStarted;
+	private System.Guid _roundId;
+	private int _initialDeliveriesRemaining;
+	private float _nextDeliveryAt;
 
 	protected override void OnStart()
 	{
@@ -39,6 +45,7 @@ public sealed class GameCrateSpawner : Component
 		Rifle ??= ResourceLibrary.Get<GameWeaponDefinition>("weapons/rifle.weapon");
 		Shotgun ??= ResourceLibrary.Get<GameWeaponDefinition>("weapons/shotgun.weapon");
 		if (MaxCrates < 1 || MaxCrates > 50 || !float.IsFinite(RespawnDelay) || RespawnDelay <= 0f
+			|| InitialCrates < 1 || InitialCrates > 50 || !float.IsFinite(DeliveryInterval) || DeliveryInterval <= 0f
 			|| !float.IsFinite(SpawnRadius) || SpawnRadius < 100f
 			|| MinDrops < 1 || MaxDrops < MinDrops
 			|| Rifle == null || Shotgun == null || !Rifle.Validate() || !Shotgun.Validate())
@@ -57,8 +64,21 @@ public sealed class GameCrateSpawner : Component
 		}
 
 		var manager = Scene.GetAllComponents<GameManager>().FirstOrDefault();
-		if (manager != null && manager.State != GameState.InProgress)
+		if (manager.IsValid() && manager.State != GameState.InProgress)
 		{
+			ResetSpawning();
+			return;
+		}
+
+		if (manager.IsValid() && !manager.TimelineReady)
+		{
+			return;
+		}
+
+		var roundId = manager.IsValid() ? manager.Round.RoundId : System.Guid.Empty;
+		if (_roundStarted && _roundId != roundId)
+		{
+			ResetSpawning();
 			return;
 		}
 
@@ -68,6 +88,20 @@ public sealed class GameCrateSpawner : Component
 		}
 
 		var targetCount = _coverage.GetCrateCount(referenceCount: MaxCrates, referenceRadius: SpawnRadius);
+		if (!_roundStarted)
+		{
+			_roundStarted = true;
+			_roundId = roundId;
+			// A client taking over as host must count deliveries already in flight or landed.
+			foreach (var crate in Scene.GetAllComponents<GameSupplyCrate>().Where(crate => crate.Kind == GameCrateKind.Supply))
+			{
+				_slots.Add(new Slot { Crate = crate });
+			}
+
+			_initialDeliveriesRemaining = _slots.Count == 0 ? System.Math.Min(InitialCrates, targetCount) : 0;
+			_nextDeliveryAt = Time.Now + (_slots.Count == 0 ? 0f : DeliveryInterval);
+		}
+
 		while (_slots.Count < targetCount)
 		{
 			_slots.Add(new Slot());
@@ -85,8 +119,16 @@ public sealed class GameCrateSpawner : Component
 				slot.Crate = null;
 				slot.ReadyAt = Time.Now + RespawnDelay;
 			}
+		}
 
-			if (Time.Now < slot.ReadyAt)
+		foreach (var slot in _slots)
+		{
+			if (Time.Now < _nextDeliveryAt)
+			{
+				break;
+			}
+
+			if (slot.Crate.IsValid() || Time.Now < slot.ReadyAt)
 			{
 				continue;
 			}
@@ -103,6 +145,12 @@ public sealed class GameCrateSpawner : Component
 				if (slot.Crate.IsValid())
 				{
 					_spawnFailureLogged = false;
+					if (_initialDeliveriesRemaining > 0)
+					{
+						_initialDeliveriesRemaining--;
+					}
+
+					_nextDeliveryAt = Time.Now + (_initialDeliveriesRemaining > 0 ? 0f : DeliveryInterval);
 					continue;
 				}
 			}
@@ -113,7 +161,33 @@ public sealed class GameCrateSpawner : Component
 			}
 
 			slot.ReadyAt = Time.Now + 1f;
+			_nextDeliveryAt = Time.Now + 1f;
 		}
+	}
+
+	private void ResetSpawning()
+	{
+		if (!_roundStarted)
+		{
+			return;
+		}
+
+		foreach (var slot in _slots)
+		{
+			if (slot.Crate.IsValid())
+			{
+				slot.Crate.GameObject.Destroy();
+			}
+		}
+
+		_slots.Clear();
+		_roundStarted = false;
+		_roundId = System.Guid.Empty;
+		_initialDeliveriesRemaining = 0;
+		_nextDeliveryAt = 0f;
+		_coverage = null;
+		_coverageRetryAt = 0f;
+		_spawnFailureLogged = false;
 	}
 
 	/// <summary>
