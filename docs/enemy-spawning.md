@@ -27,9 +27,9 @@ Ordinary cadence spawns share one replicated UFO identity for up to **four**
 aliens. Each due spawn still selects its species once and consumes exactly one
 enemy slot immediately, even while hidden aboard the ship. There is no separate
 spawn-request queue, catch-up burst or multiplication of the original cadence.
-Existing descent durations are retained; the next visible beam starts **0.25
+Existing descent durations are retained; the next alien starts descending **0.25
 seconds** after the previous descent finishes. With the default two-second
-descent, the fourth passenger starts at most 6.75 seconds after the first;
+descent, the fourth passenger starts descending at most 6.75 seconds after the first;
 relative to its own due time the delay is smaller. This intentional bounded
 landing delay does not change health, rewards or total spawn consumption.
 The shared beam stays continuously lit throughout the delivery, including
